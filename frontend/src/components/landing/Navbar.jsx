@@ -1,16 +1,6 @@
+import { useState, useEffect } from 'react';
 import Logo from '../common/Logo';
 import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../hooks/useAuth';
-import LanguageSelector from '../common/LanguageSelector';
-import { useTranslation } from 'react-i18next';
-
-const roleRedirect = {
-  buyer: '/buyer/dashboard',
-  shipper: '/shipper/dashboard',
-  driver: '/driver/dashboard',
-  agency: '/agency/dashboard',
-  admin: '/admin/dashboard',
-};
 
 const ThemeToggle = () => {
   const { isDark, toggleTheme } = useTheme();
@@ -34,55 +24,42 @@ const ThemeToggle = () => {
 };
 
 const Navbar = () => {
-  const { user, logout } = useAuth();
-  const { t } = useTranslation();
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  // Determine the dashboard path for the logged-in user's role
-  const dashboardPath = user
-    ? roleRedirect[String(user.role).toLowerCase().trim()] || '/buyer/dashboard'
-    : '/login';
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   return (
-    <header className="fixed top-0 z-50 w-full border-b border-primary/10 bg-background/80 px-6 py-4 backdrop-blur md:px-16">
+    <header 
+      className={`fixed top-0 z-50 w-full px-6 py-4 transition-all duration-300 md:px-16 ${
+        isScrolled 
+          ? 'border-b border-gray-200 bg-white/90 backdrop-blur-md shadow-sm' 
+          : 'border-transparent bg-white/50 backdrop-blur-sm'
+      }`}
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between">
         <a href="/" className="transition hover:opacity-80">
           <Logo />
         </a>
-        <nav className="hidden gap-6 font-mono-ls text-[13px] text-muted md:flex">
-          <a href="/about" className="relative py-1 transition hover:text-primary">{t('nav.about', 'ABOUT')}</a>
-          <a href="/how-it-works" className="relative py-1 transition hover:text-primary">{t('nav.howItWorks', 'HOW IT WORKS')}</a>
-          <a href="/industries" className="relative py-1 transition hover:text-primary">{t('nav.industries', 'INDUSTRIES')}</a>
-          <a href="/pricing" className="relative py-1 transition hover:text-primary">{t('nav.pricing', 'PRICING')}</a>
-          <a href="/contact" className="relative py-1 transition hover:text-primary">{t('nav.contact', 'CONTACT')}</a>
+        <nav className="hidden gap-6 font-mono-ls text-[13px] text-[#5B7A70] md:flex">
+          <a href="/about" className="relative py-1 transition hover:text-[#0A261D]">ABOUT</a>
+          <a href="/how-it-works" className="relative py-1 transition hover:text-[#0A261D]">HOW IT WORKS</a>
+          <a href="/industries" className="relative py-1 transition hover:text-[#0A261D]">INDUSTRIES</a>
+          <a href="/pricing" className="relative py-1 transition hover:text-[#0A261D]">PRICING</a>
+          <a href="/contact" className="relative py-1 transition hover:text-[#0A261D]">CONTACT</a>
         </nav>
         <div className="flex items-center gap-3">
-          <LanguageSelector />
-          <ThemeToggle />
-          {user ? (
-            <>
-              <a
-                href={dashboardPath}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-primary shadow-sm transition hover:shadow-glow"
-              >
-                {t('nav.dashboard', 'Dashboard')}
-              </a>
-              <button
-                onClick={logout}
-                className="rounded-lg border border-primary/20 px-4 py-2 text-sm font-medium text-primary/70 transition hover:text-primary hover:border-primary/50"
-              >
-                {t('nav.logout', 'Logout')}
-              </button>
-            </>
-          ) : (
-            <>
-              <a href="/login" className="rounded-lg px-4 py-2 text-sm font-medium text-primary/70 transition hover:text-primary">
-                {t('login.logIn', 'Log in')}
-              </a>
-              <a href="/signup" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-primary shadow-sm transition hover:shadow-glow">
-                {t('login.signUp', 'Sign up')}
-              </a>
-            </>
-          )}
+          <a href="/login" className="rounded-lg px-4 py-2 text-sm font-bold text-[#0A261D] transition hover:text-[#00C853]">
+            Log in
+          </a>
+          <a href="/signup" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-glow">
+            Sign up
+          </a>
         </div>
       </div>
     </header>

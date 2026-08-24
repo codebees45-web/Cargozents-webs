@@ -1,36 +1,26 @@
 import { useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import AuthLayout from '../components/common/AuthLayout';
 import FormInput from '../components/common/FormInput';
 import TruckLoader from '../components/common/TruckLoader';
-import GoogleAddressInput from '../components/common/GoogleAddressInput';
 import { registerUser } from '../services/authService';
 
-const roles = ['buyer', 'shipper', 'driver', 'agency'];
-
-const languages = [
-  { value: 'en', label: 'English' },
-  { value: 'hi', label: 'Hindi (हिन्दी)' },
-  { value: 'bn', label: 'Bengali (বাংলা)' },
-  { value: 'te', label: 'Telugu (తెలుగు)' },
-  { value: 'mr', label: 'Marathi (मराठी)' },
-  { value: 'ta', label: 'Tamil (தமிழ்)' },
-  { value: 'ur', label: 'Urdu (اردو)' },
-  { value: 'gu', label: 'Gujarati (ગુજરાતી)' },
-  { value: 'kn', label: 'Kannada (ಕನ್ನಡ)' },
-  { value: 'or', label: 'Odia (ଓଡ଼ିଆ)' },
-  { value: 'ml', label: 'Malayalam (മലയാളം)' },
-  { value: 'pa', label: 'Punjabi (ਪੰਜਾਬੀ)' },
-  { value: 'as', label: 'Assamese (অসমীয়া)' },
+const roles = [
+  { value: 'buyer', label: 'BUYER' },
+  { value: 'shipper', label: 'SHIPPER' },
+  { value: 'driver', label: 'DRIVER' },
+  { value: 'agency', label: 'AGENCY' },
 ];
 
-const shipperModes = ['catalog', 'raw_shipment', 'both'];
+const shipperModes = [
+  { value: 'catalog', label: 'Sell products from a catalog' },
+  { value: 'raw_shipment', label: 'Post one-off shipments' },
+  { value: 'both', label: 'Both' },
+];
 
 const Signup = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { t, i18n } = useTranslation();
 
   const [form, setForm] = useState({
     name: '',
@@ -39,7 +29,6 @@ const Signup = () => {
     password: '',
     role: searchParams.get('role') || 'buyer',
     shipperMode: 'both',
-    preferredLanguage: 'en',
     agencyProfile: {
       companyName: '',
       gstNumber: '',
@@ -47,41 +36,11 @@ const Signup = () => {
     },
   });
   const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({ email: '', phone: '' });
   const [loading, setLoading] = useState(false);
 
   const isAgency = form.role === 'agency';
 
-  const validateEmail = (email) => {
-    if (!email) return '';
-    // Basic email validation regex
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return re.test(email) ? '' : t('signup.invalidEmail', 'Please enter a valid email address');
-  };
-
-  const validatePhone = (phone) => {
-    if (!phone) return '';
-    // Checks for exactly 10 digits (common for Indian numbers without +91)
-    const re = /^\d{10}$/;
-    return re.test(phone) ? '' : t('signup.invalidPhone', 'Please enter a valid 10-digit phone number');
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    
-    // Real-time validation
-    if (name === 'email') {
-      setFieldErrors((prev) => ({ ...prev, email: validateEmail(value) }));
-    } else if (name === 'phone') {
-      // Auto-strip non-digits for phone numbers if desired, but here we just validate
-      setFieldErrors((prev) => ({ ...prev, phone: validatePhone(value) }));
-    }
-
-    if (name === 'preferredLanguage') {
-      i18n.changeLanguage(value);
-    }
-  };
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleAgencyChange = (e) => {
     const { name, value } = e.target;
@@ -104,16 +63,6 @@ const Signup = () => {
 
   const handleSubmit = async (e) => {
   e.preventDefault();
-
-  // Validate all fields before submission
-  const emailErr = validateEmail(form.email);
-  const phoneErr = validatePhone(form.phone);
-  
-  if (emailErr || phoneErr) {
-    setFieldErrors({ email: emailErr, phone: phoneErr });
-    return; // Stop submission
-  }
-
   setError('');
   setLoading(true);
   
@@ -152,7 +101,8 @@ const Signup = () => {
     });
 
   } catch (err) {
-    setError(err.response?.data?.message || t('signup.errorGeneric'));
+    console.error("Signup error details:", err);
+    setError(err.response?.data?.message || 'Something went wrong. Please try again.');
   } finally {
     setLoading(false);
   }
@@ -160,55 +110,37 @@ const Signup = () => {
 
   return (
     <>
-      {loading && <TruckLoader label={t('signup.creatingAccount')} />}
+      {loading && <TruckLoader label="Creating your account…" />}
       <AuthLayout
-        eyebrow={t('signup.eyebrow')}
-        title={t('signup.title')}
-        subtitle={t('signup.subtitle')}
+        eyebrow="JOIN THE NETWORK"
+        title="Create your account"
+        subtitle="Pick the role that fits how you'll use LoadShare."
       >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.role')}</span>
+          <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">ROLE</span>
           <div className="mt-1.5 grid grid-cols-4 gap-2">
             {roles.map((r) => (
               <button
-                key={r}
+                key={r.value}
                 type="button"
-                onClick={() => setForm({ ...form, role: r })}
+                onClick={() => setForm({ ...form, role: r.value })}
                 className={`rounded-lg border px-3 py-2 font-mono-ls text-[11px] transition ${
-                  form.role === r
+                  form.role === r.value
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-primary/15 text-[#5B7A70] hover:border-primary/30'
                 }`}
               >
-                {t(`signup.roles.${r}`)}
+                {r.label}
               </button>
             ))}
           </div>
-        </div>
-        
-        <div>
-          <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-            {t('signup.preferredLanguage')}
-          </span>
-          <select
-            name="preferredLanguage"
-            value={form.preferredLanguage}
-            onChange={handleChange}
-            className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary outline-none focus:border-primary/60"
-          >
-            {languages.map((l) => (
-              <option key={l.value} value={l.value} className="bg-secondary">
-                {l.label}
-              </option>
-            ))}
-          </select>
         </div>
 
         {form.role === 'shipper' && (
           <div>
             <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-              {t('signup.shipperMode.label')}
+              WHAT YOU'LL DO
             </span>
             <select
               name="shipperMode"
@@ -217,8 +149,8 @@ const Signup = () => {
               className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary outline-none focus:border-primary/60"
             >
               {shipperModes.map((m) => (
-                <option key={m} value={m} className="bg-secondary">
-                  {t(`signup.shipperMode.${m}`)}
+                <option key={m.value} value={m.value} className="bg-secondary">
+                  {m.label}
                 </option>
               ))}
             </select>
@@ -227,82 +159,53 @@ const Signup = () => {
 
         {isAgency && (
           <div className="space-y-4 rounded-xl border border-primary/10 bg-secondary/20 p-4">
-            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.agency.details')}</p>
+            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">AGENCY DETAILS</p>
             <FormInput
-              label={t('signup.agency.companyName')}
+              label="COMPANY NAME"
               name="companyName"
               value={form.agencyProfile.companyName}
               onChange={handleAgencyChange}
-              placeholder={t('signup.agency.companyNamePlaceholder')}
+              placeholder="e.g. Bharat Fleet Logistics"
             />
             <FormInput
-              label={t('signup.agency.gst')}
+              label="GST / REGISTRATION NUMBER"
               name="gstNumber"
               value={form.agencyProfile.gstNumber}
               onChange={handleAgencyChange}
-              placeholder={t('signup.agency.gstPlaceholder')}
+              placeholder="22AAAAA0000A1Z5"
               required={false}
             />
             <div className="grid grid-cols-2 gap-3">
-              <GoogleAddressInput
-                label={t('signup.agency.address')}
+              <FormInput
+                label="ADDRESS LINE"
+                name="line1"
                 value={form.agencyProfile.address.line1}
-                placeholder={t('signup.agency.addressPlaceholder')}
-                onAddressSelect={({ address }) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    agencyProfile: {
-                      ...prev.agencyProfile,
-                      address: { ...prev.agencyProfile.address, line1: address },
-                    },
-                  }))
-                }
-                onFullAddress={({ line1, city, state, pincode }) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    agencyProfile: {
-                      ...prev.agencyProfile,
-                      address: {
-                        line1: line1 || prev.agencyProfile.address.line1,
-                        city: city || prev.agencyProfile.address.city,
-                        state: state || prev.agencyProfile.address.state,
-                        pincode: pincode || prev.agencyProfile.address.pincode,
-                      },
-                    },
-                  }))
-                }
-                onChange={(text) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    agencyProfile: {
-                      ...prev.agencyProfile,
-                      address: { ...prev.agencyProfile.address, line1: text },
-                    },
-                  }))
-                }
+                onChange={handleAgencyAddressChange}
+                placeholder="Warehouse / office address"
+                required={false}
               />
               <FormInput
-                label={t('signup.agency.city')}
+                label="CITY"
                 name="city"
                 value={form.agencyProfile.address.city}
                 onChange={handleAgencyAddressChange}
-                placeholder={t('signup.agency.city')}
+                placeholder="City"
                 required={false}
               />
               <FormInput
-                label={t('signup.agency.state')}
+                label="STATE"
                 name="state"
                 value={form.agencyProfile.address.state}
                 onChange={handleAgencyAddressChange}
-                placeholder={t('signup.agency.state')}
+                placeholder="State"
                 required={false}
               />
               <FormInput
-                label={t('signup.agency.pincode')}
+                label="PINCODE"
                 name="pincode"
                 value={form.agencyProfile.address.pincode}
                 onChange={handleAgencyAddressChange}
-                placeholder={t('signup.agency.pincode')}
+                placeholder="600001"
                 required={false}
               />
             </div>
@@ -310,33 +213,31 @@ const Signup = () => {
         )}
 
         {!isAgency && (
-          <FormInput label={t('signup.fullName')} name="name" value={form.name} onChange={handleChange} placeholder={t('signup.namePlaceholder')} />
+          <FormInput label="FULL NAME" name="name" value={form.name} onChange={handleChange} placeholder="Your name" />
         )}
         <FormInput
-          label={t('signup.email')}
+          label="EMAIL"
           type="email"
           name="email"
           value={form.email}
           onChange={handleChange}
-          placeholder={t('signup.emailPlaceholder')}
-          error={fieldErrors.email}
+          placeholder="you@example.com"
         />
         <FormInput
-          label={t('signup.phone')}
+          label="PHONE"
           type="tel"
           name="phone"
           value={form.phone}
           onChange={handleChange}
-          placeholder={t('signup.phonePlaceholder')}
-          error={fieldErrors.phone}
+          placeholder="9876543210"
         />
         <FormInput
-          label={t('signup.password')}
+          label="PASSWORD"
           type="password"
           name="password"
           value={form.password}
           onChange={handleChange}
-          placeholder={t('signup.passwordPlaceholder')}
+          placeholder="At least 8 characters"
         />
 
         {error && (
@@ -350,13 +251,13 @@ const Signup = () => {
           disabled={loading}
           className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
         >
-          {loading ? t('signup.creatingAccount') : t('signup.createAccount')}
+          {loading ? 'Creating account…' : 'Create account'}
         </button>
 
         <p className="text-center text-xs text-[#5B7A70]">
-          {t('signup.alreadyHaveAccount')}{' '}
+          Already have an account?{' '}
           <Link to="/login" className="text-primary hover:underline">
-            {t('signup.logIn')}
+            Log in
           </Link>
         </p>
       </form>

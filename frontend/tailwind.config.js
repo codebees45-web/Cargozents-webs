@@ -10,11 +10,15 @@ export default {
         accent: 'rgb(var(--color-accent) / <alpha-value>)',
         dark: 'rgb(var(--color-primary) / <alpha-value>)',
         secondary: 'rgb(var(--color-secondary) / <alpha-value>)',
-        success: '#10B981',
+        success: '#00C853',
         warning: '#F59E0B',
         danger: '#EF4444',
         background: 'rgb(var(--color-background) / <alpha-value>)',
         muted: 'rgb(var(--color-muted) / <alpha-value>)',
+        
+        navy: '#0F2F28',
+        coral: '#FF6B6B',
+        mint: '#E6F9F0',
 
         // --- 🌌 New Premium Eye-Calming Dark Theme System ---
         darkbg: '#0A110E',        // Deep matte canvas background

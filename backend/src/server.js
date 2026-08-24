@@ -47,16 +47,11 @@ const allowedOrigins = new Set(
 );
 
 const isAllowedOrigin = (origin) => {
-  if (allowedOrigins.has(origin)) return true;
+  if (!origin || allowedOrigins.has(origin)) return true;
 
-  if (!origin) {
-    return process.env.NODE_ENV !== "production";
-  }
-
-  // Allow any localhost port and any vercel deployment URL
   return (
     process.env.NODE_ENV !== "production" &&
-    (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) || /\.vercel\.app$/.test(origin))
+    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
   );
 };
 
@@ -88,10 +83,10 @@ const listenOnPort = (port) =>
 
       const io = new Server(srv, {
         cors: {
-          origin: (origin, callback) => {
-            if (isAllowedOrigin(origin)) return callback(null, true);
-            return callback(new Error(`Socket CORS origin not allowed: ${origin}`), false);
-          },
+          origin: (process.env.CLIENT_URL || "")
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
           credentials: true,
         },
       });
@@ -131,8 +126,8 @@ const listenOnPort = (port) =>
           if (fleet) socket.leave("fleet");
         });
 
-        socket.on("disconnect", (reason) => {
-          logger.info(`Socket Disconnected: ${socket.id} (Reason: ${reason})`);
+        socket.on("disconnect", () => {
+          logger.info(`Socket Disconnected: ${socket.id}`);
         });
       });
 
@@ -199,9 +194,7 @@ app.use(
 );
 
 app.use(express.json({ limit: '15mb' }));
-if (process.env.NODE_ENV !== 'production') {
-  app.use(morgan("dev"));
-}
+app.use(morgan("dev"));
 
 // Health check
 app.get("/api/health", (req, res) => {
@@ -210,8 +203,6 @@ app.get("/api/health", (req, res) => {
     message: "CargoZent API is running",
   });
 });
-
-const supportRoutes = require("./routes/supportRoutes");
 
 // App API Route Mounts
 app.use("/api/auth", authRoutes);
@@ -230,7 +221,6 @@ app.use('/api/shipment-analytics', shipmentAnalyticsRoutes);
 app.use("/api/pricing", pricingRoutes);
 app.use("/api/maps", mapsRoutes);
 app.use("/api/payments", paymentRoutes);
-app.use("/api/support", supportRoutes);
 
 // Static Uploads Serving (Handles absolute or nested setup paths cleanly)
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
@@ -250,10 +240,7 @@ app.use(errorHandler);
 startServer();
 
 // Nodemon port cleanup hooks
-process.once('SIGUSR2', async () => {
-  const { destroyWhatsApp } = require('./utils/whatsappClient');
-  await destroyWhatsApp();
-  
+process.once('SIGUSR2', () => {
   if (!server) return process.kill(process.pid, 'SIGUSR2');
   server.close(() => {
     const mongoose = require('mongoose');
@@ -262,24 +249,10 @@ process.once('SIGUSR2', async () => {
   });
 });
 
-process.on('SIGINT', async () => {
-  const { destroyWhatsApp } = require('./utils/whatsappClient');
-  await destroyWhatsApp();
-  shutdown('SIGINT');
-});
-process.on('SIGTERM', async () => {
-  const { destroyWhatsApp } = require('./utils/whatsappClient');
-  await destroyWhatsApp();
-  shutdown('SIGTERM');
-});
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 process.on('unhandledRejection', (reason) => {
-  const msg = reason instanceof Error ? reason.message : String(reason);
-  if (msg.includes('EBUSY') && msg.includes('.wwebjs_auth')) {
-    logger.warn(`Ignored expected WhatsApp Web JS EBUSY error on Windows: ${msg}`);
-    return;
-  }
-  
   logger.error(`Unhandled promise rejection: ${reason}`);
   console.error('Unhandled promise rejection:', reason);
   if (server && server.close) server.close(() => process.exit(1));

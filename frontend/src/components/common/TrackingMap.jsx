@@ -1,199 +1,149 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { GoogleMap, Marker, Polyline, InfoWindow } from '@react-google-maps/api';
-import { useGoogleMaps, MAP_OPTIONS, HAS_GOOGLE_MAPS_KEY } from '../../utils/googleMaps';
-import NoApiKeyMap from './NoApiKeyMap';
+import { useMemo } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-// [lng, lat] GeoJSON → { lat, lng } Google Maps
-const toLatLng = (coords) =>
-  coords && coords.length === 2 ? { lat: coords[1], lng: coords[0] } : null;
-const isRealPoint = (coords) =>
-  coords && coords.length === 2 && !(coords[0] === 0 && coords[1] === 0);
+// Vite bundles the default Leaflet marker PNGs under a hashed path that the
+// library's own CSS doesn't know about, so the default icon shows up broken
+// unless we explicitly re-point it at the bundled asset URLs.
+const defaultIcon = L.icon({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
+  shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
+L.Marker.prototype.options.icon = defaultIcon;
 
-// Icon URLs — no window.google reference needed
-const ICON = {
-  pickup:  { url: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png' },
-  drop:    { url: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png' },
-  vehicle: { url: 'https://maps.google.com/mapfiles/ms/icons/yellow-dot.png' },
+const pickupIcon = L.divIcon({
+  className: '',
+  html: '<div style="background:#1B4D3E;width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 2px #1B4D3E;"></div>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+const dropIcon = L.divIcon({
+  className: '',
+  html: '<div style="background:#EF4444;width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 2px #EF4444;"></div>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+const truckIcon = L.divIcon({
+  className: '',
+  html: '<div style="background:#00E676;width:22px;height:22px;border-radius:50%;border:3px solid #1B4D3E;display:flex;align-items:center;justify-content:center;font-size:12px;">🚚</div>',
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
+// [lng, lat] (GeoJSON / how the backend stores it) -> [lat, lng] (Leaflet).
+const toLatLng = (coords) => (coords && coords.length === 2 ? [coords[1], coords[0]] : null);
+
+const isRealPoint = (coords) => coords && coords.length === 2 && !(coords[0] === 0 && coords[1] === 0);
+
+// Recenters/refits the map whenever the set of points changes (e.g. a new
+// vehicle position comes in from polling) without remounting the map.
+const FitBounds = ({ points }) => {
+  const map = useMap();
+  useMemo(() => {
+    if (points.length === 0) return;
+    if (points.length === 1) {
+      map.setView(points[0], 12);
+    } else {
+      map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(points)]);
+  return null;
 };
 
+/**
+ * Renders pickup/drop markers plus the live vehicle position (if the
+ * backend has one) for a single shipment's tracking data, as returned by
+ * GET /api/shipments/:id/track.
+ *
+ * `tracking` must be real data or `null`/`undefined` — this component
+ * never fabricates a route. When there's nothing to plot yet, it shows a
+ * plain empty state instead (customize the copy via `emptyMessage`),
+ * since silently drawing a fake pickup/drop/truck on the map could be
+ * mistaken for a real shipment's location by whoever's looking at it.
+ */
 const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
-  const { isLoaded, loadError } = useGoogleMaps();
-  const mapRef = useRef(null);
-  const [routePath, setRoutePath] = useState(null);
-  const [isFollowing, setIsFollowing] = useState(true);
-  const [activeInfo, setActiveInfo] = useState(null);
-  const initialFitDone = useRef(false);
-
-  const pickup       = tracking?.pickup?.location?.coordinates;
-  const drop         = tracking?.drop?.location?.coordinates;
+  const pickup = tracking?.pickup?.location?.coordinates;
+  const drop = tracking?.drop?.location?.coordinates;
   const vehicleCoords = tracking?.vehicle?.currentLocation?.coordinates;
 
-  const pickupLatLng  = useMemo(() => isRealPoint(pickup)       ? toLatLng(pickup)       : null, [pickup?.[0],       pickup?.[1]]);
-  const dropLatLng    = useMemo(() => isRealPoint(drop)         ? toLatLng(drop)         : null, [drop?.[0],         drop?.[1]]);
-  const vehicleLatLng = useMemo(() => isRealPoint(vehicleCoords) ? toLatLng(vehicleCoords) : null, [vehicleCoords?.[0], vehicleCoords?.[1]]);
+  const pickupLatLng = isRealPoint(pickup) ? toLatLng(pickup) : null;
+  const dropLatLng = isRealPoint(drop) ? toLatLng(drop) : null;
+  const vehicleLatLng = isRealPoint(vehicleCoords) ? toLatLng(vehicleCoords) : null;
 
-  const points = useMemo(
-    () => [pickupLatLng, dropLatLng, vehicleLatLng].filter(Boolean),
-    [pickupLatLng, dropLatLng, vehicleLatLng]
-  );
+  const points = [pickupLatLng, dropLatLng, vehicleLatLng].filter(Boolean);
 
-  // Fetch road route from OSRM
-  useEffect(() => {
-    if (!pickup || !drop) return;
-    let cancelled = false;
-    const url = `https://router.project-osrm.org/route/v1/driving/${pickup[0]},${pickup[1]};${drop[0]},${drop[1]}?overview=full&geometries=geojson`;
-    fetch(url)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled && data.routes?.[0]) {
-          setRoutePath(data.routes[0].geometry.coordinates.map((c) => ({ lat: c[1], lng: c[0] })));
-        }
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [pickup?.[0], pickup?.[1], drop?.[0], drop?.[1]]);
-
-  const handleMapLoad = useCallback((map) => { mapRef.current = map; }, []);
-
-  // Initial fit to bounds
-  useEffect(() => {
-    if (!mapRef.current || !isLoaded || !window.google || points.length === 0 || initialFitDone.current) return;
-    if (points.length === 1) {
-      mapRef.current.setCenter(points[0]);
-      mapRef.current.setZoom(13);
-    } else {
-      const bounds = new window.google.maps.LatLngBounds();
-      points.forEach((p) => bounds.extend(p));
-      mapRef.current.fitBounds(bounds, 50);
-    }
-    initialFitDone.current = true;
-  }, [points, isLoaded]);
-
-  // Follow vehicle
-  useEffect(() => {
-    if (isFollowing && vehicleLatLng && mapRef.current && initialFitDone.current) {
-      mapRef.current.panTo(vehicleLatLng);
-    }
-  }, [vehicleLatLng, isFollowing]);
-
-  // ── No location data yet ──────────────────────────────────────────────
   if (points.length === 0) {
     return (
-      <div className={`flex h-[400px] items-center justify-center rounded-lg border border-gray-300 bg-gray-100 ${className}`}>
+      <div className={`flex min-h-[400px] items-center justify-center rounded-lg border border-gray-300 bg-gray-100 ${className}`}>
         <div className="text-center px-6">
           <p className="font-medium text-gray-500">No location data yet</p>
           <p className="mt-1 text-sm text-gray-400">
-            {emptyMessage || 'Coordinates will appear once pickup/drop points are set and the driver starts sharing location.'}
+            {emptyMessage ||
+              "Coordinates will appear once pickup/drop points are set and the driver's device starts sharing location."}
           </p>
         </div>
       </div>
     );
   }
 
-  // ── No API key: show OSM iframe fallback ────────────────────────────
-  if (!HAS_GOOGLE_MAPS_KEY) {
-    const fallbackMarkers = [
-      pickupLatLng && { lat: pickupLatLng.lat, lng: pickupLatLng.lng, label: 'Pickup', type: 'pickup' },
-      dropLatLng   && { lat: dropLatLng.lat,   lng: dropLatLng.lng,   label: 'Drop', type: 'drop' },
-      vehicleLatLng && { lat: vehicleLatLng.lat, lng: vehicleLatLng.lng, label: tracking?.vehicle?.registrationNumber || 'Vehicle', type: 'vehicle' },
-    ].filter(Boolean);
-    return (
-      <div className={`relative h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
-        <NoApiKeyMap
-          markers={fallbackMarkers}
-          center={fallbackMarkers[0]}
-          route={routePath || (pickupLatLng && dropLatLng ? [pickupLatLng, dropLatLng] : null)}
-          height="400px"
-        />
-      </div>
-    );
-  }
 
-  // ── Google Maps load error ───────────────────────────────────────────
-  if (loadError) {
-    return (
-      <div className={`flex h-[400px] items-center justify-center rounded-lg border border-gray-200 bg-gray-50 ${className}`}>
-        <p className="text-sm text-gray-500">Map failed to load. Check your Google Maps API key.</p>
-      </div>
-    );
-  }
-
-  if (!isLoaded) {
-    return (
-      <div className={`flex h-[400px] items-center justify-center rounded-lg border border-gray-200 bg-gray-50 ${className}`}>
-        <p className="text-sm text-gray-400">Loading map…</p>
-      </div>
-    );
-  }
 
   return (
-    <div className={`relative h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
-      {vehicleLatLng && (
-        <div className="absolute top-4 left-4 z-10">
-          <button
-            onClick={() => setIsFollowing(true)}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold shadow-md transition-all ${
-              isFollowing
-                ? 'bg-primary text-white scale-105'
-                : 'bg-white text-primary border border-primary/20 hover:bg-gray-50'
-            }`}
-          >
-            <span className={`h-2 w-2 rounded-full ${isFollowing ? 'bg-[#00E676] animate-pulse' : 'bg-gray-400'}`} />
-            {isFollowing ? 'Following Vehicle' : 'Follow Vehicle'}
-          </button>
-        </div>
-      )}
+    <div className={`relative min-h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
+      <MapContainer center={points[0]} zoom={12} scrollWheelZoom className="h-full w-full">
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <FitBounds points={points} />
 
-      <GoogleMap
-        mapContainerStyle={{ height: '100%', width: '100%' }}
-        center={points[0]}
-        zoom={12}
-        options={MAP_OPTIONS}
-        onLoad={handleMapLoad}
-        onDragStart={() => setIsFollowing(false)}
-      >
         {pickupLatLng && (
-          <Marker position={pickupLatLng} icon={ICON.pickup} title="Pickup" onClick={() => setActiveInfo('pickup')}>
-            {activeInfo === 'pickup' && (
-              <InfoWindow onCloseClick={() => setActiveInfo(null)}>
-                <div><strong>Pickup</strong><br />{tracking.pickup?.address}, {tracking.pickup?.city}</div>
-              </InfoWindow>
-            )}
+          <Marker position={pickupLatLng} icon={pickupIcon}>
+            <Popup>
+              <strong>Pickup</strong>
+              <br />
+              {tracking.pickup.address}, {tracking.pickup.city}
+            </Popup>
           </Marker>
         )}
 
         {dropLatLng && (
-          <Marker position={dropLatLng} icon={ICON.drop} title="Drop" onClick={() => setActiveInfo('drop')}>
-            {activeInfo === 'drop' && (
-              <InfoWindow onCloseClick={() => setActiveInfo(null)}>
-                <div><strong>Drop</strong><br />{tracking.drop?.address}, {tracking.drop?.city}</div>
-              </InfoWindow>
-            )}
+          <Marker position={dropLatLng} icon={dropIcon}>
+            <Popup>
+              <strong>Drop</strong>
+              <br />
+              {tracking.drop.address}, {tracking.drop.city}
+            </Popup>
           </Marker>
         )}
+
+      {pickupLatLng && dropLatLng && (
+        <Polyline positions={[pickupLatLng, dropLatLng]} pathOptions={{ color: '#1B4D3E', weight: 3, dashArray: '6 8' }} />
+      )}
 
         {vehicleLatLng && (
-          <Marker position={vehicleLatLng} icon={ICON.vehicle} title={tracking.vehicle?.registrationNumber || 'Vehicle'} onClick={() => setActiveInfo('vehicle')}>
-            {activeInfo === 'vehicle' && (
-              <InfoWindow onCloseClick={() => setActiveInfo(null)}>
-                <div>
-                  <strong>{tracking.vehicle?.registrationNumber || 'Vehicle'}</strong><br />
-                  {tracking.vehicle?.type}<br />
-                  Status: {tracking.status}
-                </div>
-              </InfoWindow>
-            )}
+          <Marker position={vehicleLatLng} icon={truckIcon}>
+            <Popup>
+              <strong>{tracking.vehicle?.registrationNumber || 'Vehicle'}</strong>
+              <br />
+              {tracking.vehicle?.type}
+              <br />
+              Status: {tracking.status}
+            </Popup>
           </Marker>
         )}
-
-        {routePath ? (
-          <Polyline path={routePath} options={{ strokeColor: '#1B4D3E', strokeWeight: 4, strokeOpacity: 0.75 }} />
-        ) : (
-          pickupLatLng && dropLatLng && (
-            <Polyline path={[pickupLatLng, dropLatLng]} options={{ strokeColor: '#1B4D3E', strokeWeight: 3, strokeOpacity: 0.5, strokeDasharray: '8 6' }} />
-          )
-        )}
-      </GoogleMap>
+      </MapContainer>
     </div>
   );
 };

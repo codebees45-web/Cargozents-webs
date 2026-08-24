@@ -1,7 +1,6 @@
 import { useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 import FormInput from "../../components/common/FormInput";
-import GoogleAddressInput from "../../components/common/GoogleAddressInput";
 
 const initialAddresses = [
   {
@@ -254,16 +253,11 @@ export default function SavedAddresses() {
                 onChange={handleChange}
               />
 
-              <GoogleAddressInput
+              <FormInput
                 label="Full Address"
+                name="address"
                 value={form.address}
-                placeholder="Search for your address…"
-                onAddressSelect={({ address }) =>
-                  setForm((prev) => ({ ...prev, address }))
-                }
-                onChange={(text) =>
-                  setForm((prev) => ({ ...prev, address: text }))
-                }
+                onChange={handleChange}
               />
 
               {/* Modal Buttons Grid */}

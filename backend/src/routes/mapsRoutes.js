@@ -12,8 +12,4 @@ router.post(
   mapsController.getDistance
 );
 
-// Public — no auth needed (used on signup & unauthenticated pages too)
-router.get("/autocomplete", mapsController.placesAutocomplete);
-router.get("/place-details", mapsController.placeDetails);
-
 module.exports = router;

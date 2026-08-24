@@ -254,12 +254,8 @@ const ShipperShipments = () => {
           title={`Rate ${reviewTarget.assignedDriver?.name || 'your driver'}`}
           subtitle={`For the ${reviewTarget.pickup?.city} → ${reviewTarget.drop?.city} delivery`}
           onSubmit={async (rating, comment) => {
-            try {
-              await reviewShipmentDriver(reviewTarget._id, rating, comment);
-              markReviewed(reviewTarget._id);
-            } catch (err) {
-              setError(err.response?.data?.message || 'Failed to submit review.');
-            }
+            await reviewShipmentDriver(reviewTarget._id, rating, comment);
+            markReviewed(reviewTarget._id);
           }}
           onClose={() => setReviewTarget(null)}
         />

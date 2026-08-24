@@ -146,9 +146,7 @@ exports.verifyPayment = async (req, res) => {
     order.payment.razorpayPaymentId = razorpay_payment_id;
     order.payment.razorpaySignature = razorpay_signature;
 
-    // NOTE: Do NOT change tracking.currentStatus here.
-    // Payment is one step in the lifecycle; the order should continue
-    // through the normal workflow (Submitted → Approved → Driver Assigned → ... → Completed).
+    order.tracking.currentStatus = "Completed";
 
     await order.save();
 

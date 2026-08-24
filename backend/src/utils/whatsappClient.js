@@ -1,7 +1,5 @@
 const { Client, LocalAuth } = require('whatsapp-web.js');
-const QRCode = require('qrcode');
-const path = require('path');
-const fs = require('fs');
+const qrcode = require('qrcode-terminal');
 const logger = require('./logger');
 
 let client = null;
@@ -37,17 +35,8 @@ const initWhatsApp = () => {
     });
 
     client.on('qr', (qr) => {
-      const qrImagePath = path.join(__dirname, '..', '..', 'whatsapp-qr.png');
-      QRCode.toFile(qrImagePath, qr, { width: 200, margin: 1 }, (err) => {
-        if (err) {
-          logger.error('[WHATSAPP] Failed to save QR image: ' + err.message);
-        } else {
-          logger.info('[WHATSAPP] QR Code saved! Open this file to scan:');
-          console.log('\n📱 WhatsApp QR Code saved as image:');
-          console.log('   👉 ' + qrImagePath + '\n');
-          console.log('   Open the file above and scan it with WhatsApp > Linked Devices\n');
-        }
-      });
+      logger.info('[WHATSAPP] Scan this QR code with WhatsApp (Linked Devices) to log in:');
+      qrcode.generate(qr, { small: true });
     });
 
     client.on('ready', () => {
@@ -122,19 +111,24 @@ const processMessageQueue = async () => {
  */
 const sendWhatsApp = async (phone, message) => {
   try {
+    // Wait for client to be ready (with timeout)
+    await Promise.race([
+      initPromise || initWhatsApp(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('[WHATSAPP] Initialization timeout')), 15000)
+      ),
+    ]);
+
     if (!client || !isReady) {
-      logger.warn(`[WHATSAPP] Client not ready. Queueing message for ${phone} for later.`);
+      logger.warn('[WHATSAPP] Client not ready. Queueing message for later.');
       return new Promise((resolve) => {
         messageQueue.push({ phone, message, callback: resolve });
       });
     }
 
-    // Sanitize phone number (WhatsApp needs digits only)
-    const cleanPhone = phone.replace(/[^0-9]/g, '');
-    const chatId = `${cleanPhone}@c.us`;
-    
+    const chatId = `${phone}@c.us`;
     await client.sendMessage(chatId, message);
-    logger.info(`[WHATSAPP] Sent to ${cleanPhone}`);
+    logger.info(`[WHATSAPP] Sent to ${phone}`);
     return true;
   } catch (err) {
     logger.error(`[WHATSAPP] Failed to send to ${phone}: ${err.message}`);
@@ -142,17 +136,4 @@ const sendWhatsApp = async (phone, message) => {
   }
 };
 
-const destroyWhatsApp = async () => {
-  if (client) {
-    try {
-      await client.destroy();
-      client = null;
-      isReady = false;
-      logger.info('[WHATSAPP] Client destroyed successfully');
-    } catch (err) {
-      logger.error(`[WHATSAPP] Cleanup error: ${err.message}`);
-    }
-  }
-};
-
-module.exports = { initWhatsApp, sendWhatsApp, destroyWhatsApp };
+module.exports = { initWhatsApp, sendWhatsApp };

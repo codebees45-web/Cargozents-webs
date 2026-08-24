@@ -1,6 +1,5 @@
 import { useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
-import GoogleAddressInput from "../../components/common/GoogleAddressInput";
 
 export default function BuyerProfile() {
   const [profile, setProfile] = useState({
@@ -139,16 +138,12 @@ export default function BuyerProfile() {
               Address
             </label>
 
-            <GoogleAddressInput
-              label="Address"
+            <textarea
+              rows="4"
+              name="address"
               value={profile.address}
-              placeholder="Search your address…"
-              onAddressSelect={({ address }) =>
-                setProfile((prev) => ({ ...prev, address }))
-              }
-              onChange={(text) =>
-                setProfile((prev) => ({ ...prev, address: text }))
-              }
+              onChange={handleChange}
+              className="w-full rounded-lg border border-primary/10 px-4 py-3 resize-none"
             />
 
           </div>

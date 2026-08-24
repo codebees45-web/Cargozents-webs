@@ -1,23 +1,57 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { GoogleMap, Marker, Polyline } from '@react-google-maps/api';
-import { useGoogleMaps, MAP_OPTIONS, HAS_GOOGLE_MAPS_KEY } from '../../utils/googleMaps';
-import NoApiKeyMap from './NoApiKeyMap';
+import { useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import L from 'leaflet';
 
-const CHENNAI = { lat: 13.0827, lng: 80.2707 };
+// Leaflet's default marker icons break when bundled (webpack/vite can't
+// resolve the image paths it expects). This rebuilds them from CDN URLs
+// so markers actually render instead of showing broken image icons.
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
 
-const ICON = {
-  default: { url: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png' },
-  vehicle: { url: 'https://maps.google.com/mapfiles/ms/icons/yellow-dot.png' },
+// A custom truck icon, distinct from default pin markers, so moving
+// vehicles are visually distinguishable from static pickup/drop points.
+const truckIcon = new L.DivIcon({
+  html: '🚚',
+  className: 'text-2xl',
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+});
+
+// Recenters the map whenever `center` changes — needed because
+// MapContainer only sets its center on first mount, not on prop updates.
+const RecenterMap = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (center) map.setView(center, map.getZoom());
+  }, [center, map]);
+  return null;
+};
+
+// When there's more than one marker and the caller didn't pin an explicit
+// center, fit the viewport to all of them instead of just zooming in on
+// the first — otherwise a pickup->drop pair that's far apart would render
+// with one end off-screen.
+const FitToMarkers = ({ points }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length < 2) return;
+    map.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
+  }, [JSON.stringify(points), map]);
+  return null;
 };
 
 /**
- * Shared Google Maps component used across truck tracking, order tracking,
- * nearby-shippers browse, and the address picker (GeoPointFields).
+ * Shared map component used across truck tracking, order tracking,
+ * nearby-shippers browse, and the address picker.
  *
  * markers: [{ id, lat, lng, label, isVehicle }]
- * route:   [[lat, lng], ...] — optional polyline
- * center:  { lat, lng } | [lat, lng] — defaults to first marker or Chennai
- * onMapClick: (lat, lng) => void — for the address picker use case
+ * route: [[lat, lng], [lat, lng], ...] — optional line connecting points
+ * center: [lat, lng] — optional, defaults to first marker or Chennai
+ * onMapClick: (lat, lng) => void — optional, for the address picker use case
  */
 const MapView = ({
   markers = [],
@@ -27,88 +61,44 @@ const MapView = ({
   height = '400px',
   onMapClick = null,
 }) => {
-  const { isLoaded, loadError } = useGoogleMaps();
-  const mapRef = useRef(null);
+  const defaultCenter = center || (markers[0] ? [markers[0].lat, markers[0].lng] : [13.0827, 80.2707]); // Chennai fallback
 
-  // Normalise center → { lat, lng }
-  const normCenter = center
-    ? Array.isArray(center)
-      ? { lat: center[0], lng: center[1] }
-      : center
-    : markers[0]
-    ? { lat: markers[0].lat, lng: markers[0].lng }
-    : CHENNAI;
-
-  // Auto-fit when multiple markers and no explicit center
-  useEffect(() => {
-    if (!mapRef.current || !window.google || markers.length < 2 || center) return;
-    const bounds = new window.google.maps.LatLngBounds();
-    markers.forEach((m) => bounds.extend({ lat: m.lat, lng: m.lng }));
-    mapRef.current.fitBounds(bounds, 40);
-  }, [markers, center]);
-
-  const handleClick = useCallback(
-    (e) => { if (onMapClick) onMapClick(e.latLng.lat(), e.latLng.lng()); },
-    [onMapClick]
-  );
-
-  // ── No API key: OSM iframe fallback ──────────────────────────────────
-  if (!HAS_GOOGLE_MAPS_KEY) {
-    return (
-      <NoApiKeyMap
-        markers={markers.map((m) => ({ lat: m.lat, lng: m.lng, label: m.label }))}
-        center={normCenter}
-        height={height}
-        onMapClick={onMapClick}
-        route={route}
-        zoom={zoom}
-      />
-    );
-  }
-
-  if (loadError) {
-    return (
-      <div style={{ height }} className="flex items-center justify-center rounded-xl border border-primary/10 bg-secondary/10 text-sm text-[#5B7A70]">
-        Map failed to load. Check your Google Maps API key.
-      </div>
-    );
-  }
-
-  if (!isLoaded) {
-    return (
-      <div style={{ height }} className="flex items-center justify-center rounded-xl border border-primary/10 bg-secondary/10 text-sm text-[#5B7A70]">
-        Loading map…
-      </div>
-    );
-  }
-
-  const routePath = route
-    ? route.map((p) => (Array.isArray(p) ? { lat: p[0], lng: p[1] } : p))
-    : null;
+  const ClickHandler = () => {
+    const map = useMap();
+    useEffect(() => {
+      if (!onMapClick) return;
+      const handler = (e) => onMapClick(e.latlng.lat, e.latlng.lng);
+      map.on('click', handler);
+      return () => map.off('click', handler);
+    }, [map]);
+    return null;
+  };
 
   return (
     <div style={{ height, width: '100%' }} className="overflow-hidden rounded-xl border border-primary/10">
-      <GoogleMap
-        mapContainerStyle={{ height: '100%', width: '100%' }}
-        center={normCenter}
-        zoom={zoom}
-        options={{ ...MAP_OPTIONS, draggableCursor: onMapClick ? 'crosshair' : undefined }}
-        onClick={onMapClick ? handleClick : undefined}
-        onLoad={(map) => { mapRef.current = map; }}
-      >
+      <MapContainer center={defaultCenter} zoom={zoom} style={{ height: '100%', width: '100%' }}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <RecenterMap center={center} />
+        {!center && <FitToMarkers points={markers.map((m) => [m.lat, m.lng])} />}
+        <ClickHandler />
+
         {markers.map((m) => (
           <Marker
             key={m.id}
-            position={{ lat: m.lat, lng: m.lng }}
-            icon={m.isVehicle ? ICON.vehicle : ICON.default}
-            title={m.label || undefined}
-          />
+            position={[m.lat, m.lng]}
+            {...(m.isVehicle ? { icon: truckIcon } : {})}
+          >
+            {m.label && <Popup>{m.label}</Popup>}
+          </Marker>
         ))}
 
-        {routePath && routePath.length > 1 && (
-          <Polyline path={routePath} options={{ strokeColor: '#1F6F5C', strokeWeight: 4, strokeOpacity: 0.85 }} />
+        {route && route.length > 1 && (
+          <Polyline positions={route} pathOptions={{ color: '#1F6F5C', weight: 4 }} />
         )}
-      </GoogleMap>
+      </MapContainer>
     </div>
   );
 };

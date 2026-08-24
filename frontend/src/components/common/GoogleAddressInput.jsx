@@ -1,42 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 /**
- * Address autocomplete backed by the CargoZent backend proxy.
- *
- * When GOOGLE_MAPS_API_KEY is set in the backend .env the proxy uses the
- * real Google Places API (full POI data — colleges, hospitals, businesses,
- * landmarks etc). When the key is not set it falls back to OpenStreetMap
- * Nominatim automatically so the feature still works without a key.
- *
- * Props:
- *  - label, placeholder, value, onChange, disabled  — standard input props
- *  - onAddressSelect({ address, latitude, longitude })
- *      Backward-compatible callback called when user picks a suggestion.
- *  - onFullAddress({ address, line1, city, state, pincode, latitude, longitude })
- *      Optional — called with fully-parsed sub-fields so callers can
- *      auto-fill city / state / pincode / coordinates in one go.
+ * Free, key-less address autocomplete backed by OpenStreetMap's Nominatim
+ * search API. This replaces the old Google Places Autocomplete integration,
+ * which silently did nothing whenever `window.google` wasn't loaded (i.e.
+ * whenever no valid VITE_GOOGLE_MAPS_API_KEY was configured) — leaving the
+ * pickup/delivery fields impossible to fill in, which cascaded into the
+ * route map and distance/price never showing up.
  */
 export default function GoogleAddressInput({
   label,
   placeholder,
   value,
   onAddressSelect,
-  onFullAddress,
   onChange,
-  disabled = false,
 }) {
-  const { t } = useTranslation();
   const [query, setQuery] = useState(value || "");
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const wrapperRef = useRef(null);
   const debounceRef = useRef(null);
-  // Session token groups autocomplete + details calls for billing efficiency
-  const sessionTokenRef = useRef(crypto.randomUUID());
 
   useEffect(() => {
     setQuery(value || "");
@@ -56,7 +40,7 @@ export default function GoogleAddressInput({
   const fetchSuggestions = (text) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (!text || text.trim().length < 2) {
+    if (!text || text.trim().length < 3) {
       setSuggestions([]);
       return;
     }
@@ -64,22 +48,14 @@ export default function GoogleAddressInput({
     debounceRef.current = setTimeout(async () => {
       try {
         setLoading(true);
-        const params = new URLSearchParams({
-          q: text,
-          sessiontoken: sessionTokenRef.current,
-        });
-        const res = await fetch(`${API_BASE}/api/maps/autocomplete?${params}`, {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&countrycodes=in&q=${encodeURIComponent(
+          text
+        )}`;
+        const res = await fetch(url, {
           headers: { Accept: "application/json" },
         });
         const data = await res.json();
-        setSuggestions(Array.isArray(data.predictions) ? data.predictions : []);
-        setSuggestions((prev) => {
-          // Store source so handleSelect knows which path to take
-          return (data.predictions || []).map((p) => ({
-            ...p,
-            _source: data.source,
-          }));
-        });
+        setSuggestions(Array.isArray(data) ? data : []);
         setShowDropdown(true);
       } catch (err) {
         console.error("Address search failed:", err);
@@ -87,7 +63,7 @@ export default function GoogleAddressInput({
       } finally {
         setLoading(false);
       }
-    }, 350);
+    }, 400);
   };
 
   const handleInputChange = (e) => {
@@ -97,89 +73,15 @@ export default function GoogleAddressInput({
     fetchSuggestions(text);
   };
 
-  /** Parse Nominatim addressdetails into clean sub-fields. */
-  const parseNominatimAddress = (place) => {
-    const a = place.address || {};
-    const line1 =
-      [a.house_number, a.road || a.pedestrian || a.footway]
-        .filter(Boolean)
-        .join(" ") ||
-      a.suburb ||
-      a.neighbourhood ||
-      a.quarter ||
-      "";
-    const city =
-      a.city || a.town || a.village || a.county || a.district || "";
-    const state = a.state || a.state_district || "";
-    const pincode = a.postcode || "";
-    return { line1, city, state, pincode };
-  };
-
-  const handleSelect = async (prediction) => {
-    setQuery(prediction.description);
+  const handleSelect = (place) => {
+    setQuery(place.display_name);
     setSuggestions([]);
     setShowDropdown(false);
-
-    if (prediction._source === "google" && prediction.placeId) {
-      // ── Google path: fetch exact coordinates from place-details ──────
-      try {
-        const res = await fetch(
-          `${API_BASE}/api/maps/place-details?placeId=${encodeURIComponent(prediction.placeId)}`
-        );
-        const detail = await res.json();
-
-        if (detail.success) {
-          onAddressSelect?.({
-            address: detail.formattedAddress || prediction.description,
-            latitude: detail.lat,
-            longitude: detail.lon,
-          });
-          if (onFullAddress) {
-            onFullAddress({
-              address: detail.formattedAddress || prediction.description,
-              line1: detail.line1,
-              city: detail.city,
-              state: detail.state,
-              pincode: detail.pincode,
-              latitude: detail.lat,
-              longitude: detail.lon,
-            });
-          }
-          // Rotate session token after a completed autocomplete→details pair
-          sessionTokenRef.current = crypto.randomUUID();
-          return;
-        }
-      } catch (err) {
-        console.error("Place details fetch failed:", err);
-      }
-      // Fall through: use description without coordinates
-      onAddressSelect?.({ address: prediction.description, latitude: null, longitude: null });
-    } else {
-      // ── Nominatim path: coordinates come directly in the prediction ──
-      const latitude = prediction.lat ?? null;
-      const longitude = prediction.lon ?? null;
-
-      onAddressSelect?.({
-        address: prediction.description,
-        latitude,
-        longitude,
-      });
-
-      if (onFullAddress && prediction.nominatimData) {
-        const { line1, city, state, pincode } = parseNominatimAddress(
-          prediction.nominatimData
-        );
-        onFullAddress({
-          address: prediction.description,
-          line1,
-          city,
-          state,
-          pincode,
-          latitude,
-          longitude,
-        });
-      }
-    }
+    onAddressSelect({
+      address: place.display_name,
+      latitude: parseFloat(place.lat),
+      longitude: parseFloat(place.lon),
+    });
   };
 
   return (
@@ -196,33 +98,25 @@ export default function GoogleAddressInput({
           onChange={handleInputChange}
           onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
           placeholder={placeholder}
-          disabled={disabled}
-          className="w-full rounded-lg border border-primary/10 bg-white px-4 py-3 outline-none transition focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg border border-primary/10 bg-white px-4 py-3 outline-none transition focus:border-primary"
         />
 
         {loading && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#5B7A70]">
-            {t("bookShipment.googleAddressInput.searching", "Searching...")}
+            Searching...
           </span>
         )}
 
         {showDropdown && suggestions.length > 0 && (
           <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-primary/10 bg-white shadow-lg">
-            {suggestions.map((prediction, i) => (
-              <li key={prediction.placeId || i}>
+            {suggestions.map((place) => (
+              <li key={place.place_id}>
                 <button
                   type="button"
-                  onClick={() => handleSelect(prediction)}
-                  className="block w-full px-4 py-2.5 text-left hover:bg-secondary/40 transition-colors"
+                  onClick={() => handleSelect(place)}
+                  className="block w-full px-4 py-2 text-left text-sm text-primary hover:bg-secondary/40"
                 >
-                  <span className="block text-sm font-medium text-primary leading-snug">
-                    {prediction.mainText}
-                  </span>
-                  {prediction.secondaryText && (
-                    <span className="block text-xs text-[#5B7A70] mt-0.5 leading-snug">
-                      {prediction.secondaryText}
-                    </span>
-                  )}
+                  {place.display_name}
                 </button>
               </li>
             ))}

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ArrowLeftRight, Navigation, Loader2 } from "lucide-react";
 import GoogleAddressInput from "../common/GoogleAddressInput";
-import { useTranslation } from "react-i18next";
 
 export default function PickupDeliveryCard({
   formData,
@@ -12,7 +11,6 @@ export default function PickupDeliveryCard({
   duration,
   loadingDistance,
 }) {
-  const { t } = useTranslation();
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState("");
 
@@ -69,7 +67,7 @@ export default function PickupDeliveryCard({
     <div className="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
 
       <h2 className="text-xl font-semibold text-primary mb-6">
-        {t("bookShipment.pickupDelivery.title", "Pickup & Delivery")}
+        Pickup & Delivery
       </h2>
 
       <div className="space-y-6">
@@ -79,13 +77,13 @@ export default function PickupDeliveryCard({
         <div>
 
           <label className="block text-sm font-medium mb-2">
-            {t("bookShipment.pickupDelivery.pickupAddress", "Pickup Address")}
+            Pickup Address
           </label>
 
           <GoogleAddressInput
             label=""
             value={formData.pickupAddress}
-            placeholder={t("bookShipment.pickupDelivery.searchPickup", "Search pickup location")}
+            placeholder="Search pickup location"
             onAddressSelect={onPickupSelect}
           />
 
@@ -95,8 +93,12 @@ export default function PickupDeliveryCard({
             disabled={locating}
             className="mt-3 flex items-center gap-2 text-primary text-sm disabled:opacity-60"
           >
-            {locating ? <Loader2 size={16} className="animate-spin" /> : <Navigation size={16} />}
-            {locating ? t("bookShipment.pickupDelivery.locating", "Locating...") : t("bookShipment.pickupDelivery.useCurrentLocation", "Use Current Location")}
+            {locating ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Navigation size={16} />
+            )}
+            {locating ? "Detecting location..." : "Use Current Location"}
           </button>
 
           {locateError && (
@@ -124,13 +126,13 @@ export default function PickupDeliveryCard({
         <div>
 
           <label className="block text-sm font-medium mb-2">
-            {t("bookShipment.pickupDelivery.deliveryAddress", "Delivery Address")}
+            Delivery Address
           </label>
 
           <GoogleAddressInput
             label=""
             value={formData.deliveryAddress}
-            placeholder={t("bookShipment.pickupDelivery.searchDelivery", "Search delivery location")}
+            placeholder="Search delivery location"
             onAddressSelect={onDeliverySelect}
           />
 
@@ -143,12 +145,12 @@ export default function PickupDeliveryCard({
           <div className="flex justify-between">
 
             <span className="text-[#5B7A70]">
-              {t("bookShipment.pickupDelivery.estimatedDistance", "Estimated Distance")}
+              Estimated Distance
             </span>
 
             <strong>
               {loadingDistance
-                ? t("bookShipment.pickupDelivery.calculating", "Calculating...")
+                ? "Calculating..."
                 : distance
                 ? `${distance.toFixed(1)} KM`
                 : "-- KM"}
@@ -159,12 +161,12 @@ export default function PickupDeliveryCard({
           <div className="mt-3 flex justify-between">
 
             <span className="text-[#5B7A70]">
-              {t("bookShipment.pickupDelivery.estimatedTime", "Estimated Travel Time")}
+              Estimated Travel Time
             </span>
 
             <strong>
               {loadingDistance
-                ? t("bookShipment.pickupDelivery.calculating", "Calculating...")
+                ? "Calculating..."
                 : duration || "--"}
             </strong>
 

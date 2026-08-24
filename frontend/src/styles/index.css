@@ -12,8 +12,12 @@
   --color-input: 244 247 245;      
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 /* 🌌 Premium Eye-Calming Dark Theme Variables */
-html.dark {
+.dark {
   --color-background: 10 17 14;    /* #0A110E — Deep matte canvas background */
   --color-secondary: 18 30 26;     /* #121E1A — Rich forest-charcoal surface */
   --color-input: 26 42 36;         /* #1A2A24 — Smooth, deep background for inputs */
@@ -102,20 +106,20 @@ h1, h2, h3, h4 {
 /* ============================================================
    🔒 GLOBAL DARK MODE UTILITY INTERCEPTORS (Safety Net)
    ============================================================ */
-html.dark .bg-white {
+.dark .bg-white {
   background-color: rgb(18 30 26) !important; /* Force white cards to beautiful matte forest charcoal */
   border-color: rgba(226, 234, 230, 0.1) !important; /* Soften borders */
 }
 
-html.dark .text-gray-900,
-html.dark .text-neutral-900,
-html.dark .text-black {
+.dark .text-gray-900,
+.dark .text-neutral-900,
+.dark .text-black {
   color: rgb(var(--color-primary)) !important; /* Make headers highly visible */
 }
 
-html.dark .text-gray-500,
-html.dark .text-gray-600,
-html.dark .text-neutral-500 {
+.dark .text-gray-500,
+.dark .text-gray-600,
+.dark .text-neutral-500 {
   color: rgb(var(--color-muted)) !important; /* Soften secondary text descriptions */
 }
 /* ============================================================
@@ -149,15 +153,15 @@ button.bg-accent:hover,
 button.bg-primary:active,
 button.bg-accent:active,
 .btn-primary:active {
-  transform: translateY(1px);
+  /* Removed translateY(1px) to prevent jiggle effect on click/rerender */
 }
 
 
 /* 2. OUTLINE / SECONDARY BUTTONS (e.g., border-primary/20 px-4 py-2)
    Automatically updates secondary/outline buttons to use the green theme elegantly */
-html.dark button.border-primary\/20,
-html.dark button.border-primary\/15,
-html.dark button.border-primary\/10 {
+.dark button.border-primary\/20,
+.dark button.border-primary\/15,
+.dark button.border-primary\/10 {
   border-color: rgba(0, 230, 118, 0.25) !important; /* Subtle neon border */
   color: rgb(0, 230, 118) !important;               /* Bright green text */
   background-color: rgba(0, 230, 118, 0.04) !important; /* Translucent green tint */
@@ -166,9 +170,9 @@ html.dark button.border-primary\/10 {
 }
 
 /* Hover state for outline buttons */
-html.dark button.border-primary\/20:hover,
-html.dark button.border-primary\/15:hover,
-html.dark button.border-primary\/10:hover {
+.dark button.border-primary\/20:hover,
+.dark button.border-primary\/15:hover,
+.dark button.border-primary\/10:hover {
   background-color: rgba(0, 230, 118, 0.12) !important;
   border-color: rgb(0, 230, 118) !important;
   color: rgb(52, 211, 153) !important;
@@ -177,16 +181,16 @@ html.dark button.border-primary\/10:hover {
 
 /* 3. DANGER BUTTONS (e.g., border-danger/20)
    Ensures delete or warning buttons keep high contrast against the dark background */
-html.dark button.border-danger\/20,
-html.dark button.text-danger {
+.dark button.border-danger\/20,
+.dark button.text-danger {
   border-color: rgba(239, 68, 68, 0.3) !important; /* Bright red border */
   color: rgb(248, 113, 113) !important;            /* Light coral red text */
   background-color: rgba(239, 68, 68, 0.05) !important;
   font-weight: 600 !important;
 }
 
-html.dark button.border-danger\/20:hover,
-html.dark button.text-danger:hover {
+.dark button.border-danger\/20:hover,
+.dark button.text-danger:hover {
   background-color: rgba(239, 68, 68, 0.15) !important;
   border-color: rgb(239, 68, 68) !important;
 }
@@ -195,9 +199,9 @@ html.dark button.text-danger:hover {
    ============================================================ */
 
 /* 1. Base inputs, textareas, and selects */
-html.dark input,
-html.dark textarea,
-html.dark select {
+.dark input,
+.dark textarea,
+.dark select {
   background-color: rgb(26, 42, 36) !important; /* Sleek, deep forest-charcoal input background */
   color: #ffffff !important;                     /* High-contrast pure white text */
   border-color: rgba(226, 234, 230, 0.12) !important; /* Subtly defined dark borders */
@@ -205,50 +209,34 @@ html.dark select {
 }
 
 /* 2. Target inputs that might have hardcoded Tailwind classes like bg-white */
-html.dark input.bg-white,
-html.dark textarea.bg-white,
-html.dark select.bg-white,
-html.dark .form-input {
+.dark input.bg-white,
+.dark textarea.bg-white,
+.dark select.bg-white,
+.dark .form-input {
   background-color: rgb(26, 42, 36) !important;
   color: #ffffff !important;
 }
 
 /* 3. Dropdown Options inside SELECT elements */
-html.dark select option {
+.dark select option {
   background-color: rgb(18, 30, 26) !important; /* Dropdowns get a dark background */
   color: #ffffff !important;                    /* White text for options */
 }
 
 /* 4. Elegant Placeholder Text color */
-html.dark input::placeholder,
-html.dark textarea::placeholder {
+.dark input::placeholder,
+.dark textarea::placeholder {
   color: rgba(226, 234, 230, 0.4) !important; /* Softer gray-green for placeholder text */
 }
 
 /* 5. Premium Focus State (When active/clicked) */
-html.dark input:focus,
-html.dark textarea:focus,
-html.dark select:focus {
+.dark input:focus,
+.dark textarea:focus,
+.dark select:focus {
   border-color: rgb(0, 230, 118) !important; /* Lights up in bright green */
   outline: none !important;
   box-shadow: 0 0 8px rgba(0, 230, 118, 0.25) !important; /* Soft glow effect */
 }
-/* ============================================================
-   👁️ HIDE DEFAULT BROWSER PASSWORD REVEAL ICONS
-   ============================================================ */
-input[type="password"]::-ms-reveal,
-input[type="password"]::-ms-clear {
-  display: none;
-}
-input[type="password"]::-webkit-contacts-auto-fill-button,
-input[type="password"]::-webkit-credentials-auto-fill-button {
-  visibility: hidden;
-  display: none !important;
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-}
-
 /* ============================================================
    🚥 HIGH-CONTRAST GLOBAL STATUS BADGES
    ============================================================ */
@@ -291,42 +279,4 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   border-radius: 0.375rem;  /* rounded-md */
   text-transform: uppercase;
   letter-spacing: 0.05em;   /* tracking-wider */
-}
-
-/* ============================================================
-   🚚 ROUTE DIAGRAM ANIMATIONS
-   ============================================================ */
-
-@keyframes return-leg-drive {
-  0% { 
-    transform: translate(346px, 118px);
-    opacity: 0;
-  }
-  15% { 
-    opacity: 1; 
-  }
-  85% { 
-    opacity: 1; 
-  }
-  100% { 
-    transform: translate(40px, 118px);
-    opacity: 0;
-  }
-}
-
-.route-return-truck {
-  animation: return-leg-drive 3s linear infinite;
-}
-
-@keyframes return-leg-dash {
-  0% { 
-    stroke-dashoffset: 12;
-  }
-  100% { 
-    stroke-dashoffset: 0;
-  }
-}
-
-.route-return-leg {
-  animation: return-leg-dash 1s linear infinite;
 }

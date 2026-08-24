@@ -1,46 +1,61 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api';
-import { useGoogleMaps, MAP_OPTIONS, HAS_GOOGLE_MAPS_KEY } from '../utils/googleMaps';
-import NoApiKeyMap from '../components/common/NoApiKeyMap';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import L from 'leaflet';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import DashboardLayout from '../components/common/DashboardLayout';
 import api from '../services/api';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import { useFleetTracking } from '../hooks/useLiveTracking';
 
-const INDIA_CENTER = { lat: 20.5937, lng: 78.9629 };
+const defaultIcon = L.icon({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
+  shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
+L.Marker.prototype.options.icon = defaultIcon;
+
+const truckIcon = (color) =>
+  L.divIcon({
+    className: '',
+    html: `<div style="background:${color};width:22px;height:22px;border-radius:50%;border:3px solid #1B4D3E;display:flex;align-items:center;justify-content:center;font-size:12px;">🚚</div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+  });
+
+const LIVE_ICON = truckIcon('#00E676');
+const STALE_ICON = truckIcon('#FBBF24');
+const OFFLINE_ICON = truckIcon('#94A3B8');
+
+const INDIA_CENTER = [20.5937, 78.9629];
 const POLL_INTERVAL_MS = 60000;
 
 const isRealPoint = (coords) =>
   Array.isArray(coords) && coords.length === 2 && !(coords[0] === 0 && coords[1] === 0);
-
-// [lng, lat] GeoJSON → { lat, lng }
-const toLatLng = (coords) =>
-  isRealPoint(coords) ? { lat: coords[1], lng: coords[0] } : null;
-
-// Color-coded dot icons based on freshness
-const ICON_URL = {
-  live:   'http://maps.google.com/mapfiles/ms/icons/green-dot.png',
-  stale:  'http://maps.google.com/mapfiles/ms/icons/yellow-dot.png',
-  offline:'http://maps.google.com/mapfiles/ms/icons/lightblue-dot.png',
-};
+const toLatLng = (coords) => (isRealPoint(coords) ? [coords[1], coords[0]] : null);
 
 const iconFor = (freshnessText) => {
-  if (freshnessText === 'Live') return { url: ICON_URL.live };
-  if (freshnessText.startsWith('Updated')) return { url: ICON_URL.stale };
-  return { url: ICON_URL.offline };
+  if (freshnessText === 'Live') return LIVE_ICON;
+  if (freshnessText.startsWith('Updated')) return STALE_ICON;
+  return OFFLINE_ICON;
 };
 
 /**
  * Network-wide "where is everyone" map for ops staff — every verified
- * vehicle with a known position, color-coded by how fresh that position is.
+ * vehicle with a known position, color-coded by how fresh that position
+ * is. Read-only; sits alongside the agency's per-fleet map
+ * (AgencyFleetTracking) and the per-shipment tracking views, but this one
+ * spans the whole platform.
  */
 const AdminLiveMap = () => {
-  const { isLoaded, loadError } = useGoogleMaps();
   const [vehicles, setVehicles] = useState(null);
   const [error, setError] = useState('');
-  const [activeVehicleId, setActiveVehicleId] = useState(null);
   const pollRef = useRef(null);
-  const mapRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -59,6 +74,10 @@ const AdminLiveMap = () => {
     return () => clearInterval(pollRef.current);
   }, [load]);
 
+  // One shared 'fleet' room, rather than joining a room per vehicle —
+  // this screen can have dozens of vehicles on it at once. Only patches
+  // vehicles already in the loaded list; a newly-online vehicle shows up
+  // on the next poll.
   useFleetTracking(true, (payload) => {
     setVehicles((prev) => {
       if (!prev) return prev;
@@ -80,26 +99,9 @@ const AdminLiveMap = () => {
   });
 
   const located = (vehicles || []).filter((v) => isRealPoint(v.currentLocation?.coordinates));
+  const points = located.map((v) => toLatLng(v.currentLocation.coordinates));
+
   const liveCount = located.filter((v) => formatLocationFreshness(v).text === 'Live').length;
-
-  const activeVehicle = activeVehicleId
-    ? located.find((v) => v._id === activeVehicleId)
-    : null;
-
-  // Auto-fit to all located vehicles once loaded
-  const handleMapLoad = useCallback((map) => {
-    mapRef.current = map;
-  }, []);
-
-  useEffect(() => {
-    if (!mapRef.current || !isLoaded || !window.google || located.length === 0) return;
-    const bounds = new window.google.maps.LatLngBounds();
-    located.forEach((v) => {
-      const pos = toLatLng(v.currentLocation.coordinates);
-      if (pos) bounds.extend(pos);
-    });
-    mapRef.current.fitBounds(bounds, 60);
-  }, [located.length, isLoaded]);
 
   return (
     <DashboardLayout title="Live fleet map" subtitle="Every verified vehicle's last known position, network-wide.">
@@ -121,62 +123,29 @@ const AdminLiveMap = () => {
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 
       <div className="min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
-        {!HAS_GOOGLE_MAPS_KEY && (
-          <NoApiKeyMap
-            markers={located.map((v) => {
-              const pos = toLatLng(v.currentLocation.coordinates);
-              return pos ? { lat: pos.lat, lng: pos.lng, label: v.registrationNumber, type: 'vehicle' } : null;
-            }).filter(Boolean)}
-            center={located.length > 0 ? toLatLng(located[0].currentLocation.coordinates) : { lat: 20.5937, lng: 78.9629 }}
-            height="520px"
+        <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom className="h-[520px] w-full">
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-        )}
-        {HAS_GOOGLE_MAPS_KEY && loadError && (
-          <div className="flex h-[520px] items-center justify-center text-sm text-[#5B7A70]">
-            Map failed to load. Check your Google Maps API key.
-          </div>
-        )}
-        {HAS_GOOGLE_MAPS_KEY && !loadError && !isLoaded && (
-          <div className="flex h-[520px] items-center justify-center text-sm text-[#5B7A70]">
-            Loading map…
-          </div>
-        )}
-        {HAS_GOOGLE_MAPS_KEY && !loadError && isLoaded && (
-          <GoogleMap
-            mapContainerStyle={{ height: '520px', width: '100%' }}
-            center={INDIA_CENTER}
-            zoom={5}
-            options={MAP_OPTIONS}
-            onLoad={handleMapLoad}
-          >
-            {located.map((v) => {
-              const pos = toLatLng(v.currentLocation.coordinates);
-              if (!pos) return null;
-              const freshness = formatLocationFreshness(v);
-              return (
-                <Marker
-                  key={v._id}
-                  position={pos}
-                  icon={iconFor(freshness.text)}
-                  title={v.registrationNumber}
-                  onClick={() => setActiveVehicleId(v._id)}
-                >
-                  {activeVehicleId === v._id && activeVehicle && (
-                    <InfoWindow onCloseClick={() => setActiveVehicleId(null)}>
-                      <div className="text-sm">
-                        <strong>{activeVehicle.registrationNumber}</strong> ({activeVehicle.type})<br />
-                        Driver: {activeVehicle.driver?.name || 'Unassigned'}
-                        {activeVehicle.driver?.phone && ` · ${activeVehicle.driver.phone}`}<br />
-                        Agency: {activeVehicle.agency?.name || '—'}<br />
-                        {freshness.text}
-                      </div>
-                    </InfoWindow>
-                  )}
-                </Marker>
-              );
-            })}
-          </GoogleMap>
-        )}
+          {located.map((v, idx) => {
+            const freshness = formatLocationFreshness(v);
+            return (
+              <Marker key={v._id} position={points[idx]} icon={iconFor(freshness.text)}>
+                <Popup>
+                  <strong>{v.registrationNumber}</strong> ({v.type})
+                  <br />
+                  Driver: {v.driver?.name || 'Unassigned'}
+                  {v.driver?.phone && ` · ${v.driver.phone}`}
+                  <br />
+                  Agency: {v.agency?.name || '—'}
+                  <br />
+                  {freshness.text}
+                </Popup>
+              </Marker>
+            );
+          })}
+        </MapContainer>
       </div>
 
       {vehicles !== null && located.length === 0 && (

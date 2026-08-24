@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import AuthLayout from '../components/common/AuthLayout';
 import FormInput from '../components/common/FormInput';
 import { useAuth } from '../hooks/useAuth';
-import { useTranslation } from 'react-i18next';
 
 const roleRedirect = {
   buyer: '/buyer/dashboard',
@@ -14,19 +13,11 @@ const roleRedirect = {
 };
 
 const Login = () => {
-  const { login, user } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
-  const { t } = useTranslation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  // If user is already logged in, redirect them to their dashboard
-  if (user) {
-    const role = String(user.role).toLowerCase().trim();
-    const destination = roleRedirect[role] || '/buyer/dashboard';
-    return <Navigate to={destination} replace />;
-  }
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -40,20 +31,29 @@ const Login = () => {
     
     // Extract the raw role string
     const extractedRole = responseData?.role || responseData?.user?.role || responseData?.data?.user?.role;
+    
+    // 🟢 DEBUGLOG: Open F12 in your browser to see exactly what prints here!
+    console.log("--- CARGOZENTS AUTH DEBUGGER ---");
+    console.log("1. Raw response from backend:", responseData);
+    console.log("2. Extracted role string:", extractedRole);
 
     if (!extractedRole) {
-      setError(t('login.errorRouting'));
+      console.error("Login succeeded, but no role found in response payload:", responseData);
+      setError("Routing error: User role could not be verified.");
       return;
     }
 
     const normalizedRole = String(extractedRole).toLowerCase().trim();
+    console.log("3. Normalized role for lookup:", normalizedRole);
 
     const redirectPath = roleRedirect[normalizedRole] || roleRedirect[extractedRole];
+    console.log("4. Attempting redirection to path:", redirectPath);
 
     if (redirectPath) {
       navigate(redirectPath);
     } else {
-      navigate('/buyer/dashboard'); 
+      console.warn(`No explicit route mapping found for role: "${extractedRole}". Defaulting to fallback.`);
+      navigate('/dashboard'); 
     }
 
   } catch (err) {
@@ -64,7 +64,7 @@ const Login = () => {
       });
       return;
     }
-    setError(data?.message || t('login.errorGeneric'));
+    setError(data?.message || 'Login failed. Check your details and try again.');
   } finally {
     setLoading(false);
   }
@@ -72,26 +72,26 @@ const Login = () => {
 
   return (
       <AuthLayout
-        eyebrow={t('login.eyebrow')}
-        title={t('login.title')}
-        subtitle={t('login.subtitle')}
+        eyebrow="WELCOME BACK"
+        title="Log in to Cargozents"
+        subtitle="Access your dashboard as a buyer, shipper, driver, or admin."
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           <FormInput
-            label={t('login.email')}
+            label="EMAIL"
             type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
-            placeholder={t('login.emailPlaceholder')}
+            placeholder="you@example.com"
           />
           <FormInput
-            label={t('login.password')}
+            label="PASSWORD"
             type="password"
             name="password"
             value={form.password}
             onChange={handleChange}
-            placeholder={t('login.passwordPlaceholder')}
+            placeholder="••••••••"
           />
 
           {error && (
@@ -102,7 +102,7 @@ const Login = () => {
 
           <div className="flex items-center justify-between text-xs">
             <Link to="/forgot-password" className="text-[#5B7A70] hover:text-primary">
-              {t('login.forgotPassword')}
+              Forgot password?
             </Link>
           </div>
 
@@ -111,13 +111,13 @@ const Login = () => {
             disabled={loading}
             className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
           >
-            {loading ? t('login.loggingIn') : t('login.logIn')}
+            {loading ? 'Logging in…' : 'Log in'}
           </button>
 
           <p className="text-center text-xs text-[#5B7A70]">
-            {t('login.noAccount')}{' '}
+            Don't have an account?{' '}
             <Link to="/signup" className="text-primary hover:underline">
-              {t('login.signUp')}
+              Sign up
             </Link>
           </p>
         </form>

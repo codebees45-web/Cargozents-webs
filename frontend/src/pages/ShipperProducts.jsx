@@ -73,10 +73,7 @@ const ShipperProducts = () => {
         if (!cancelled) setProducts(data.products || []);
       })
       .catch(() => {
-        if (!cancelled) {
-          setError('Could not load your products right now.');
-          setProducts([]);
-        }
+        if (!cancelled) setError('Could not load your products right now.');
       });
     return () => {
       cancelled = true;

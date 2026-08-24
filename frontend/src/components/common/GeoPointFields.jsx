@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import FormInput from './FormInput';
 import MapView from './MapView';
-import GoogleAddressInput from './GoogleAddressInput';
 
 /**
  * Captures one geoPoint (address/city/state/pincode/coordinates) for a
  * shipment's pickup or drop. Coordinates are required by the backend for
  * distance-based pricing and matching. Three ways to fill them in:
  * "Use my location" (browser geolocation), clicking a point on the map
- * picker below, or using the address autocomplete which auto-fills
- * city / state / pincode / coordinates in one go.
+ * picker below, or typing them in directly.
  */
 const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) => {
   const [showPicker, setShowPicker] = useState(false);
@@ -24,18 +22,6 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
 
   const handleMapClick = (lat, lng) => {
     onChange({ ...value, coordinates: [lng, lat] });
-  };
-
-  /** Called when user picks a suggestion from the autocomplete dropdown. */
-  const handleFullAddress = ({ address, line1, city, state, pincode, latitude, longitude }) => {
-    onChange({
-      ...value,
-      address: line1 || address,
-      city: city || value.city,
-      state: state || value.state,
-      pincode: pincode || value.pincode,
-      coordinates: [longitude, latitude],
-    });
   };
 
   const markerCenter = hasCoords ? [value.coordinates[1], value.coordinates[0]] : null;
@@ -66,21 +52,15 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <GoogleAddressInput
-            label="ADDRESS"
-            value={value.address}
-            placeholder="Start typing street, area or landmark…"
-            onAddressSelect={({ address }) => onChange({ ...value, address })}
-            onFullAddress={handleFullAddress}
-            onChange={(text) => onChange({ ...value, address: text })}
-          />
-          {hasCoords && (
-            <p className="mt-1 font-mono-ls text-[10px] text-success">LOCATION PINPOINTED ✓</p>
-          )}
+          <FormInput label="ADDRESS" name="address" value={value.address} onChange={set('address')} placeholder="Warehouse / street address" />
         </div>
         <FormInput label="CITY" name="city" value={value.city} onChange={set('city')} placeholder="Chennai" />
         <FormInput label="STATE" name="state" value={value.state} onChange={set('state')} placeholder="Tamil Nadu" />
         <FormInput label="PINCODE" name="pincode" value={value.pincode} onChange={set('pincode')} placeholder="600001" />
+        <div className="grid grid-cols-2 gap-2">
+          <FormInput label="LATITUDE" type="number" name="lat" value={value.coordinates[1]} onChange={setCoord(1)} placeholder="13.0827" />
+          <FormInput label="LONGITUDE" type="number" name="lng" value={value.coordinates[0]} onChange={setCoord(0)} placeholder="80.2707" />
+        </div>
       </div>
 
       {showPicker && (
@@ -98,7 +78,8 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
 
       {!hasCoords && (
         <p className="mt-3 text-[11px] text-warning">
-          Location is needed for pricing and driver matching — search an address above, use "Use my location", or click "Pick on map".
+          Coordinates are needed for pricing and driver matching — use "Use my location", click "Pick on map" above, or
+          paste them from Google Maps (right-click a point → copy coordinates).
         </p>
       )}
     </div>

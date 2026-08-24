@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import GoogleAddressInput from '../components/common/GoogleAddressInput';
 
 const ShipperProfile = () => {
   const [activeTab, setActiveTab] = useState('profile');
@@ -652,28 +651,7 @@ const ShipperProfile = () => {
             <div className="form-grid">
               <div className="form-group span-2">
                 <label>Street Address</label>
-                <GoogleAddressInput
-                  label="Street Address"
-                  value={profileData.address}
-                  placeholder="Search street address…"
-                  disabled={!isEditing}
-                  onAddressSelect={({ address }) =>
-                    setProfileData((prev) => ({ ...prev, address }))
-                  }
-                  onFullAddress={({ line1, city, state, pincode }) => {
-                    setProfileData((prev) => ({
-                      ...prev,
-                      address: line1 || prev.address,
-                      city: city || prev.city,
-                      state: state || prev.state,
-                      zipCode: pincode || prev.zipCode,
-                      country: 'India',
-                    }));
-                  }}
-                  onChange={(text) =>
-                    setProfileData((prev) => ({ ...prev, address: text }))
-                  }
-                />
+                <input type="text" name="address" value={profileData.address} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
                 <label>City</label>

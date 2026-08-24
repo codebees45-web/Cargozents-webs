@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
@@ -48,18 +48,16 @@ const DriverDocuments = () => {
   const [dobInput, setDobInput] = useState('');
   const [verifyingId, setVerifyingId] = useState(null);
 
-  const loadAll = useCallback(() => {
+  const loadAll = () => {
     Promise.all([api.get('/drivers/vehicles/mine'), api.get('/drivers/documents/mine')])
       .then(([vRes, dRes]) => {
         setVehicles(vRes.data.vehicles || []);
         setDocuments(dRes.data.documents || []);
       })
       .catch(() => setError('Could not load your vehicles/documents.'));
-  }, []);
+  };
 
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+  useEffect(loadAll, []);
 
   const submitVehicle = async (e) => {
     e.preventDefault();
@@ -86,34 +84,16 @@ const DriverDocuments = () => {
     setError('');
     try {
       const isVehicleScoped = DOC_TYPES[docForm.type]?.vehicleScoped;
-      
-      const formData = new FormData();
-      formData.append('type', docForm.type);
-      if (isVehicleScoped && docForm.vehicleId) {
-        formData.append('vehicleId', docForm.vehicleId);
-      }
-      if (docForm.expiryDate) {
-        formData.append('expiryDate', docForm.expiryDate);
-      }
-      
-      if (docForm.file) {
-        formData.append('documentFile', docForm.file);
-      } else if (docForm.fileUrl) {
-        formData.append('fileUrl', docForm.fileUrl);
-      } else {
-        throw new Error('Please select a file to upload');
-      }
-
-      await api.post('/drivers/documents', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+      await api.post('/drivers/documents', {
+        type: docForm.type,
+        fileUrl: docForm.fileUrl,
+        vehicleId: isVehicleScoped ? docForm.vehicleId : undefined,
+        expiryDate: docForm.expiryDate || undefined,
       });
-      
-      setDocForm({ type: '', fileUrl: '', file: null, vehicleId: '', expiryDate: '' });
+      setDocForm({ type: '', fileUrl: '', vehicleId: '', expiryDate: '' });
       loadAll();
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Could not submit this document.');
+      setError(err.response?.data?.message || 'Could not submit this document.');
     } finally {
       setDocSubmitting(false);
     }
@@ -230,20 +210,16 @@ const DriverDocuments = () => {
                 placeholder={vehicles?.length ? 'Select a vehicle' : 'Register a vehicle first'}
               />
             )}
-            <div>
-              <label className="mb-1.5 block text-[11px] font-semibold text-primary/60">
-                UPLOAD DOCUMENT
-              </label>
-              <input
-                type="file"
-                name="documentFile"
-                onChange={(e) => setDocForm({ ...docForm, file: e.target.files[0] })}
-                className="w-full rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary file:mr-4 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:border-primary/30 file:hover:bg-primary/20 focus:outline-none"
-                accept="image/*,.pdf"
-              />
-            </div>
+            <FormInput
+              label="FILE URL"
+              name="fileUrl"
+              value={docForm.fileUrl}
+              onChange={(e) => setDocForm({ ...docForm, fileUrl: e.target.value })}
+              placeholder="https://…"
+            />
             <p className="-mt-2 text-[11px] text-[#5B7A70]">
-              Upload a clear photo or scanned copy of the document (JPG, PNG, PDF).
+              Upload the scanned document to any image host (or your Cloudinary account) and paste the resulting link here.
+              A built-in upload widget is next on the roadmap.
             </p>
             <FormInput
               label="EXPIRY DATE (IF APPLICABLE)"
@@ -272,15 +248,6 @@ const DriverDocuments = () => {
                 {documents.map((d) => {
                   const canVerify = d.type === 'driving_license' || d.type === 'rc';
                   const badge = d.parivahan?.checked ? PARIVAHAN_LABEL[d.parivahan.status] : null;
-                  
-                  // AI Badge logic
-                  let aiBadge = null;
-                  if (d.aiVerificationStatus === 'verified') {
-                    aiBadge = { text: `AI Verified (${d.aiConfidenceScore}%)`, cls: 'text-success bg-success/10 px-2 py-0.5 rounded' };
-                  } else if (d.aiVerificationStatus === 'flagged') {
-                    aiBadge = { text: `AI Flagged (${d.aiConfidenceScore}%) - Needs Manual Review`, cls: 'text-warning bg-warning/10 px-2 py-0.5 rounded' };
-                  }
-                  
                   const askingDob = verifyDobFor === d._id;
                   return (
                     <li key={d._id} className="px-4 py-3">
@@ -312,10 +279,7 @@ const DriverDocuments = () => {
                           </span>
                         </div>
                       </div>
-                      <div className="flex gap-2 items-center mt-2">
-                        {aiBadge && <p className={`text-[11px] font-mono-ls ${aiBadge.cls}`}>✨ {aiBadge.text}</p>}
-                        {badge && <p className={`text-[11px] ${badge.cls}`}>{badge.text}</p>}
-                      </div>
+                      {badge && <p className={`mt-1 text-[11px] ${badge.cls}`}>{badge.text}</p>}
                       {askingDob && (
                         <div className="mt-2 flex gap-2">
                           <input
