@@ -1,128 +1,160 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
-import useLiveLocationSharing from '../../hooks/useLiveLocationSharing';
+import { View, Text, ScrollView, TouchableOpacity, Switch, ActivityIndicator, RefreshControl } from 'react-native';
+import { router } from 'expo-router';
+import { useAuth } from '@/context/AuthContext';
 import api from '../../services/api';
+import StatCard from '@/components/ui/StatCard';
+import LoadCard from '@/components/ui/LoadCard';
+import EmptyState from '@/components/ui/EmptyState';
+import StarRating from '@/components/ui/StarRating';
+import useLiveLocationSharing from '../../hooks/useLiveLocationSharing';
+
+const QUICK_ACTIONS = [
+  { icon: '📦', label: 'Loads', route: '/(driver)/loads' },
+  { icon: '🗺️', label: 'Trips', route: '/(driver)/trips' },
+  { icon: '💰', label: 'Wallet', route: '/(driver)/wallet' },
+  { icon: '📄', label: 'Docs', route: '/(driver)/documents' },
+  { icon: '🔔', label: 'Alerts', route: '/(driver)/notifications' },
+  { icon: '🎧', label: 'Support', route: '/(driver)/support' },
+  { icon: '⚙️', label: 'Settings', route: '/(driver)/settings' },
+  { icon: '👤', label: 'Profile', route: '/(driver)/profile' },
+];
 
 export default function DriverDashboard() {
-  const [user, setUser] = useState<any>(null);
+  const { user } = useAuth();
   const [loads, setLoads] = useState<any[] | null>(null);
-  const locationSharing = useLiveLocationSharing(); // vehicleId should ideally come from user/load data
+  const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
+  const [refreshing, setRefreshing] = useState(false);
+  const locationSharing = useLiveLocationSharing();
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const userStr = await SecureStore.getItemAsync('cargozents_user');
-        if (userStr) {
-          setUser(JSON.parse(userStr));
-        }
-        
-        const res = await api.get('/shipments/assigned-to-me');
-        setLoads(res.data.shipments || []);
-      } catch (err) {
-        console.error("Failed to load driver data", err);
-        setLoads([]);
-      }
-    }
-    loadData();
-  }, []);
+  const loadData = async () => {
+    try {
+      const res = await api.get('/shipments/assigned-to-me');
+      setLoads(res.data.shipments || []);
+    } catch { setLoads([]); }
+  };
+
+  useEffect(() => { setTimeout(() => loadData(), 0); }, []);
+  const onRefresh = async () => { setRefreshing(true); await loadData(); setRefreshing(false); };
+
+  const toggleAvailability = async () => {
+    const next = !isAvailable;
+    setIsAvailable(next);
+    try { await api.patch('/drivers/availability', { isAvailable: next }); }
+    catch { setIsAvailable(!next); }
+  };
 
   if (!user) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator size="large" color="#1B4D3E" />
-      </View>
-    );
+    return <View className="flex-1 items-center justify-center"><ActivityIndicator size="large" color="#1B4D3E" /></View>;
   }
 
-  const activeLoadsCount = loads?.filter(s => ['accepted', 'picked_up', 'in_transit'].includes(s.status)).length || 0;
+  const pendingResponse = loads?.filter(s => s.status === 'assigned').length ?? 0;
+  const activeLoads = loads?.filter(s => ['accepted', 'picked_up', 'in_transit'].includes(s.status)).length ?? 0;
+  const delivered = loads?.filter(s => s.status === 'delivered').length ?? 0;
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 px-4 py-6">
-      
-      {/* Welcome & Stats */}
-      <View className="mb-6">
-        <Text className="text-2xl font-bold text-[#1B4D3E]">Welcome, {user.name.split(' ')[0]}</Text>
-        <Text className="text-gray-500 mt-1">Ready for your next trip?</Text>
-      </View>
+    <View className="flex-1 bg-gray-50">
+      <ScrollView className="flex-1 px-4 py-5" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#1B4D3E" />}>
+        {/* Welcome */}
+        <View className="mb-5">
+          <Text className="text-2xl font-bold text-[#1B4D3E]">Welcome, {user.name?.split(' ')[0]}</Text>
+          <Text className="text-gray-400 mt-0.5 text-sm">Manage your loads and earnings</Text>
+        </View>
 
-      <View className="flex-row gap-4 mb-6">
-        <View className="flex-1 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-          <Text className="text-xs font-bold text-gray-500 mb-1">ACTIVE LOADS</Text>
-          <Text className="text-2xl font-bold text-[#1B4D3E]">
-            {loads === null ? '-' : activeLoadsCount}
-          </Text>
-        </View>
-        <View className="flex-1 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-          <Text className="text-xs font-bold text-gray-500 mb-1">RATING</Text>
-          <Text className="text-2xl font-bold text-[#1B4D3E]">
-            {user.driverProfile?.rating || "N/A"} ⭐
-          </Text>
-        </View>
-      </View>
-
-      {/* Location Tracking Control */}
-      <View className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 mb-8">
-        <View className="flex-row justify-between items-center mb-2">
-          <View>
-            <Text className="font-bold text-lg text-[#1B4D3E]">Live Tracking</Text>
-            <Text className="text-gray-500 text-sm mt-1">
-              {locationSharing.isSharing ? 'Currently sharing location in background' : 'Tracking is paused'}
-            </Text>
-          </View>
-          <Switch 
-            value={locationSharing.isSharing}
-            onValueChange={locationSharing.toggle}
-            trackColor={{ false: '#d1d5db', true: '#34d399' }}
-            thumbColor={locationSharing.isSharing ? '#10b981' : '#f3f4f6'}
-          />
-        </View>
-        
-        {locationSharing.error ? (
-          <Text className="text-red-500 text-xs mt-2">{locationSharing.error}</Text>
-        ) : null}
-      </View>
-
-      {/* Active Loads List */}
-      <Text className="font-bold text-lg text-[#1B4D3E] mb-4">Assigned Loads</Text>
-      
-      {loads === null ? (
-        <ActivityIndicator color="#1B4D3E" />
-      ) : loads.length === 0 ? (
-        <View className="bg-white p-6 rounded-2xl items-center border border-gray-100">
-          <Text className="text-gray-500">You have no active shipments right now.</Text>
-        </View>
-      ) : (
-        loads.map(load => (
-          <View key={load._id} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-4">
-            <View className="flex-row justify-between items-center mb-3">
-              <Text className="font-bold text-gray-800 text-lg">₹{load.pricing.finalPrice}</Text>
-              <View className="bg-emerald-100 px-3 py-1 rounded-full">
-                <Text className="text-emerald-700 text-xs font-bold uppercase">{load.status.replace('_', ' ')}</Text>
-              </View>
+        {/* Availability Toggle */}
+        <View className="bg-white p-4 rounded-2xl border border-gray-100 mb-4">
+          <View className="flex-row justify-between items-center">
+            <View>
+              <Text className="text-[10px] font-bold tracking-wider text-gray-400">AVAILABILITY</Text>
+              <Text className="text-sm text-gray-600 mt-1">
+                {isAvailable ? "You're visible for new loads" : "You're not accepting loads"}
+              </Text>
             </View>
-            
-            <View className="flex-row items-center mb-2">
-              <View className="w-2 h-2 rounded-full bg-green-500 mr-2" />
-              <Text className="text-gray-600" numberOfLines={1}>{load.pickup.address}</Text>
-            </View>
-            <View className="border-l-2 border-gray-200 h-4 ml-1 my-1" />
-            <View className="flex-row items-center mt-1 mb-4">
-              <View className="w-2 h-2 rounded-full bg-red-500 mr-2" />
-              <Text className="text-gray-600" numberOfLines={1}>{load.delivery.address}</Text>
-            </View>
-
-            <TouchableOpacity 
-              className="bg-gray-100 py-3 rounded-xl items-center"
-              onPress={() => Alert.alert("Coming Soon", "Load details view will be implemented here.")}
+            <TouchableOpacity
+              onPress={toggleAvailability}
+              className={`rounded-xl px-5 py-2.5 ${isAvailable ? 'bg-emerald-500' : 'border border-gray-300'}`}
             >
-              <Text className="text-[#1B4D3E] font-bold">View Details</Text>
+              <Text className={`font-bold text-sm ${isAvailable ? 'text-white' : 'text-gray-600'}`}>
+                {isAvailable ? '✓ Available' : 'Go Available'}
+              </Text>
             </TouchableOpacity>
           </View>
-        ))
-      )}
-      
-      <View className="h-10" />
-    </ScrollView>
+        </View>
+
+        {/* Live Tracking Toggle */}
+        <View className="bg-white p-4 rounded-2xl border border-gray-100 mb-4">
+          <View className="flex-row justify-between items-center">
+            <View>
+              <Text className="font-bold text-[#1B4D3E]">Live Tracking</Text>
+              <Text className="text-gray-400 text-xs mt-1">
+                {locationSharing.isSharing ? 'Sharing location in background' : 'Tracking paused'}
+              </Text>
+            </View>
+            <Switch
+              value={locationSharing.isSharing}
+              onValueChange={locationSharing.toggle}
+              trackColor={{ false: '#d1d5db', true: '#34d399' }}
+              thumbColor={locationSharing.isSharing ? '#10b981' : '#f3f4f6'}
+            />
+          </View>
+          {locationSharing.error ? <Text className="text-red-500 text-xs mt-2">{locationSharing.error}</Text> : null}
+        </View>
+
+        {/* Stats */}
+        <View className="flex-row gap-3 mb-4">
+          <StatCard label="AWAITING" value={loads === null ? '—' : pendingResponse} />
+          <StatCard label="ACTIVE" value={loads === null ? '—' : activeLoads} />
+          <StatCard label="DELIVERED" value={loads === null ? '—' : delivered} color="#10B981" />
+        </View>
+
+        {/* Rating */}
+        <View className="bg-white p-4 rounded-2xl border border-gray-100 mb-5">
+          <Text className="text-[10px] font-bold tracking-wider text-gray-400 mb-2">YOUR RATING</Text>
+          <StarRating value={user.driverProfile?.rating || 0} size={18} showValue />
+          <Text className="text-[10px] text-gray-400 mt-1">
+            {user.driverProfile?.reviewsCount || 0} review{user.driverProfile?.reviewsCount === 1 ? '' : 's'}
+          </Text>
+        </View>
+
+        {/* Quick Actions */}
+        <View className="flex-row flex-wrap gap-3 mb-6">
+          {QUICK_ACTIONS.map(action => (
+            <TouchableOpacity
+              key={action.label}
+              className="bg-white p-3 rounded-2xl border border-gray-100 items-center"
+              style={{ width: '22.5%' }}
+              onPress={() => router.push(action.route as any)}
+            >
+              <Text className="text-xl mb-1">{action.icon}</Text>
+              <Text className="text-[10px] font-bold text-gray-500">{action.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Assigned Loads */}
+        <Text className="font-bold text-lg text-[#1B4D3E] mb-3">Assigned Loads</Text>
+        {loads === null ? (
+          <ActivityIndicator color="#1B4D3E" />
+        ) : loads.length === 0 ? (
+          <EmptyState title="No loads assigned" body="Go available and the admin will match you with a nearby shipment." icon="🚚" />
+        ) : (
+          loads.filter(l => ['assigned', 'accepted', 'picked_up', 'in_transit'].includes(l.status)).map(load => (
+            <LoadCard
+              key={load._id}
+              shipment={load}
+              showActions={load.status === 'assigned'}
+              onPress={() => router.push({ pathname: '/(driver)/load-detail' as any, params: { id: load._id } })}
+              onAccept={async () => {
+                try { await api.patch(`/shipments/${load._id}/accept`); loadData(); } catch {}
+              }}
+              onReject={async () => {
+                try { await api.patch(`/shipments/${load._id}/reject`); loadData(); } catch {}
+              }}
+            />
+          ))
+        )}
+        <View className="h-10" />
+      </ScrollView>
+    </View>
   );
 }

@@ -1,50 +1,33 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { Redirect } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
+import { useAuth } from '@/context/AuthContext';
 
 export default function AppEntry() {
-  const [loading, setLoading] = useState(true);
-  const [initialRoute, setInitialRoute] = useState<string | null>(null);
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    async function checkAuth() {
-      try {
-        const token = await SecureStore.getItemAsync('cargozents_token');
-        const userStr = await SecureStore.getItemAsync('cargozents_user');
-        
-        if (!token || !userStr) {
-          setInitialRoute('/(auth)/login');
-        } else {
-          const user = JSON.parse(userStr);
-          // Redirect based on role
-          if (user.role === 'buyer') {
-            setInitialRoute('/(buyer)/dashboard');
-          } else if (user.role === 'driver') {
-            setInitialRoute('/(driver)/dashboard');
-          } else {
-            // Admin or unhandled role
-            setInitialRoute('/(auth)/login');
-          }
-        }
-      } catch (e) {
-        setInitialRoute('/(auth)/login');
-      } finally {
-        setLoading(false);
-      }
-    }
-    
-    checkAuth();
-  }, []);
-
-  if (loading || !initialRoute) {
+  if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-white">
         <ActivityIndicator size="large" color="#1B4D3E" />
-        <Text className="mt-4 text-[#1B4D3E] font-medium">CargoZents Mobile...</Text>
+        <Text className="mt-4 text-[#1B4D3E] font-medium">CargoZents...</Text>
       </View>
     );
   }
 
-  return <Redirect href={initialRoute as any} />;
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  // Route based on role
+  switch (user.role) {
+    case 'buyer':
+      return <Redirect href={'/(buyer)/dashboard' as any} />;
+    case 'driver':
+      return <Redirect href={'/(driver)/dashboard' as any} />;
+    case 'shipper':
+      return <Redirect href={'/(shipper)/dashboard' as any} />;
+    default:
+      return <Redirect href="/(auth)/login" />;
+  }
 }
