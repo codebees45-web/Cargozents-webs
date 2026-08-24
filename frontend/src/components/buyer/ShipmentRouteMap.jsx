@@ -55,10 +55,15 @@ export default function ShipmentRouteMap({ pickup, delivery, orderId }) {
     return (
       <NoApiKeyMap
         markers={[
-          { lat: pickup.lat, lng: pickup.lng, label: 'Pickup' },
-          { lat: delivery.lat, lng: delivery.lng, label: 'Delivery' },
+          { lat: pickup.lat, lng: pickup.lng, label: 'Pickup', type: 'pickup' },
+          { lat: delivery.lat, lng: delivery.lng, label: 'Delivery', type: 'drop' },
+          ...(driverLatLng ? [{ lat: driverLatLng.lat, lng: driverLatLng.lng, label: 'Driver', type: 'vehicle' }] : []),
         ]}
         center={{ lat: pickup.lat, lng: pickup.lng }}
+        route={routePath || [
+          { lat: pickup.lat, lng: pickup.lng },
+          { lat: delivery.lat, lng: delivery.lng },
+        ]}
         height="400px"
       />
     );

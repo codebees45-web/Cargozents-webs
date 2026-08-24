@@ -125,7 +125,7 @@ const AdminLiveMap = () => {
           <NoApiKeyMap
             markers={located.map((v) => {
               const pos = toLatLng(v.currentLocation.coordinates);
-              return pos ? { lat: pos.lat, lng: pos.lng, label: v.registrationNumber } : null;
+              return pos ? { lat: pos.lat, lng: pos.lng, label: v.registrationNumber, type: 'vehicle' } : null;
             }).filter(Boolean)}
             center={located.length > 0 ? toLatLng(located[0].currentLocation.coordinates) : { lat: 20.5937, lng: 78.9629 }}
             height="520px"

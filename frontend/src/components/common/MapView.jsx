@@ -59,6 +59,9 @@ const MapView = ({
         markers={markers.map((m) => ({ lat: m.lat, lng: m.lng, label: m.label }))}
         center={normCenter}
         height={height}
+        onMapClick={onMapClick}
+        route={route}
+        zoom={zoom}
       />
     );
   }

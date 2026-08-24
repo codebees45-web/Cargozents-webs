@@ -93,12 +93,18 @@ const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
   // ── No API key: show OSM iframe fallback ────────────────────────────
   if (!HAS_GOOGLE_MAPS_KEY) {
     const fallbackMarkers = [
-      pickupLatLng && { lat: pickupLatLng.lat, lng: pickupLatLng.lng, label: 'Pickup' },
-      dropLatLng   && { lat: dropLatLng.lat,   lng: dropLatLng.lng,   label: 'Drop' },
+      pickupLatLng && { lat: pickupLatLng.lat, lng: pickupLatLng.lng, label: 'Pickup', type: 'pickup' },
+      dropLatLng   && { lat: dropLatLng.lat,   lng: dropLatLng.lng,   label: 'Drop', type: 'drop' },
+      vehicleLatLng && { lat: vehicleLatLng.lat, lng: vehicleLatLng.lng, label: tracking?.vehicle?.registrationNumber || 'Vehicle', type: 'vehicle' },
     ].filter(Boolean);
     return (
       <div className={`relative h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
-        <NoApiKeyMap markers={fallbackMarkers} center={fallbackMarkers[0]} height="400px" />
+        <NoApiKeyMap
+          markers={fallbackMarkers}
+          center={fallbackMarkers[0]}
+          route={routePath || (pickupLatLng && dropLatLng ? [pickupLatLng, dropLatLng] : null)}
+          height="400px"
+        />
       </div>
     );
   }
