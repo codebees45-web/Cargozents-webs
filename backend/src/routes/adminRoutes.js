@@ -18,6 +18,9 @@ const {
   suspendUser,
   createBroadcast,
   getBroadcasts,
+  getFleetDensity,
+  getPayouts,
+  processPayout,
 } = require('../controllers/adminController');
 
 const router = express.Router();
@@ -44,8 +47,12 @@ router.patch('/documents/:id/review', reviewDocument);
 router.patch('/documents/bulk-review', bulkReviewDocuments);
 
 router.get('/shipments', getShipments);
+router.get('/fleet-density', getFleetDensity);
 
 router.get('/analytics/overview', getAnalyticsOverview);
 router.get('/analytics/trend', getAnalyticsTrend);
+
+router.get('/payouts', getPayouts);
+router.patch('/payouts/:id', processPayout);
 
 module.exports = router;

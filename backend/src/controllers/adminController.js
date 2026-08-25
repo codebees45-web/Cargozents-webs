@@ -524,6 +524,92 @@ const getBroadcasts = async (req, res, next) => {
   }
 };
 
+/** GET /api/admin/fleet-density — returns clusters of trucks and pending shipments by city for the heatmap */
+const getFleetDensity = async (req, res, next) => {
+  try {
+    // We group idle/active trucks and pending shipments by city to build a heatmap.
+    // For a real heatmap, we'd group by [lng,lat], but city grouping works well for the UI overlay.
+
+    // 1. Get idle trucks (vehicles that are verified, driver is approved, and not currently on an active shipment)
+    // For simplicity right now, we'll just pull all vehicles with a current location and group them.
+    const vehicles = await Vehicle.find({ 'currentLocation.coordinates': { $exists: true, $ne: [] } });
+
+    // 2. Get pending shipments (requested or assigned but not accepted)
+    const pendingShipments = await Shipment.find({ status: { $in: ['requested', 'assigned'] } });
+
+    // Grouping by city. We'll use the driver's current city if available, otherwise just use coordinates.
+    // To make it easy for the frontend, we'll return raw arrays of coordinates for trucks and shipments,
+    // and the frontend can use leaflet-heat or circle markers.
+    
+    const truckCoords = vehicles
+      .filter(v => Array.isArray(v.currentLocation?.coordinates) && v.currentLocation.coordinates.length === 2 && v.currentLocation.coordinates[0] !== 0)
+      .map(v => v.currentLocation.coordinates);
+
+    const shipmentCoords = pendingShipments
+      .filter(s => Array.isArray(s.pickup?.location?.coordinates) && s.pickup.location.coordinates.length === 2 && s.pickup.location.coordinates[0] !== 0)
+      .map(s => s.pickup.location.coordinates);
+
+    res.status(200).json({
+      success: true,
+      trucks: truckCoords,
+      shipments: shipmentCoords
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const Payout = require('../models/Payout');
+
+/** GET /api/admin/payouts */
+const getPayouts = async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const filter = {};
+    if (status) filter.status = status;
+
+    const payouts = await safeFind(
+      'getPayouts',
+      () => Payout.find(filter).populate('driver', 'name phone').sort({ createdAt: -1 }),
+      () => Payout.find(filter).sort({ createdAt: -1 })
+    );
+
+    res.status(200).json({ success: true, payouts });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** PATCH /api/admin/payouts/:id — Body: { status: 'completed' | 'rejected', notes?: string } */
+const processPayout = async (req, res, next) => {
+  try {
+    const { status, notes } = req.body;
+    if (!['completed', 'rejected'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Status must be completed or rejected' });
+    }
+
+    const payout = await Payout.findById(req.params.id);
+    if (!payout) {
+      return res.status(404).json({ success: false, message: 'Payout not found' });
+    }
+
+    if (payout.status !== 'pending' && payout.status !== 'processing') {
+      return res.status(400).json({ success: false, message: `Cannot process a payout that is already ${payout.status}` });
+    }
+
+    payout.status = status;
+    if (notes) payout.notes = notes;
+    payout.processedAt = new Date();
+    payout.processedBy = req.user._id;
+
+    await payout.save();
+
+    res.status(200).json({ success: true, payout });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getDrivers,
   verifyDriver,
@@ -543,4 +629,7 @@ module.exports = {
   suspendUser,
   createBroadcast,
   getBroadcasts,
+  getFleetDensity,
+  getPayouts,
+  processPayout,
 };

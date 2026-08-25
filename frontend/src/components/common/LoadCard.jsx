@@ -82,6 +82,7 @@ const LoadCard = ({ shipment, onUpdated }) => {
           <p className="mt-1 text-xs text-[#5B7A70]">
             {shipment.goodsType} · {shipment.weight}kg · ₹{shipment.finalPrice || shipment.estimatedPrice}
             {shipment.isBackhaulMatch && <span className="ml-2 text-success">BACKHAUL MATCH</span>}
+            {shipment.isPrebooking && <span className="ml-2 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">📅 PRE-BOOKED</span>}
           </p>
           {shipment.shipper?.name && <p className="mt-1 text-xs text-[#5B7A70]">Shipper: {shipment.shipper.name} · {shipment.shipper.phone}</p>}
         </div>

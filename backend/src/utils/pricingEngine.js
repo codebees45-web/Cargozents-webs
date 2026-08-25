@@ -34,12 +34,28 @@ const calculatePrice = ({
   insuranceOpted = false,
   isBackhaulMatch = false,
   waitingHours = 0,
+  surgeMultiplier = 1.0,
+  intermediateStops = [],
+  promoDiscount = 0,
 }) => {
-  const distanceKm = roadDistanceKm(pickupCoordinates, dropCoordinates);
-  const ratePerKm = VEHICLE_RATE_PER_KM[vehicleType] ?? VEHICLE_RATE_PER_KM.mini_truck;
+  let distanceKm = 0;
+  if (intermediateStops && intermediateStops.length > 0) {
+    let currentPoint = pickupCoordinates;
+    for (const stop of intermediateStops) {
+      distanceKm += roadDistanceKm(currentPoint, stop.location.coordinates || stop.coordinates);
+      currentPoint = stop.location.coordinates || stop.coordinates;
+    }
+    distanceKm += roadDistanceKm(currentPoint, dropCoordinates);
+  } else {
+    distanceKm = roadDistanceKm(pickupCoordinates, dropCoordinates);
+  }
+
+  const ratePerKm = (VEHICLE_RATE_PER_KM[vehicleType] ?? VEHICLE_RATE_PER_KM.mini_truck) * surgeMultiplier;
 
   const distanceCharge = distanceKm * ratePerKm;
-  const weightCharge = weight * RATE_PER_KG;
+  const weightCharge = weight * RATE_PER_KG * surgeMultiplier;
+  const surgeCharge = (distanceKm * ratePerKm + weight * RATE_PER_KG * surgeMultiplier) - 
+                      (distanceKm * (VEHICLE_RATE_PER_KM[vehicleType] ?? VEHICLE_RATE_PER_KM.mini_truck) + weight * RATE_PER_KG);
   const toll = distanceKm * TOLL_PER_KM;
   const isInterstate = pickupState && dropState && pickupState.trim().toLowerCase() !== dropState.trim().toLowerCase();
   const permitCharge = isInterstate ? PERMIT_CHARGE_INTERSTATE : 0;
@@ -60,6 +76,8 @@ const calculatePrice = ({
   const backhaulDiscount = isBackhaulMatch ? total * backhaulDiscountRate : 0;
   total -= backhaulDiscount;
 
+  total -= promoDiscount;
+
   return {
     distanceKm: Number(distanceKm.toFixed(1)),
     breakdown: {
@@ -72,6 +90,8 @@ const calculatePrice = ({
       insuranceCharge: Math.round(insuranceCharge),
       stateTax: Math.round(stateTax),
       backhaulDiscount: Math.round(backhaulDiscount),
+      promoDiscount: Math.round(promoDiscount),
+      surgeCharge: Math.round(surgeCharge),
     },
     estimatedPrice: Math.round(total),
   };

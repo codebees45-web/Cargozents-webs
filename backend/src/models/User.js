@@ -121,6 +121,27 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    
+    // Referral system
+    referralCode: {
+      type: String,
+      unique: true,
+      sparse: true, // Only generated when needed
+    },
+    referredBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    referralCount: {
+      type: Number,
+      default: 0,
+    },
+    
+    // Expo Push Tokens for mobile notifications
+    pushTokens: [{
+      type: String,
+    }]
   },
   { timestamps: true }
 );

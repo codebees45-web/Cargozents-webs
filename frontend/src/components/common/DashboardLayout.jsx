@@ -1,7 +1,8 @@
 import Logo from './Logo';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../context/CartContext';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const navByRole = {
   buyer: [
@@ -21,6 +22,7 @@ const navByRole = {
     { label: 'Products', href: '/shipper/products' },
     { label: 'Shipments', href: '/shipper/shipments' },
     { label: 'Orders received', href: '/shipper/orders' },
+    { label: 'Bulk Upload', href: '/shipper/bulk-upload' },
     { label: 'Subscription', href: '/shipper/subscription' },
     { label: 'Support', href: '/shipper/support' },       // 🟢 Standardized to label/href
     { label: 'Settings', href: '/shipper/settings' },     // 🟢 Standardized to label/href
@@ -50,15 +52,16 @@ const navByRole = {
   admin: [
     { label: 'Overview', href: '/admin/dashboard' },
     { label: 'Shipment requests', href: '/admin/shipments' },
+    { label: 'AI Pre-Booking', href: '/admin/prebookings' },
     { label: 'Driver verification', href: '/admin/drivers' },
     { label: 'Users', href: '/admin/users' },
     { label: 'Complaints', href: '/admin/complaints' },
     { label: 'Notifications', href: '/admin/notifications' },
     { label: 'Reports', href: '/admin/reports' },
+    { label: 'Payouts', href: '/admin/payouts' },
     { label: 'Live map', href: '/admin/live-map' },
     { label: 'Settings', href: '/admin/settings' },
     { label: 'Profile', href: '/driver/profile' },
-    { label: 'Reports', href: '/admin/reports' },
     { label: 'AI Pricing', href: '/admin/ai-pricing' },
   ],
 };
@@ -68,8 +71,8 @@ const DashboardLayout = ({ title, subtitle, children }) => {
   
   // Provide a safe fallback if user role isn't recognized immediately
   const nav = navByRole[user?.role] || navByRole.driver; 
-  
   const { totalItems } = useCart();
+  const location = useLocation();
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -85,10 +88,10 @@ const DashboardLayout = ({ title, subtitle, children }) => {
                 key={item.href}
                 to={item.href}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition ${
+                  `flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-300 ${
                     isActive
-                      ? 'bg-primary/10 text-primary font-semibold'
-                      : 'text-[#5B7A70] hover:bg-secondary/30 hover:text-primary'
+                      ? 'bg-primary/20 text-primary font-semibold shadow-[0_0_15px_rgba(var(--color-primary-rgb),0.15)] border border-primary/20 backdrop-blur-md'
+                      : 'text-[#5B7A70] hover:bg-secondary/40 hover:text-primary hover:translate-x-1'
                   }`
                 }
               >
@@ -137,7 +140,19 @@ const DashboardLayout = ({ title, subtitle, children }) => {
             </button>
           </div>
         </header>
-        <main className="px-6 py-8 md:px-10">{children}</main>
+        <main className="px-6 py-8 md:px-10 overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
     </div>
   );

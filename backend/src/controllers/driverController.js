@@ -1,6 +1,7 @@
 const Vehicle = require('../models/Vehicle');
 const Document = require('../models/Document');
 const Shipment = require('../models/Shipment');
+const Payout = require('../models/Payout');
 
 /**
  * POST /api/drivers/vehicles
@@ -268,15 +269,65 @@ const getWallet = async (req, res, next) => {
       };
     });
 
+    const pastPayouts = await Payout.find({
+      driver: req.user._id,
+      status: { $ne: 'rejected' }
+    });
+
+    const totalWithdrawn = pastPayouts.reduce((sum, p) => sum + p.amount, 0);
+    const availableBalance = totalEarnings - totalWithdrawn;
+
     res.status(200).json({
       success: true,
       wallet: {
         totalEarnings,
         thisMonthEarnings,
+        availableBalance,
         completedTrips: deliveredShipments.length,
         transactions,
+        payouts: await Payout.find({ driver: req.user._id }).sort({ createdAt: -1 })
       },
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** POST /api/drivers/wallet/withdraw */
+const requestPayout = async (req, res, next) => {
+  try {
+    const { amount, bankDetails } = req.body;
+    if (!amount || amount < 100) {
+      return res.status(400).json({ success: false, message: 'Minimum withdrawal amount is ₹100' });
+    }
+
+    // Recalculate available balance to prevent over-withdrawal
+    const deliveredShipments = await Shipment.find({
+      assignedDriver: req.user._id,
+      status: 'delivered',
+    });
+    
+    const totalEarnings = deliveredShipments.reduce((sum, s) => sum + (s.finalPrice ?? s.estimatedPrice ?? 0), 0);
+    
+    const pastPayouts = await Payout.find({
+      driver: req.user._id,
+      status: { $ne: 'rejected' }
+    });
+    const totalWithdrawn = pastPayouts.reduce((sum, p) => sum + p.amount, 0);
+    const availableBalance = totalEarnings - totalWithdrawn;
+
+    if (amount > availableBalance) {
+      return res.status(400).json({ success: false, message: 'Insufficient available balance' });
+    }
+
+    const payout = await Payout.create({
+      driver: req.user._id,
+      amount,
+      bankDetails,
+      status: 'pending'
+    });
+
+    res.status(201).json({ success: true, payout });
   } catch (err) {
     next(err);
   }
@@ -291,4 +342,5 @@ module.exports = {
   updateLocation,
   stopSharingLocation,
   getWallet,
+  requestPayout,
 };

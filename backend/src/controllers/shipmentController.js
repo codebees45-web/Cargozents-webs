@@ -15,11 +15,13 @@ const createShipment = async (req, res, next) => {
       vehicleRequired,
       pickup,
       drop,
+      intermediateStops,
       scheduledDate,
       scheduledTime,
       specialInstructions,
       insuranceOpted,
       deliveryPaidBy,
+      promoCode,
     } = req.body;
 
     if (!goodsType || !weight || !vehicleRequired || !pickup || !drop || !scheduledDate) {
@@ -37,6 +39,79 @@ const createShipment = async (req, res, next) => {
       }
     }
 
+    // AI Surge Pricing Engine: Check local supply/demand density
+    let surgeMultiplier = 1.0;
+    try {
+      const [pickupLng, pickupLat] = pickup.location.coordinates;
+      const radiusKm = 100;
+
+      const idleTrucks = await Vehicle.countDocuments({
+        'currentLocation.coordinates': {
+          $nearSphere: {
+            $geometry: { type: 'Point', coordinates: [pickupLng, pickupLat] },
+            $maxDistance: radiusKm * 1000,
+          },
+        },
+      });
+
+      const pendingShipments = await Shipment.countDocuments({
+        'pickup.location': {
+          $nearSphere: {
+            $geometry: { type: 'Point', coordinates: [pickupLng, pickupLat] },
+            $maxDistance: radiusKm * 1000,
+          },
+        },
+        status: { $in: ['requested', 'assigned'] }
+      });
+
+      // Simple algorithm: If demand exceeds supply, increase price. Max 2.0x
+      if (pendingShipments > idleTrucks && idleTrucks > 0) {
+        surgeMultiplier = Math.min(2.0, 1.0 + ((pendingShipments - idleTrucks) / idleTrucks) * 0.2);
+      } else if (idleTrucks === 0 && pendingShipments > 0) {
+        surgeMultiplier = 1.5; // High baseline surge if no trucks are near
+      }
+    } catch (err) {
+      console.error('Surge calculation failed, defaulting to 1.0', err);
+    }
+
+    // Calculate base price before promo
+    const basePriceCalc = calculatePrice({
+      pickupCoordinates: pickup.location.coordinates,
+      dropCoordinates: drop.location.coordinates,
+      pickupState: pickup.state,
+      dropState: drop.state,
+      weight,
+      vehicleType: vehicleRequired,
+      insuranceOpted,
+      surgeMultiplier,
+      intermediateStops,
+    });
+
+    let promoDiscount = 0;
+    let validPromo = null;
+
+    if (promoCode) {
+      const PromoCode = require('../models/PromoCode');
+      validPromo = await PromoCode.findOne({ code: promoCode.toUpperCase(), isActive: true });
+      if (validPromo) {
+        if (!validPromo.expiryDate || new Date() <= validPromo.expiryDate) {
+          if (!validPromo.usageLimit || validPromo.usedCount < validPromo.usageLimit) {
+            if (basePriceCalc.estimatedPrice >= validPromo.minOrderValue) {
+              if (validPromo.discountType === 'fixed') {
+                promoDiscount = validPromo.discountValue;
+              } else if (validPromo.discountType === 'percentage') {
+                promoDiscount = basePriceCalc.estimatedPrice * (validPromo.discountValue / 100);
+                if (validPromo.maxDiscountAmount && promoDiscount > validPromo.maxDiscountAmount) {
+                  promoDiscount = validPromo.maxDiscountAmount;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Recalculate with promo discount
     const { estimatedPrice, distanceKm, breakdown } = calculatePrice({
       pickupCoordinates: pickup.location.coordinates,
       dropCoordinates: drop.location.coordinates,
@@ -45,6 +120,9 @@ const createShipment = async (req, res, next) => {
       weight,
       vehicleType: vehicleRequired,
       insuranceOpted,
+      surgeMultiplier,
+      intermediateStops,
+      promoDiscount,
     });
 
     const shipment = await Shipment.create({
@@ -57,14 +135,22 @@ const createShipment = async (req, res, next) => {
       vehicleRequired,
       pickup,
       drop,
+      intermediateStops,
       scheduledDate,
       scheduledTime,
       specialInstructions,
       insuranceOpted: !!insuranceOpted,
       deliveryPaidBy: deliveryPaidBy || 'shipper',
+      promoCode: validPromo ? validPromo.code : null,
+      promoDiscount,
       estimatedPrice,
       trackingHistory: [{ status: 'requested', timestamp: new Date() }],
     });
+
+    if (validPromo && promoDiscount > 0) {
+      validPromo.usedCount += 1;
+      await validPromo.save();
+    }
 
     if (linkedOrder) {
       linkedOrder.shipment = shipment._id;
@@ -73,6 +159,69 @@ const createShipment = async (req, res, next) => {
     }
 
     res.status(201).json({ success: true, shipment, priceBreakdown: breakdown, distanceKm });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const bulkCreateShipments = async (req, res, next) => {
+  try {
+    const { shipments } = req.body;
+    if (!Array.isArray(shipments) || shipments.length === 0) {
+      return res.status(400).json({ success: false, message: 'Valid array of shipments required' });
+    }
+
+    if (shipments.length > 500) {
+      return res.status(400).json({ success: false, message: 'Maximum 500 shipments per bulk upload' });
+    }
+
+    const created = [];
+    const errors = [];
+
+    // Process sequentially to calculate pricing properly and avoid overloading maps API if we had one
+    for (let i = 0; i < shipments.length; i++) {
+      const row = shipments[i];
+      try {
+        if (!row.goodsType || !row.weight || !row.vehicleRequired || !row.pickup || !row.drop || !row.scheduledDate) {
+          throw new Error('Missing required fields');
+        }
+
+        // Just use baseline surge 1.0 for bulk to avoid massive DB hit
+        const { estimatedPrice, distanceKm, breakdown } = calculatePrice({
+          pickupCoordinates: row.pickup.location?.coordinates || [0, 0], // Assuming frontend geocoded it
+          dropCoordinates: row.drop.location?.coordinates || [0, 0],
+          pickupState: row.pickup.state,
+          dropState: row.drop.state,
+          weight: row.weight,
+          vehicleType: row.vehicleRequired,
+          insuranceOpted: row.insuranceOpted,
+        });
+
+        const shipment = await Shipment.create({
+          shipper: req.user._id,
+          source: 'manual',
+          goodsType: row.goodsType,
+          weight: row.weight,
+          volume: row.volume,
+          vehicleRequired: row.vehicleRequired,
+          pickup: row.pickup,
+          drop: row.drop,
+          scheduledDate: row.scheduledDate,
+          scheduledTime: row.scheduledTime,
+          specialInstructions: row.specialInstructions || 'Bulk upload',
+          insuranceOpted: !!row.insuranceOpted,
+          deliveryPaidBy: row.deliveryPaidBy || 'shipper',
+          estimatedPrice,
+          trackingHistory: [{ status: 'requested', timestamp: new Date() }],
+        });
+
+        created.push({ id: shipment._id, distanceKm, estimatedPrice });
+      } catch (err) {
+        errors.push({ row: i + 1, error: err.message });
+      }
+    }
+
+    res.status(201).json({ success: true, created, errors });
   } catch (err) {
     next(err);
   }
@@ -96,6 +245,44 @@ const getMyShipments = async (req, res, next) => {
     }));
 
     res.status(200).json({ success: true, shipments: shipmentsWithReviewFlag });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getSurgeMultiplier = async (req, res, next) => {
+  try {
+    const { lng, lat } = req.query;
+    if (!lng || !lat) return res.status(400).json({ success: false, message: 'Coordinates required' });
+
+    const radiusKm = 100;
+    const idleTrucks = await Vehicle.countDocuments({
+      'currentLocation.coordinates': {
+        $nearSphere: {
+          $geometry: { type: 'Point', coordinates: [Number(lng), Number(lat)] },
+          $maxDistance: radiusKm * 1000,
+        },
+      },
+    });
+
+    const pendingShipments = await Shipment.countDocuments({
+      'pickup.location': {
+        $nearSphere: {
+          $geometry: { type: 'Point', coordinates: [Number(lng), Number(lat)] },
+          $maxDistance: radiusKm * 1000,
+        },
+      },
+      status: { $in: ['requested', 'assigned'] }
+    });
+
+    let multiplier = 1.0;
+    if (pendingShipments > idleTrucks && idleTrucks > 0) {
+      multiplier = Math.min(2.0, 1.0 + ((pendingShipments - idleTrucks) / idleTrucks) * 0.2);
+    } else if (idleTrucks === 0 && pendingShipments > 0) {
+      multiplier = 1.5;
+    }
+
+    res.status(200).json({ success: true, multiplier, idleTrucks, pendingShipments });
   } catch (err) {
     next(err);
   }
@@ -276,6 +463,8 @@ const getMatchesForShipment = async (req, res, next) => {
         distanceToPickupKm: m.distanceToPickupKm,
         etaMinutes: m.etaMinutes,
         isBackhaulMatch: m.isBackhaulMatch,
+        isPrebooking: m.isPrebooking || false,
+        currentShipmentDropCity: m.currentShipmentDropCity || null,
         priorityScore: m.priorityScore,
         scoreBreakdown: m.scoreBreakdown,
       })),
@@ -306,6 +495,14 @@ const assignShipment = async (req, res, next) => {
     shipment.status = 'assigned';
     shipment.isBackhaulMatch = vehicle.isOnEmptyReturn;
 
+    // Detect pre-booking: if this vehicle already has an active shipment,
+    // this assignment is a pre-booking for when the truck finishes its current trip.
+    const activeShipmentForVehicle = await Shipment.findOne({
+      assignedVehicle: vehicle._id,
+      status: { $in: ['accepted', 'picked_up', 'in_transit'] },
+    });
+    shipment.isPrebooking = !!activeShipmentForVehicle;
+
     const { estimatedPrice } = calculatePrice({
       pickupCoordinates: shipment.pickup.location.coordinates,
       dropCoordinates: shipment.drop.location.coordinates,
@@ -315,11 +512,24 @@ const assignShipment = async (req, res, next) => {
       vehicleType: shipment.vehicleRequired,
       insuranceOpted: shipment.insuranceOpted,
       isBackhaulMatch: shipment.isBackhaulMatch,
+      promoDiscount: shipment.promoDiscount,
     });
     shipment.finalPrice = estimatedPrice;
 
     shipment.trackingHistory.push({ status: 'assigned', timestamp: new Date() });
     await shipment.save();
+
+    // Send push notification to the assigned driver
+    const driverUser = await User.findById(vehicle.driver);
+    if (driverUser && driverUser.pushTokens && driverUser.pushTokens.length > 0) {
+      const { sendPushNotification } = require('../utils/push');
+      await sendPushNotification(
+        driverUser.pushTokens,
+        'New Shipment Assigned',
+        `You have been assigned a new shipment from ${shipment.pickup.city} to ${shipment.drop.city}.`,
+        { shipmentId: shipment._id.toString(), action: 'assigned' }
+      );
+    }
 
     res.status(200).json({ success: true, shipment });
   } catch (err) {
@@ -374,6 +584,130 @@ const getShipmentTracking = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/shipments/prebooking-suggestions
+ * Returns all 'requested' shipments enriched with their top pre-booking
+ * matches (trucks that are currently in transit and finishing near the
+ * shipment's pickup). Used by the Admin Pre-Bookings dashboard.
+ */
+const getPrebookingSuggestions = async (req, res, next) => {
+  try {
+    const requestedShipments = await Shipment.find({ status: 'requested' })
+      .sort({ createdAt: -1 })
+      .populate('shipper', 'name phone');
+
+    const suggestions = [];
+
+    for (const shipment of requestedShipments) {
+      const matches = await findMatches(shipment, { limit: 5 });
+      const prebookMatches = matches.filter((m) => m.isPrebooking);
+      const idleMatches = matches.filter((m) => !m.isPrebooking);
+
+      suggestions.push({
+        shipment: {
+          _id: shipment._id,
+          pickupCity: shipment.pickup.city,
+          pickupState: shipment.pickup.state,
+          dropCity: shipment.drop.city,
+          dropState: shipment.drop.state,
+          goodsType: shipment.goodsType,
+          weight: shipment.weight,
+          vehicleRequired: shipment.vehicleRequired,
+          scheduledDate: shipment.scheduledDate,
+          estimatedPrice: shipment.estimatedPrice,
+          shipper: shipment.shipper,
+          createdAt: shipment.createdAt,
+        },
+        prebookMatches: prebookMatches.map((m) => ({
+          vehicleId: m.vehicle._id,
+          registrationNumber: m.vehicle.registrationNumber,
+          driver: { id: m.driver._id, name: m.driver.name, phone: m.driver.phone, rating: m.driver.driverProfile?.rating },
+          distanceToPickupKm: m.distanceToPickupKm,
+          etaMinutes: m.etaMinutes,
+          currentShipmentDropCity: m.currentShipmentDropCity,
+          priorityScore: m.priorityScore,
+          scoreBreakdown: m.scoreBreakdown,
+        })),
+        idleMatches: idleMatches.slice(0, 3).map((m) => ({
+          vehicleId: m.vehicle._id,
+          registrationNumber: m.vehicle.registrationNumber,
+          driver: { id: m.driver._id, name: m.driver.name, phone: m.driver.phone, rating: m.driver.driverProfile?.rating },
+          distanceToPickupKm: m.distanceToPickupKm,
+          etaMinutes: m.etaMinutes,
+          isBackhaulMatch: m.isBackhaulMatch,
+          priorityScore: m.priorityScore,
+        })),
+        totalMatches: matches.length,
+        hasPrebookOption: prebookMatches.length > 0,
+      });
+    }
+
+    // Sort suggestions: those with pre-book options first
+    suggestions.sort((a, b) => (b.hasPrebookOption ? 1 : 0) - (a.hasPrebookOption ? 1 : 0));
+
+    res.status(200).json({ success: true, suggestions });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/shipments/prebooking-check?lng=&lat=&vehicleType=&weight=
+ * Lightweight check for shipper/buyer: returns how many active trucks are
+ * finishing their current trip near the given coordinates. Read-only —
+ * does NOT assign anything.
+ */
+const getPrebookingCheck = async (req, res, next) => {
+  try {
+    const { lng, lat, vehicleType, weight } = req.query;
+    if (!lng || !lat) {
+      return res.status(400).json({ success: false, message: 'lng and lat are required' });
+    }
+
+    const pickupCoords = [Number(lng), Number(lat)];
+    const PICKUP_RADIUS_KM = 60;
+
+    const query = {
+      status: { $in: ['accepted', 'picked_up', 'in_transit'] },
+      assignedVehicle: { $ne: null },
+      'drop.location': {
+        $near: {
+          $geometry: { type: 'Point', coordinates: pickupCoords },
+          $maxDistance: PICKUP_RADIUS_KM * 1000,
+        },
+      },
+    };
+
+    const activeShipments = await Shipment.find(query)
+      .limit(10)
+      .populate('assignedVehicle', 'type capacityWeight currentLocation');
+
+    let trips = activeShipments.map((s) => ({
+      dropCity: s.drop.city,
+      vehicleType: s.assignedVehicle?.type,
+      distanceFromDropToPickupKm: Number(
+        require('../utils/geo').roadDistanceKm(s.drop.location.coordinates, pickupCoords).toFixed(1)
+      ),
+      etaMinutes: Math.round(
+        require('../utils/geo').roadDistanceKm(
+          s.assignedVehicle?.currentLocation?.coordinates || s.drop.location.coordinates,
+          s.drop.location.coordinates
+        ) / 38 * 60 +
+        require('../utils/geo').roadDistanceKm(s.drop.location.coordinates, pickupCoords) / 38 * 60
+      ),
+    }));
+
+    // Filter by vehicle type if provided
+    if (vehicleType) {
+      trips = trips.filter((t) => t.vehicleType === vehicleType);
+    }
+
+    res.status(200).json({ success: true, nearbyActiveTrips: trips });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   createShipment,
   getMyShipments,
@@ -385,4 +719,110 @@ module.exports = {
   getMatchesForShipment,
   assignShipment,
   getShipmentTracking,
+  getPrebookingSuggestions,
+  getPrebookingCheck,
+  getSurgeMultiplier,
+  bulkCreateShipments,
 };
+
+const PDFDocument = require('pdfkit');
+
+const generateInvoice = async (req, res, next) => {
+  try {
+    const shipment = await Shipment.findById(req.params.id)
+      .populate('shipper', 'name email phone companyName address')
+      .populate('assignedDriver', 'name phone')
+      .populate('assignedVehicle', 'registrationNumber type');
+
+    if (!shipment) {
+      return res.status(404).json({ success: false, message: 'Shipment not found' });
+    }
+
+    // Auth check: Only shipper, assigned driver, or admin can download invoice
+    const isOwner = shipment.shipper._id.equals(req.user._id);
+    const isAssignedDriver = shipment.assignedDriver && shipment.assignedDriver._id.equals(req.user._id);
+    if (!isOwner && !isAssignedDriver && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to download invoice' });
+    }
+
+    if (shipment.status !== 'delivered' && req.user.role !== 'admin') {
+       return res.status(400).json({ success: false, message: 'Invoice is only available after delivery' });
+    }
+
+    // Set response headers for PDF download
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=invoice-${shipment._id.toString().slice(-8)}.pdf`);
+
+    const doc = new PDFDocument({ margin: 50 });
+    doc.pipe(res);
+
+    // Invoice Header
+    doc.fontSize(20).font('Helvetica-Bold').text('CARGOZENTS', { align: 'right' });
+    doc.fontSize(10).font('Helvetica').text('Tax Invoice / Bill of Supply', { align: 'right' });
+    doc.moveDown();
+
+    // Invoice Details
+    doc.fontSize(10).text(`Invoice No: INV-${shipment._id.toString().slice(-8).toUpperCase()}`);
+    doc.text(`Date: ${new Date().toLocaleDateString()}`);
+    doc.text(`Shipment ID: ${shipment._id.toString().toUpperCase()}`);
+    doc.moveDown();
+
+    // Parties
+    doc.font('Helvetica-Bold').text('Billed To:');
+    doc.font('Helvetica').text(shipment.shipper.companyName || shipment.shipper.name);
+    doc.text(`Phone: ${shipment.shipper.phone}`);
+    if (shipment.shipper.email) doc.text(`Email: ${shipment.shipper.email}`);
+    doc.moveDown();
+
+    // Route Details
+    doc.font('Helvetica-Bold').text('Route Details:');
+    doc.font('Helvetica').text(`Pickup: ${shipment.pickup.address}, ${shipment.pickup.city}, ${shipment.pickup.state} - ${shipment.pickup.pincode}`);
+    doc.text(`Drop: ${shipment.drop.address}, ${shipment.drop.city}, ${shipment.drop.state} - ${shipment.drop.pincode}`);
+    doc.moveDown();
+
+    // Shipment Details
+    doc.font('Helvetica-Bold').text('Shipment Info:');
+    doc.font('Helvetica').text(`Goods: ${shipment.goodsType} | Weight: ${shipment.weight} kg`);
+    doc.text(`Vehicle: ${shipment.vehicleRequired.replace('_', ' ')} ${shipment.assignedVehicle ? `(${shipment.assignedVehicle.registrationNumber})` : ''}`);
+    doc.moveDown();
+
+    // Pricing Breakdown
+    doc.font('Helvetica-Bold').text('Charges Breakdown', { underline: true });
+    doc.moveDown(0.5);
+    
+    // Create a simple table layout
+    const startY = doc.y;
+    const rightCol = 400;
+
+    // Helper to draw a row
+    let currentY = startY;
+    const drawRow = (label, amount, isBold = false) => {
+      doc.font(isBold ? 'Helvetica-Bold' : 'Helvetica');
+      doc.text(label, 50, currentY);
+      doc.text(`Rs. ${amount}`, rightCol, currentY, { width: 100, align: 'right' });
+      currentY += 20;
+    };
+
+    // Calculate approx breakdown again since it might not be fully stored, or use finalPrice
+    // Usually we store finalPrice and a snapshot of breakdown, but here we'll just reconstruct if breakdown isn't saved,
+    // Actually the estimated price is saved as shipment.estimatedPrice, and finalPrice is saved when delivered.
+    const priceToShow = shipment.finalPrice || shipment.estimatedPrice;
+    
+    drawRow('Base Freight Charge', Math.round(priceToShow * 0.85)); // Approximation for PDF demo
+    drawRow('Taxes & Levies', Math.round(priceToShow * 0.15));
+    
+    doc.moveTo(50, currentY).lineTo(500, currentY).stroke();
+    currentY += 10;
+    
+    drawRow('Total Amount', priceToShow, true);
+
+    doc.moveDown(2);
+    doc.font('Helvetica-Oblique').fontSize(8).text('This is a computer generated invoice and does not require a physical signature.', 50, doc.y, { align: 'center' });
+
+    doc.end();
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports.generateInvoice = generateInvoice;

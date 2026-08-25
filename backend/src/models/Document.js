@@ -37,6 +37,8 @@ const documentSchema = new mongoose.Schema(
 
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },
+
+    extractedData: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
   { timestamps: true }
 );

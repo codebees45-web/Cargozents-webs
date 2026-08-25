@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import DashboardLayout from "../../components/common/DashboardLayout";
+import PrebookingAvailability from "../../components/common/PrebookingAvailability";
 
 export default function OrderConfirmation() {
   const navigate = useNavigate();
@@ -121,6 +122,19 @@ export default function OrderConfirmation() {
 
               </div>
 
+            </div>
+
+            {/* AI Pre-Booking Check for Buyer */}
+            <div className="mt-6">
+              <PrebookingAvailability 
+                pickupCity={order.pickup?.address?.split(',').map(s => s.trim()).slice(-2, -1)[0] || 'your pickup'} 
+                pickupCoordinates={
+                  order.pickup?.location?.coordinates || 
+                  (order.pickupLatitude && order.pickupLongitude ? [order.pickupLongitude, order.pickupLatitude] : null)
+                }
+                vehicleType={order.vehicle?.type}
+                weight={order.goods?.weight}
+              />
             </div>
 
             <div className="mt-8 flex flex-wrap gap-4">

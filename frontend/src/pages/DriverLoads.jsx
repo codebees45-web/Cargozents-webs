@@ -5,6 +5,8 @@ import EmptyState from '../components/common/EmptyState';
 import LoadCard from '../components/common/LoadCard';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import socket from '../services/socketService';
+import WebRTCCallModal from '../components/common/WebRTCCallModal';
 
 // Loads that still need the driver's attention or are actively underway.
 // Delivered/rejected loads live on the Trip History page instead.
@@ -16,6 +18,8 @@ const DriverLoads = () => {
   const [error, setError] = useState('');
   const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
 
+  const [incomingCall, setIncomingCall] = useState(null);
+
   useEffect(() => {
     let cancelled = false;
     api
@@ -23,11 +27,25 @@ const DriverLoads = () => {
       .then((res) => {
         if (cancelled) return;
         const all = res.data.shipments || [];
-        setLoads(all.filter((s) => ACTIVE_STATUSES.includes(s.status)));
+        const activeLoads = all.filter((s) => ACTIVE_STATUSES.includes(s.status));
+        setLoads(activeLoads);
+
+        // Join socket rooms to receive calls for all active loads
+        activeLoads.forEach(s => {
+          socket.emit("join-chat", s._id); // "join-chat" joins the shipment room
+        });
       })
       .catch(() => !cancelled && setError('Could not load your assignments.'));
+      
+    const handleIncomingCall = (data) => {
+      setIncomingCall(data);
+    };
+    
+    socket.on('incoming-call', handleIncomingCall);
+
     return () => {
       cancelled = true;
+      socket.off('incoming-call', handleIncomingCall);
     };
   }, []);
 
@@ -109,6 +127,17 @@ const DriverLoads = () => {
           )}
         </div>
       </section>
+
+      {incomingCall && (
+        <WebRTCCallModal
+          isOpen={!!incomingCall}
+          onClose={() => setIncomingCall(null)}
+          roomId={incomingCall.roomId}
+          isInitiator={false}
+          incomingCallData={incomingCall}
+          callerName={incomingCall.callerName || 'Shipper'}
+        />
+      )}
     </DashboardLayout>
   );
 };

@@ -207,11 +207,66 @@ const BuyerCheckout = () => {
         productPaymentMethod: paymentMethod,
         ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
       });
-      setPlacedOrder(data.order);
-      clearCart();
+
+      const order = data.order;
+
+      if (paymentMethod !== 'cod') {
+        try {
+          const paymentRes = await api.post(`/payments/${order._id}/create`);
+          const options = {
+            key: paymentRes.data.key,
+            amount: paymentRes.data.razorpayOrder.amount,
+            currency: paymentRes.data.razorpayOrder.currency,
+            name: "Cargozents",
+            description: "Product Purchase",
+            order_id: paymentRes.data.razorpayOrder.id,
+            handler: async function (response) {
+              try {
+                await api.post('/payments/verify', {
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                  orderId: order._id
+                });
+                setPlacedOrder(order);
+                clearCart();
+                setPlacing(false);
+              } catch (err) {
+                setError("Payment verification failed. Please contact support.");
+                setPlacing(false);
+              }
+            },
+            prefill: {
+              name: contact.receiverName,
+              contact: contact.receiverPhone,
+            },
+            theme: {
+              color: "#00E676"
+            },
+            modal: {
+              ondismiss: function() {
+                setPlacing(false);
+                setError("Payment was cancelled. You can retry from your orders page.");
+              }
+            }
+          };
+          const rzp = new window.Razorpay(options);
+          rzp.on('payment.failed', function (response){
+            setError(response.error.description || "Payment failed. Please try again.");
+            setPlacing(false);
+          });
+          rzp.open();
+        } catch (err) {
+          setError("Could not initiate payment. Please try again.");
+          setPlacing(false);
+        }
+      } else {
+        setPlacedOrder(order);
+        clearCart();
+        setPlacing(false);
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Could not place your order. Please try again.');
-    } finally {
       setPlacing(false);
     }
   };

@@ -142,12 +142,20 @@ export default function LoadDetail() {
             </TouchableOpacity>
           </View>
         ) : nextStatus ? (
-          <TouchableOpacity className="bg-[#1B4D3E] py-4 rounded-xl items-center flex-row justify-center" onPress={() => updateStatus(nextStatus)} disabled={updating}>
-            {updating ? <ActivityIndicator color="#fff" className="mr-2" /> : null}
-            <Text className="text-white font-bold">
-              {nextStatus === 'picked_up' ? 'Mark as Picked Up' : nextStatus === 'in_transit' ? 'Start Transit' : nextStatus === 'delivered' ? 'Mark Delivered' : 'Update Status'}
-            </Text>
-          </TouchableOpacity>
+          <View className="flex-row gap-3">
+            <TouchableOpacity className="flex-1 bg-[#1B4D3E] py-4 rounded-xl items-center flex-row justify-center" onPress={() => updateStatus(nextStatus)} disabled={updating}>
+              {updating ? <ActivityIndicator color="#fff" className="mr-2" /> : null}
+              <Text className="text-white font-bold">
+                {nextStatus === 'picked_up' ? 'Mark as Picked Up' : nextStatus === 'in_transit' ? 'Start Transit' : nextStatus === 'delivered' ? 'Mark Delivered' : 'Update Status'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className="bg-[#C5F0A4] py-4 px-6 rounded-xl items-center border border-[#1B4D3E]/10" 
+              onPress={() => router.push({ pathname: `/chat/${load._id}` as any })}
+            >
+              <Text className="text-[#1B4D3E] font-bold">💬 Chat</Text>
+            </TouchableOpacity>
+          </View>
         ) : null}
       </View>
     </View>

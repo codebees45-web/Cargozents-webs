@@ -68,6 +68,23 @@ const AdminShipments = () => {
 
   return (
     <DashboardLayout title="Shipment requests" subtitle="Match posted shipments to a nearby verified truck.">
+      {/* Pre-Booking Banner */}
+      <a
+        href="/admin/prebookings"
+        className="mb-5 flex items-center justify-between rounded-xl border border-warning/20 bg-warning/5 px-5 py-3 transition hover:border-warning/40"
+      >
+        <div className="flex items-center gap-3">
+          <span className="text-lg">📅</span>
+          <div>
+            <p className="text-sm font-semibold text-primary">AI Pre-Booking Available</p>
+            <p className="text-xs text-[#5B7A70]">
+              Trucks currently in transit may be pre-assigned to new shipments finishing nearby. View matches →
+            </p>
+          </div>
+        </div>
+        <span className="rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-[#0A261D]">View Pre-Bookings</span>
+      </a>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           {FILTERS.map((f) => (

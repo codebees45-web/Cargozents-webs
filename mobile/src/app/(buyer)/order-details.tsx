@@ -85,6 +85,14 @@ export default function OrderDetails() {
             <Text className="text-white font-bold">Track Live</Text>
           </TouchableOpacity>
         )}
+        {order.assignedDriver && order.status !== 'delivered' && (
+          <TouchableOpacity
+            className="flex-1 bg-[#C5F0A4] py-3.5 rounded-xl items-center border border-[#1B4D3E]/10"
+            onPress={() => router.push({ pathname: `/chat/${order._id}` as any })}
+          >
+            <Text className="text-[#1B4D3E] font-bold">💬 Chat</Text>
+          </TouchableOpacity>
+        )}
         {['pending', 'assigned'].includes(order.status) && (
           <TouchableOpacity
             className="flex-1 bg-white py-3.5 rounded-xl items-center border border-red-200"

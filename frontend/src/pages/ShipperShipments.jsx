@@ -4,6 +4,7 @@ import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
 import ReviewModal from '../components/common/ReviewModal';
+import ChatPanel from '../components/chat/ChatPanel';
 import api from '../services/api';
 import { reviewShipmentDriver } from '../services/reviewService';
 
@@ -69,12 +70,29 @@ const ShipperShipments = () => {
   const [shipments, setShipments] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
-  const [reviewTarget, setReviewTarget] = useState(null); // shipment being rated, or null
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [activeChat, setActiveChat] = useState(null);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
 
   const markReviewed = (shipmentId) => {
     setShipments((prev) => prev.map((s) => (s._id === shipmentId ? { ...s, hasReview: true } : s)));
+  };
+
+  const handleDownloadInvoice = async (shipmentId) => {
+    try {
+      const response = await api.get(`/shipments/${shipmentId}/invoice`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `invoice-${shipmentId.slice(-8)}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Download failed', err);
+      alert('Could not download invoice. Please try again.');
+    }
   };
 
   useEffect(() => {
@@ -217,6 +235,11 @@ const ShipperShipments = () => {
                     <td className={`px-4 py-3 font-mono-ls text-xs ${STATUS_STYLES[s.status] || 'text-[#5B7A70]'}`}>
                       <div className="flex items-center gap-2">
                         <span>{s.status?.replace('_', ' ').toUpperCase()}</span>
+                        {s.isPrebooking && (
+                          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
+                            📅 PRE-BOOKED
+                          </span>
+                        )}
                         {isActiveStatus(s.status) && (
                           <button
                             onClick={() => navigate(`/shipper/shipments/${s._id}/track`)}
@@ -230,14 +253,33 @@ const ShipperShipments = () => {
                     <td className="px-4 py-3">
                       {s.status !== 'delivered' ? (
                         <span className="text-xs text-[#5B7A70]">—</span>
-                      ) : s.hasReview ? (
-                        <span className="font-mono-ls text-[11px] text-success">RATED</span>
                       ) : (
+                        <div className="flex flex-col gap-1 items-start">
+                          {s.hasReview ? (
+                            <span className="font-mono-ls text-[11px] text-success">RATED</span>
+                          ) : (
+                            <button
+                              onClick={() => setReviewTarget(s)}
+                              className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
+                            >
+                              Rate driver
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleDownloadInvoice(s._id)}
+                            className="text-[10px] text-accent underline mt-1 whitespace-nowrap"
+                          >
+                            📄 Invoice
+                          </button>
+                        </div>
+                      )}
+                      
+                      {s.assignedDriver && s.status !== 'delivered' && (
                         <button
-                          onClick={() => setReviewTarget(s)}
-                          className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
+                          onClick={() => setActiveChat(s._id)}
+                          className="text-[10px] text-primary/80 font-bold underline whitespace-nowrap mt-2 block"
                         >
-                          Rate driver
+                          💬 Chat with Driver
                         </button>
                       )}
                     </td>
@@ -258,6 +300,13 @@ const ShipperShipments = () => {
             markReviewed(reviewTarget._id);
           }}
           onClose={() => setReviewTarget(null)}
+        />
+      )}
+
+      {activeChat && (
+        <ChatPanel 
+          shipmentId={activeChat} 
+          onClose={() => setActiveChat(null)} 
         />
       )}
     </DashboardLayout>

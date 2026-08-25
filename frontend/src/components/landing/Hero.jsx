@@ -35,14 +35,14 @@ const Hero = () => {
         className="absolute right-0 top-0 h-full w-[100%] md:w-[75%] lg:w-[65%] pointer-events-none"
         style={{ clipPath: 'url(#hero-curve)' }}
       >
-        <div className="absolute inset-0 bg-[#0A261D]">
+        <div className="absolute inset-0 bg-[#0A261D]/60">
           <img 
             src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?q=80&w=2070&auto=format&fit=crop"
             alt="Delivery truck"
-            className="w-full h-full object-cover opacity-50 mix-blend-luminosity"
+            className="w-full h-full object-cover opacity-40 mix-blend-luminosity"
           />
           {/* Subtle green tint overlay */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#0A261D] to-[#00C853]/30 mix-blend-overlay" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-[#0A261D]/50 to-[#00C853]/20 mix-blend-overlay" />
         </div>
       </div>
 

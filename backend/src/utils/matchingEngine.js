@@ -1,5 +1,6 @@
 const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
+const Shipment = require('../models/Shipment');
 const { roadDistanceKm } = require('./geo');
 
 // How far (km) from the shipment's pickup point we're willing to look for
@@ -68,16 +69,85 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
     .limit(50)
     .populate('driver', 'name phone driverProfile isSuspended isApproved');
 
-  const scored = candidates
-    .filter((v) => v.driver && !v.driver.isSuspended && v.driver.isApproved && v.driver.driverProfile?.isAvailable)
-    .map((vehicle) => {
-      const distanceToPickup = roadDistanceKm(vehicle.currentLocation.coordinates, pickupCoords);
+  // Pre-booking logic: find vehicles currently carrying a load to a destination near the new pickup.
+  const activeShipments = await Shipment.find({
+    status: { $in: ['accepted', 'picked_up', 'in_transit'] },
+    assignedVehicle: { $ne: null },
+    'drop.location': {
+      $near: {
+        $geometry: { type: 'Point', coordinates: pickupCoords },
+        $maxDistance: PICKUP_RADIUS_KM * 1000,
+      },
+    },
+  }).populate({
+    path: 'assignedVehicle',
+    populate: { path: 'driver', select: 'name phone driverProfile isSuspended isApproved' },
+  });
+
+  const preBookWrappers = activeShipments
+    .map((s) => ({
+      vehicle: s.assignedVehicle,
+      isPrebooking: true,
+      currentShipmentDropCoords: s.drop.location.coordinates,
+      currentShipmentDropCity: s.drop.city,
+    }))
+    .filter(
+      (c) =>
+        c.vehicle &&
+        c.vehicle.type === shipment.vehicleRequired &&
+        c.vehicle.capacityWeight >= shipment.weight &&
+        c.vehicle.isVerified &&
+        c.vehicle.isActive
+    );
+
+  // Combine and deduplicate
+  const allWrappers = [];
+  const seenVehicleIds = new Set();
+
+  for (const v of candidates) {
+    if (!seenVehicleIds.has(v._id.toString())) {
+      allWrappers.push({ vehicle: v, isPrebooking: false });
+      seenVehicleIds.add(v._id.toString());
+    }
+  }
+
+  for (const c of preBookWrappers) {
+    if (!seenVehicleIds.has(c.vehicle._id.toString())) {
+      allWrappers.push(c);
+      seenVehicleIds.add(c.vehicle._id.toString());
+    } else {
+      // If vehicle was caught in the proximity query but is actually busy, mark it as prebooking.
+      const existing = allWrappers.find((w) => w.vehicle._id.toString() === c.vehicle._id.toString());
+      if (existing) {
+        Object.assign(existing, c);
+      }
+    }
+  }
+
+  const scored = allWrappers
+    .filter((w) => w.vehicle.driver && !w.vehicle.driver.isSuspended && w.vehicle.driver.isApproved && w.vehicle.driver.driverProfile?.isAvailable)
+    .map((w) => {
+      const vehicle = w.vehicle;
+      let distanceToPickup;
+      let prebookEtaMinutes = 0;
+
+      if (w.isPrebooking) {
+        // Truck is driving to its current drop, then to the new pickup
+        const distanceToCurrentDrop = roadDistanceKm(vehicle.currentLocation.coordinates, w.currentShipmentDropCoords);
+        const distanceDropToNewPickup = roadDistanceKm(w.currentShipmentDropCoords, pickupCoords);
+        distanceToPickup = distanceToCurrentDrop + distanceDropToNewPickup;
+        // ETA is time to finish current trip + time to drive to new pickup
+        prebookEtaMinutes = Math.round((distanceToPickup / AVG_ROAD_SPEED_KMPH) * 60);
+      } else {
+        distanceToPickup = roadDistanceKm(vehicle.currentLocation.coordinates, pickupCoords);
+      }
+
       const proximityScore = clamp01(1 - distanceToPickup / PICKUP_RADIUS_KM);
-      const backhaulScore = vehicle.isOnEmptyReturn ? 1 : 0.3;
+      const backhaulScore = vehicle.isOnEmptyReturn || w.isPrebooking ? 1 : 0.3; // Prebooking is highly valued like backhaul
       const overlapScore = routeOverlapScore(vehicle, pickupCoords, dropCoords);
       const rating = vehicle.driver.driverProfile?.rating ?? 0;
       const ratingScore = clamp01(rating / 5);
-      const capacityFitScore = clamp01(shipment.weight / vehicle.capacityWeight); // reward right-sized trucks over wildly oversized ones
+      const capacityFitScore = clamp01(shipment.weight / vehicle.capacityWeight);
 
       const priorityScore =
         WEIGHTS.proximity * proximityScore +
@@ -86,7 +156,9 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
         WEIGHTS.rating * ratingScore +
         WEIGHTS.capacityFit * capacityFitScore;
 
-      const etaMinutes = Math.round((distanceToPickup / AVG_ROAD_SPEED_KMPH) * 60);
+      const etaMinutes = w.isPrebooking
+        ? prebookEtaMinutes
+        : Math.round((distanceToPickup / AVG_ROAD_SPEED_KMPH) * 60);
 
       return {
         vehicle,
@@ -94,6 +166,8 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
         distanceToPickupKm: Number(distanceToPickup.toFixed(1)),
         etaMinutes,
         isBackhaulMatch: vehicle.isOnEmptyReturn,
+        isPrebooking: w.isPrebooking || false,
+        currentShipmentDropCity: w.currentShipmentDropCity || null,
         priorityScore: Number((priorityScore * 100).toFixed(1)), // 0-100 for readability
         scoreBreakdown: {
           proximity: Number((proximityScore * 100).toFixed(0)),

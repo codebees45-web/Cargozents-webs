@@ -29,15 +29,20 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    if (order.payment.status === "Paid") {
+    const isProduct = order.orderType === "product";
+    const paymentStatus = isProduct ? order.productPaymentStatus : order.payment.status;
+
+    if (paymentStatus === "Paid") {
       return res.status(400).json({
         success: false,
         message: "This order has already been paid for",
       });
     }
 
+    const amount = isProduct ? order.productTotal : order.pricing.totalAmount;
+
     const razorpayOrder = await razorpay.orders.create({
-      amount: order.pricing.totalAmount * 100,
+      amount: amount * 100,
       currency: "INR",
       receipt: order.orderId,
     });
@@ -127,10 +132,13 @@ exports.verifyPayment = async (req, res) => {
       });
     }
 
+    const isProduct = order.orderType === "product";
+    const paymentStatus = isProduct ? order.productPaymentStatus : order.payment.status;
+
     // Idempotency: if this order was already marked paid (e.g. a retried
     // request, or the client double-submitting), don't regenerate a
     // second invoice or re-run side effects.
-    if (order.payment.status === "Paid") {
+    if (paymentStatus === "Paid") {
       return res.json({
         success: true,
         message: "Payment already verified",
@@ -139,7 +147,12 @@ exports.verifyPayment = async (req, res) => {
 
     const invoice = await generateInvoice(order);
 
-    order.payment.status = "Paid";
+    if (isProduct) {
+      order.productPaymentStatus = "Paid";
+    } else {
+      order.payment.status = "Paid";
+    }
+
     order.payment.invoiceNumber = invoice.invoiceNo;
     order.payment.invoiceUrl = `/api/orders/${order._id}/invoice`;
     order.payment.paidAt = new Date();

@@ -27,6 +27,7 @@ import Industries from './pages/Industries';
 import AdminComplaints from './pages/AdminComplaints';
 import AdminReports from './pages/AdminReports';
 import AdminLiveMap from './pages/AdminLiveMap';
+import AdminPayouts from './pages/AdminPayouts';
 import AdminSettings from './pages/AdminSettings';
 import AdminUsers from './pages/AdminUsers';
 import AdminNotifications from './pages/AdminNotifications';
@@ -39,7 +40,7 @@ import DriverDashboard from './pages/DriverDashboard';
 import DriverLoads from './pages/DriverLoads';
 import DriverTrips from './pages/DriverTrips';
 import DriverWallet from './pages/DriverWallet';
-import DriverDocuments from './pages/DriverDocuments';
+import DocumentCenter from './pages/DocumentCenter';
 import DriverSupport from './pages/DriverSupport';
 import DriverSettings from './pages/DriverSettings';
 import DriverNotifications from './pages/DriverNotifications';
@@ -47,8 +48,9 @@ import DriverNotifications from './pages/DriverNotifications';
 // --- SHIPPER IMPORTS ---
 import ShipperDashboard from './pages/ShipperDashboard';
 import ShipperShipments from './pages/ShipperShipments';
-import ShipperProducts from './pages/ShipperProducts';     
-import ShipperOrders from './pages/ShipperOrders';         
+import ShipperProducts from './pages/ShipperProducts';
+import ShipperOrders from './pages/ShipperOrders';
+import ShipperBulkUpload from './pages/ShipperBulkUpload';
 import ShipperSubscription from './pages/ShipperSubscription';
 import ShipperSupport from './pages/ShipperSupport';       
 import ShipperSettings from './pages/ShipperSettings'; 
@@ -81,6 +83,7 @@ import Settings from "./pages/buyer/Settings";
 import Invoices from "./pages/buyer/Invoices";
 
 import AdminAIPricing from './pages/AdminAIPricing';
+import AdminPrebookings from './pages/AdminPrebookings';
 
 import AgencyFleetTracking from './pages/AgencyFleetTracking';
 
@@ -230,6 +233,22 @@ function App() {
                 }
               />
               <Route
+                path="/shipper/profile"
+                element={
+                  <ProtectedRoute allowedRoles={['shipper']}>
+                    <ShipperProfile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/shipper/documents"
+                element={
+                  <ProtectedRoute allowedRoles={['shipper']}>
+                    <DocumentCenter />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/shipper/shipments"
                 element={
                   <ProtectedRoute allowedRoles={['shipper']}>
@@ -250,6 +269,14 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['shipper']}>
                     <ShipperOrders />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/shipper/bulk-upload"
+                element={
+                  <ProtectedRoute allowedRoles={['shipper']}>
+                    <ShipperBulkUpload />
                   </ProtectedRoute>
                 }
               />
@@ -434,10 +461,26 @@ function App() {
                 }
               />
               <Route
+                path="/admin/payouts"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminPayouts />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/admin/users"
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminUsers />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/prebookings"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminPrebookings />
                   </ProtectedRoute>
                 }
               />
@@ -506,7 +549,7 @@ function App() {
                 <Route path="drivers" element={<AgencyDrivers />} /> 
                 <Route path="truck-tracking" element={<TruckTracking />} />
                 <Route path="fleet-locations" element={<AgencyFleetTracking />} />
-                <Route path="profile" element={<Profile />} />
+                <Route path="/shipper/documents" element={<DocumentCenter />} />
                 <Route path="support" element={<AgencySupport />} />
                 <Route path="settings" element={<AgencySettings />} /> 
               </Route>

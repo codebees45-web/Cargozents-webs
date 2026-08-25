@@ -57,24 +57,24 @@ export default function DriverDashboard() {
       <ScrollView className="flex-1 px-4 py-5" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#1B4D3E" />}>
         {/* Welcome */}
         <View className="mb-5">
-          <Text className="text-2xl font-bold text-[#1B4D3E]">Welcome, {user.name?.split(' ')[0]}</Text>
-          <Text className="text-gray-400 mt-0.5 text-sm">Manage your loads and earnings</Text>
+          <Text className="text-2xl font-bold text-primary">Welcome, {user.name?.split(' ')[0]}</Text>
+          <Text className="text-muted mt-0.5 text-sm">Manage your loads and earnings</Text>
         </View>
 
         {/* Availability Toggle */}
-        <View className="bg-white p-4 rounded-2xl border border-gray-100 mb-4">
+        <View className="bg-white p-4 rounded-2xl border border-primary/10 mb-4 shadow-sm shadow-primary/5">
           <View className="flex-row justify-between items-center">
             <View>
-              <Text className="text-[10px] font-bold tracking-wider text-gray-400">AVAILABILITY</Text>
+              <Text className="text-[10px] font-bold tracking-wider text-muted">AVAILABILITY</Text>
               <Text className="text-sm text-gray-600 mt-1">
                 {isAvailable ? "You're visible for new loads" : "You're not accepting loads"}
               </Text>
             </View>
             <TouchableOpacity
               onPress={toggleAvailability}
-              className={`rounded-xl px-5 py-2.5 ${isAvailable ? 'bg-emerald-500' : 'border border-gray-300'}`}
+              className={`rounded-xl px-5 py-2.5 ${isAvailable ? 'bg-primary' : 'border border-primary/20'}`}
             >
-              <Text className={`font-bold text-sm ${isAvailable ? 'text-white' : 'text-gray-600'}`}>
+              <Text className={`font-bold text-sm ${isAvailable ? 'text-accent' : 'text-primary/70'}`}>
                 {isAvailable ? '✓ Available' : 'Go Available'}
               </Text>
             </TouchableOpacity>
@@ -82,19 +82,19 @@ export default function DriverDashboard() {
         </View>
 
         {/* Live Tracking Toggle */}
-        <View className="bg-white p-4 rounded-2xl border border-gray-100 mb-4">
+        <View className="bg-white p-4 rounded-2xl border border-primary/10 mb-4 shadow-sm shadow-primary/5">
           <View className="flex-row justify-between items-center">
             <View>
-              <Text className="font-bold text-[#1B4D3E]">Live Tracking</Text>
-              <Text className="text-gray-400 text-xs mt-1">
+              <Text className="font-bold text-primary">Live Tracking</Text>
+              <Text className="text-muted text-xs mt-1">
                 {locationSharing.isSharing ? 'Sharing location in background' : 'Tracking paused'}
               </Text>
             </View>
             <Switch
               value={locationSharing.isSharing}
               onValueChange={locationSharing.toggle}
-              trackColor={{ false: '#d1d5db', true: '#34d399' }}
-              thumbColor={locationSharing.isSharing ? '#10b981' : '#f3f4f6'}
+              trackColor={{ false: '#d1d5db', true: '#00E676' }}
+              thumbColor={locationSharing.isSharing ? '#1B4D3E' : '#f3f4f6'}
             />
           </View>
           {locationSharing.error ? <Text className="text-red-500 text-xs mt-2">{locationSharing.error}</Text> : null}
@@ -108,10 +108,10 @@ export default function DriverDashboard() {
         </View>
 
         {/* Rating */}
-        <View className="bg-white p-4 rounded-2xl border border-gray-100 mb-5">
-          <Text className="text-[10px] font-bold tracking-wider text-gray-400 mb-2">YOUR RATING</Text>
+        <View className="bg-white p-4 rounded-2xl border border-primary/10 mb-5 shadow-sm shadow-primary/5">
+          <Text className="text-[10px] font-bold tracking-wider text-muted mb-2">YOUR RATING</Text>
           <StarRating value={user.driverProfile?.rating || 0} size={18} showValue />
-          <Text className="text-[10px] text-gray-400 mt-1">
+          <Text className="text-[10px] text-muted mt-1">
             {user.driverProfile?.reviewsCount || 0} review{user.driverProfile?.reviewsCount === 1 ? '' : 's'}
           </Text>
         </View>
@@ -121,18 +121,18 @@ export default function DriverDashboard() {
           {QUICK_ACTIONS.map(action => (
             <TouchableOpacity
               key={action.label}
-              className="bg-white p-3 rounded-2xl border border-gray-100 items-center"
+              className="bg-white p-3 rounded-2xl border border-primary/10 items-center shadow-sm shadow-primary/5"
               style={{ width: '22.5%' }}
               onPress={() => router.push(action.route as any)}
             >
               <Text className="text-xl mb-1">{action.icon}</Text>
-              <Text className="text-[10px] font-bold text-gray-500">{action.label}</Text>
+              <Text className="text-[10px] font-bold text-muted">{action.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Assigned Loads */}
-        <Text className="font-bold text-lg text-[#1B4D3E] mb-3">Assigned Loads</Text>
+        <Text className="font-bold text-lg text-primary mb-3">Assigned Loads</Text>
         {loads === null ? (
           <ActivityIndicator color="#1B4D3E" />
         ) : loads.length === 0 ? (

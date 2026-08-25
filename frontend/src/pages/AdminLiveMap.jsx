@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -54,13 +54,19 @@ const iconFor = (freshnessText) => {
  */
 const AdminLiveMap = () => {
   const [vehicles, setVehicles] = useState(null);
+  const [density, setDensity] = useState(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
   const [error, setError] = useState('');
   const pollRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
-      const { data } = await api.get('/admin/vehicles?verified=true');
-      setVehicles(data.vehicles || []);
+      const [{ data: vData }, { data: dData }] = await Promise.all([
+        api.get('/admin/vehicles?verified=true'),
+        api.get('/admin/fleet-density')
+      ]);
+      setVehicles(vData.vehicles || []);
+      setDensity(dData);
       setError('');
     } catch {
       setError('Could not load fleet locations right now.');
@@ -115,9 +121,21 @@ const AdminLiveMap = () => {
         <span>
           <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#94A3B8]" /> Offline / stale
         </span>
-        <span className="ml-auto">
-          {vehicles === null ? 'Loading…' : `${located.length} of ${vehicles.length} vehicles have a location`} · live, resyncs every {POLL_INTERVAL_MS / 1000}s
-        </span>
+        
+        <div className="ml-auto flex items-center gap-3">
+          <label className="flex items-center gap-2 cursor-pointer border border-primary/20 bg-white px-3 py-1.5 rounded-full hover:bg-primary/5 transition">
+            <input 
+              type="checkbox" 
+              checked={showHeatmap} 
+              onChange={(e) => setShowHeatmap(e.target.checked)} 
+              className="accent-primary"
+            />
+            <span className="font-semibold text-primary">🔥 Supply/Demand Heatmap</span>
+          </label>
+          <span>
+            {vehicles === null ? 'Loading…' : `${located.length} of ${vehicles.length} vehicles have a location`} · resyncs every {POLL_INTERVAL_MS / 1000}s
+          </span>
+        </div>
       </div>
 
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
@@ -128,7 +146,36 @@ const AdminLiveMap = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          {located.map((v, idx) => {
+          {showHeatmap && density && (
+            <>
+              {density.trucks?.map((coord, idx) => (
+                <CircleMarker
+                  key={`truck-${idx}`}
+                  center={[coord[1], coord[0]]}
+                  radius={20}
+                  fillColor="#00E676"
+                  color="#00E676"
+                  weight={1}
+                  opacity={0.3}
+                  fillOpacity={0.2}
+                />
+              ))}
+              {density.shipments?.map((coord, idx) => (
+                <CircleMarker
+                  key={`shipment-${idx}`}
+                  center={[coord[1], coord[0]]}
+                  radius={25}
+                  fillColor="#EF4444"
+                  color="#EF4444"
+                  weight={1}
+                  opacity={0.4}
+                  fillOpacity={0.3}
+                />
+              ))}
+            </>
+          )}
+
+          {!showHeatmap && located.map((v, idx) => {
             const freshness = formatLocationFreshness(v);
             return (
               <Marker key={v._id} position={points[idx]} icon={iconFor(freshness.text)}>

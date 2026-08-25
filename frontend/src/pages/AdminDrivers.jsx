@@ -88,6 +88,11 @@ const DocumentRow = ({ doc, selected, onToggle, onReviewed }) => {
               </a>
               {doc.expiryDate && ` · Expires ${new Date(doc.expiryDate).toLocaleDateString()}`}
             </p>
+            {doc.extractedData?.idNumber && (
+              <p className="mt-1 font-mono-ls text-[10px] text-accent">
+                AI DETECTED ID: {doc.extractedData.idNumber}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 gap-2">

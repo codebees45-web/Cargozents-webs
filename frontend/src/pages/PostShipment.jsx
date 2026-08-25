@@ -6,6 +6,7 @@ import FormSelect from '../components/common/FormSelect';
 import FormTextarea from '../components/common/FormTextarea';
 import GeoPointFields from '../components/common/GeoPointFields';
 import MapView from '../components/common/MapView';
+import PrebookingAvailability from '../components/common/PrebookingAvailability';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 
@@ -40,8 +41,10 @@ const PostShipment = () => {
     specialInstructions: '',
     insuranceOpted: false,
     deliveryPaidBy: 'shipper',
+    promoCode: '',
   });
   const [pickup, setPickup] = useState(emptyGeoPoint);
+  const [stops, setStops] = useState([]);
   const [drop, setDrop] = useState(emptyGeoPoint);
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -118,8 +121,8 @@ const PostShipment = () => {
     e.preventDefault();
     setError('');
 
-    if (!validCoords(pickup) || !validCoords(drop)) {
-      setError('Fill in complete pickup and drop details, including coordinates.');
+    if (!validCoords(pickup) || !validCoords(drop) || stops.some(s => !validCoords(s))) {
+      setError('Fill in complete pickup, all intermediate stops, and drop details, including coordinates.');
       return;
     }
 
@@ -145,11 +148,19 @@ const PostShipment = () => {
           pincode: drop.pincode,
           location: { type: 'Point', coordinates: drop.coordinates.map(Number) },
         },
+        intermediateStops: stops.map((stop) => ({
+          address: stop.address,
+          city: stop.city,
+          state: stop.state,
+          pincode: stop.pincode,
+          location: { type: 'Point', coordinates: stop.coordinates.map(Number) },
+        })),
         scheduledDate: form.scheduledDate,
         scheduledTime: form.scheduledTime,
         specialInstructions: form.specialInstructions,
         insuranceOpted: form.insuranceOpted,
         deliveryPaidBy: form.deliveryPaidBy,
+        promoCode: form.promoCode,
       });
       setResult(data);
     } catch (err) {
@@ -202,6 +213,18 @@ const PostShipment = () => {
               <span>State tax</span>
               <span>₹{priceBreakdown.stateTax}</span>
             </div>
+            {priceBreakdown.promoDiscount > 0 && (
+              <div className="flex justify-between text-[#00E676] font-bold">
+                <span>✓ Promo applied</span>
+                <span>-₹{priceBreakdown.promoDiscount}</span>
+              </div>
+            )}
+            {priceBreakdown.surgeCharge > 0 && (
+              <div className="flex justify-between text-warning font-bold">
+                <span>⚡ Surge pricing</span>
+                <span>₹{priceBreakdown.surgeCharge}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t border-primary/10 pt-2 text-sm font-semibold text-primary">
               <span>Estimated total</span>
               <span>₹{shipment.estimatedPrice}</span>
@@ -229,6 +252,14 @@ const PostShipment = () => {
               Post another
             </button>
           </div>
+
+          {/* AI Pre-Booking Availability Check */}
+          <PrebookingAvailability 
+            pickupCity={shipment.pickup?.city} 
+            pickupCoordinates={shipment.pickup?.location?.coordinates}
+            vehicleType={shipment.vehicleRequired}
+            weight={shipment.weight}
+          />
         </div>
       </DashboardLayout>
     );
@@ -250,7 +281,39 @@ const PostShipment = () => {
         </section>
 
         <GeoPointFields label="PICKUP" value={pickup} onChange={setPickup} onUseMyLocation={useMyLocationForPickup} locating={locating} />
-        <GeoPointFields label="DROP" value={drop} onChange={setDrop} />
+        
+        {stops.map((stop, index) => (
+          <div key={index} className="relative">
+            <GeoPointFields 
+              label={`STOP ${index + 1}`} 
+              value={stop} 
+              onChange={(val) => {
+                const newStops = [...stops];
+                newStops[index] = val;
+                setStops(newStops);
+              }} 
+            />
+            <button 
+              type="button"
+              onClick={() => setStops(stops.filter((_, i) => i !== index))}
+              className="absolute top-4 right-4 text-xs font-bold text-danger hover:underline"
+            >
+              Remove Stop
+            </button>
+          </div>
+        ))}
+        
+        <div className="flex justify-end">
+          <button 
+            type="button" 
+            onClick={() => setStops([...stops, emptyGeoPoint])}
+            className="text-xs font-bold text-accent hover:underline"
+          >
+            + Add Intermediate Stop
+          </button>
+        </div>
+
+        <GeoPointFields label="FINAL DROP" value={drop} onChange={setDrop} />
 
         {validCoords(pickup) && validCoords(drop) && (
           <section className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
@@ -259,10 +322,12 @@ const PostShipment = () => {
               <MapView
                 markers={[
                   { id: 'pickup', lat: pickup.coordinates[1], lng: pickup.coordinates[0], label: `Pickup: ${pickup.address}` },
+                  ...stops.map((stop, i) => ({ id: `stop-${i}`, lat: stop.coordinates[1], lng: stop.coordinates[0], label: `Stop ${i+1}: ${stop.address}` })),
                   { id: 'drop', lat: drop.coordinates[1], lng: drop.coordinates[0], label: `Drop: ${drop.address}` },
                 ]}
                 route={[
                   [pickup.coordinates[1], pickup.coordinates[0]],
+                  ...stops.map(stop => [stop.coordinates[1], stop.coordinates[0]]),
                   [drop.coordinates[1], drop.coordinates[0]],
                 ]}
                 height="320px"
@@ -284,6 +349,15 @@ const PostShipment = () => {
               value={form.specialInstructions}
               onChange={setField('specialInstructions')}
               placeholder="Fragile items, loading dock access, contact person on site…"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <FormInput
+              label="PROMO CODE (OPTIONAL)"
+              name="promoCode"
+              value={form.promoCode}
+              onChange={setField('promoCode')}
+              placeholder="e.g. WELCOME10"
             />
           </div>
         </section>

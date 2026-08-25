@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
+import MapView from '../components/common/MapView';
 import api from '../services/api';
 
 const StatField = ({ label, value }) => (
@@ -12,10 +14,9 @@ const StatField = ({ label, value }) => (
 );
 
 const AdminDashboard = () => {
-  const [pendingShipments, setPendingShipments] = useState(null);
-  const [pendingDrivers, setPendingDrivers] = useState(null);
-  const [openComplaints, setOpenComplaints] = useState(null);
-  const [activeVehicles, setActiveVehicles] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [trend, setTrend] = useState(null);
+  const [fleetDensity, setFleetDensity] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -24,8 +25,11 @@ const AdminDashboard = () => {
       api.get('/admin/drivers?approved=false'),
       api.get('/complaints'),
       api.get('/admin/vehicles?verified=true'),
+      api.get('/admin/analytics/overview'),
+      api.get('/admin/analytics/trend?days=14'),
+      api.get('/admin/fleet-density')
     ])
-      .then(([shipmentsRes, driversRes, complaintsRes, vehiclesRes]) => {
+      .then(([shipmentsRes, driversRes, complaintsRes, vehiclesRes, analyticsRes, trendRes, densityRes]) => {
         if (cancelled) return;
         setPendingShipments(shipmentsRes.data.shipments || []);
         setPendingDrivers(driversRes.data.drivers || []);
@@ -33,6 +37,9 @@ const AdminDashboard = () => {
         setOpenComplaints(complaints.filter((c) => c.status === 'open').length);
         const vehicles = vehiclesRes.data.vehicles || [];
         setActiveVehicles(vehicles.filter((v) => v.isActive).length);
+        setAnalytics(analyticsRes.data.analytics);
+        setTrend(trendRes.data.trend);
+        setFleetDensity(densityRes.data);
       })
       .catch(() => {
         if (cancelled) return;
@@ -40,6 +47,9 @@ const AdminDashboard = () => {
         setPendingDrivers([]);
         setOpenComplaints(0);
         setActiveVehicles(0);
+        setAnalytics(null);
+        setTrend([]);
+        setFleetDensity({ trucks: [], shipments: [] });
       });
     return () => { cancelled = true; };
   }, []);
@@ -47,11 +57,47 @@ const AdminDashboard = () => {
   return (
     <DashboardLayout title="Admin overview" subtitle="Assign trucks, verify drivers, keep the network moving.">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <StatField label="TOTAL REVENUE" value={analytics === null ? '—' : `₹${analytics.totalRevenue.toLocaleString()}`} />
+        <StatField label="TODAY'S REVENUE" value={analytics === null ? '—' : `₹${analytics.todaysRevenue.toLocaleString()}`} />
+        <StatField label="ACTIVE SHIPMENTS" value={analytics === null ? '—' : analytics.activeShipments} />
         <StatField label="AWAITING ASSIGNMENT" value={pendingShipments === null ? '—' : pendingShipments.length} />
-        <StatField label="DRIVERS TO VERIFY" value={pendingDrivers === null ? '—' : pendingDrivers.length} />
+        <StatField label="PENDING VERIFICATIONS" value={analytics === null ? '—' : analytics.pendingVerifications} />
         <StatField label="OPEN COMPLAINTS" value={openComplaints === null ? '—' : openComplaints} />
         <StatField label="ACTIVE VEHICLES" value={activeVehicles === null ? '—' : activeVehicles} />
+        <StatField label="BACKHAUL MATCH RATE" value={analytics === null ? '—' : `${analytics.backhaulMatchRate}%`} />
       </div>
+
+      <section className="mt-10">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-display text-lg font-semibold text-primary">Revenue Trend (14 Days)</h2>
+        </div>
+        <div className="h-72 rounded-xl border border-primary/10 bg-secondary/10 p-4">
+          {trend ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trend} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#00E676" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#00E676" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="day" stroke="#5B7A70" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="#5B7A70" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `₹${val}`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#5B7A70" opacity={0.2} vertical={false} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#0A110E', border: '1px solid rgba(0,230,118,0.2)', borderRadius: '8px' }}
+                  itemStyle={{ color: '#00E676' }}
+                />
+                <Area type="monotone" dataKey="revenue" stroke="#00E676" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <TruckLoader fullScreen={false} />
+            </div>
+          )}
+        </div>
+      </section>
 
       <section className="mt-10">
         <div className="flex items-center justify-between">
@@ -101,6 +147,27 @@ const AdminDashboard = () => {
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-display text-lg font-semibold text-primary">Live Fleet & Demand Density</h2>
+        </div>
+        <div className="h-96 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
+          {fleetDensity ? (
+            <MapView 
+              markers={[
+                ...(fleetDensity.trucks || []).map((t, i) => ({ id: `truck-${i}`, lng: t[0], lat: t[1], label: 'Idle Truck' })),
+                ...(fleetDensity.shipments || []).map((s, i) => ({ id: `ship-${i}`, lng: s[0], lat: s[1], label: 'Pending Shipment' }))
+              ]} 
+              height="100%" 
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <TruckLoader fullScreen={false} />
+            </div>
           )}
         </div>
       </section>

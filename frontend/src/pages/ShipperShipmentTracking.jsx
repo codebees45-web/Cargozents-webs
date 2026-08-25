@@ -5,6 +5,7 @@ import TrackingMap from '../components/common/TrackingMap';
 import { getShipmentTracking } from '../services/shipmentService';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import useLiveTracking from '../hooks/useLiveTracking';
+import WebRTCCallModal from '../components/common/WebRTCCallModal';
 
 // Socket pushes now carry the live position; polling is just the slow
 // fallback for status/driver changes, so it can be spaced out further.
@@ -24,6 +25,8 @@ const ShipperShipmentTracking = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const pollRef = useRef(null);
+
+  const [callModalOpen, setCallModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -98,6 +101,14 @@ const ShipperShipmentTracking = () => {
               <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">DRIVER</p>
               <p className="mt-1 text-sm font-semibold text-primary">{tracking.driver?.name || 'Not yet assigned'}</p>
               {tracking.driver?.phone && <p className="text-xs text-[#5B7A70]">{tracking.driver.phone}</p>}
+              {tracking.driver && (
+                <button
+                  onClick={() => setCallModalOpen(true)}
+                  className="mt-3 rounded border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/20"
+                >
+                  Call Driver (WebRTC)
+                </button>
+              )}
             </div>
             <div className="rounded-lg border border-primary/10 bg-secondary/20 p-3">
               <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">VEHICLE</p>
@@ -124,6 +135,16 @@ const ShipperShipmentTracking = () => {
             </div>
           )}
         </div>
+      )}
+
+      {tracking && callModalOpen && (
+        <WebRTCCallModal
+          isOpen={callModalOpen}
+          onClose={() => setCallModalOpen(false)}
+          roomId={shipmentId}
+          isInitiator={true}
+          callerName={tracking.driver?.name || 'Driver'}
+        />
       )}
     </DashboardLayout>
   );

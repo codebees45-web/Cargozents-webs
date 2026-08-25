@@ -6,6 +6,7 @@ import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
 import api from '../services/api';
 import { verifyDocumentWithParivahan } from '../services/driverService';
+import { useAuth } from '../context/AuthContext';
 const VEHICLE_OPTIONS = [
   { value: 'mini_truck', label: 'Mini Truck' },
   { value: 'tempo', label: 'Tempo' },
@@ -33,7 +34,8 @@ const PARIVAHAN_LABEL = {
   invalid_or_cancelled: { text: 'Parivahan: RC cancelled', cls: 'text-danger' },
   failed: { text: 'Parivahan check failed — try again', cls: 'text-warning' },
 };
-const DriverDocuments = () => {
+const DocumentCenter = () => {
+  const { user } = useAuth();
   const [vehicles, setVehicles] = useState(null);
   const [documents, setDocuments] = useState(null);
   const [error, setError] = useState('');
@@ -41,23 +43,36 @@ const DriverDocuments = () => {
   const [vehicleForm, setVehicleForm] = useState({ registrationNumber: '', type: '', capacityWeight: '', capacityVolume: '' });
   const [vehicleSubmitting, setVehicleSubmitting] = useState(false);
 
-  const [docForm, setDocForm] = useState({ type: '', fileUrl: '', vehicleId: '', expiryDate: '' });
+  const [docForm, setDocForm] = useState({ type: '', file: null, vehicleId: '', expiryDate: '' });
   const [docSubmitting, setDocSubmitting] = useState(false);
 
   const [verifyDobFor, setVerifyDobFor] = useState(null); // document id currently asking for DOB
   const [dobInput, setDobInput] = useState('');
   const [verifyingId, setVerifyingId] = useState(null);
 
-  const loadAll = () => {
-    Promise.all([api.get('/drivers/vehicles/mine'), api.get('/drivers/documents/mine')])
-      .then(([vRes, dRes]) => {
+  const loadAll = async () => {
+    try {
+      const [dRes] = await Promise.all([
+        api.get('/users/documents')
+      ]);
+      setDocuments(dRes.data.documents || []);
+    } catch (err) {
+      setError('Could not load your documents.');
+    }
+
+    if (user?.role === 'driver' || user?.role === 'agency') {
+      try {
+        const vRes = await api.get('/drivers/vehicles/mine');
         setVehicles(vRes.data.vehicles || []);
-        setDocuments(dRes.data.documents || []);
-      })
-      .catch(() => setError('Could not load your vehicles/documents.'));
+      } catch (err) {
+        console.error('Failed to load vehicles', err);
+      }
+    } else {
+      setVehicles([]); // Non-drivers don't have vehicles
+    }
   };
 
-  useEffect(loadAll, []);
+  useEffect(() => { loadAll(); }, [user?.role]);
 
   const submitVehicle = async (e) => {
     e.preventDefault();
@@ -84,13 +99,28 @@ const DriverDocuments = () => {
     setError('');
     try {
       const isVehicleScoped = DOC_TYPES[docForm.type]?.vehicleScoped;
-      await api.post('/drivers/documents', {
-        type: docForm.type,
-        fileUrl: docForm.fileUrl,
-        vehicleId: isVehicleScoped ? docForm.vehicleId : undefined,
-        expiryDate: docForm.expiryDate || undefined,
+      
+      const formData = new FormData();
+      formData.append('type', docForm.type);
+      if (isVehicleScoped && docForm.vehicleId) {
+        formData.append('vehicleId', docForm.vehicleId);
+      }
+      if (docForm.expiryDate) {
+        formData.append('expiryDate', docForm.expiryDate);
+      }
+      formData.append('document', docForm.file);
+
+      await api.post('/users/documents', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
-      setDocForm({ type: '', fileUrl: '', vehicleId: '', expiryDate: '' });
+
+      setDocForm({ type: '', file: null, vehicleId: '', expiryDate: '' });
+      // Clear file input manually
+      const fileInput = document.getElementById('document-upload-input');
+      if (fileInput) fileInput.value = '';
+      
       loadAll();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not submit this document.');
@@ -121,7 +151,8 @@ const DriverDocuments = () => {
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
       <div className="grid gap-8 lg:grid-cols-2">
-        {/* Vehicle registration */}
+        {/* Vehicle registration (Only for Drivers/Agencies) */}
+        {(user?.role === 'driver' || user?.role === 'agency') && (
         <section>
           <h2 className="font-display text-lg font-semibold text-primary">Register a vehicle</h2>
           <form onSubmit={submitVehicle} className="mt-4 space-y-4 rounded-xl border border-primary/10 bg-secondary/10 p-5">
@@ -188,6 +219,7 @@ const DriverDocuments = () => {
             )}
           </div>
         </section>
+        )}
 
         {/* Document upload */}
         <section>
@@ -198,9 +230,11 @@ const DriverDocuments = () => {
               name="type"
               value={docForm.type}
               onChange={(e) => setDocForm({ ...docForm, type: e.target.value, vehicleId: '' })}
-              options={Object.entries(DOC_TYPES).map(([value, { label }]) => ({ value, label }))}
+              options={Object.entries(DOC_TYPES)
+                .filter(([_, conf]) => (user?.role === 'driver' || user?.role === 'agency') ? true : !conf.vehicleScoped)
+                .map(([value, { label }]) => ({ value, label }))}
             />
-            {isVehicleScoped && (
+            {isVehicleScoped && (user?.role === 'driver' || user?.role === 'agency') && (
               <FormSelect
                 label="VEHICLE"
                 name="vehicleId"
@@ -210,17 +244,17 @@ const DriverDocuments = () => {
                 placeholder={vehicles?.length ? 'Select a vehicle' : 'Register a vehicle first'}
               />
             )}
-            <FormInput
-              label="FILE URL"
-              name="fileUrl"
-              value={docForm.fileUrl}
-              onChange={(e) => setDocForm({ ...docForm, fileUrl: e.target.value })}
-              placeholder="https://…"
-            />
-            <p className="-mt-2 text-[11px] text-[#5B7A70]">
-              Upload the scanned document to any image host (or your Cloudinary account) and paste the resulting link here.
-              A built-in upload widget is next on the roadmap.
-            </p>
+            <div className="flex flex-col gap-1.5">
+              <label className="font-mono-ls text-[10px] font-bold tracking-wider text-muted">DOCUMENT FILE (IMAGE/PDF)</label>
+              <input
+                id="document-upload-input"
+                type="file"
+                accept="image/*,application/pdf"
+                onChange={(e) => setDocForm({ ...docForm, file: e.target.files[0] })}
+                className="w-full rounded-lg border border-primary/20 bg-secondary/30 px-4 py-2.5 text-sm text-primary transition focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                required
+              />
+            </div>
             <FormInput
               label="EXPIRY DATE (IF APPLICABLE)"
               type="date"
@@ -310,4 +344,4 @@ const DriverDocuments = () => {
   );
 };
 
-export default DriverDocuments;
+export default DocumentCenter;

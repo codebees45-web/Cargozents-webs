@@ -9,6 +9,7 @@ const {
   updateLocation,
   stopSharingLocation,
   getWallet,
+  requestPayout,
 } = require('../controllers/driverController');
 
 const router = express.Router();
@@ -23,5 +24,6 @@ router.patch('/availability', setAvailability);
 router.patch('/location', updateLocation);
 router.patch('/location/stop', stopSharingLocation);
 router.get('/wallet', getWallet);
+router.post('/wallet/withdraw', requestPayout);
 
 module.exports = router;

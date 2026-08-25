@@ -48,6 +48,7 @@ const shipmentSchema = new mongoose.Schema(
 
     pickup: { type: geoPointSchema, required: true },
     drop: { type: geoPointSchema, required: true },
+    intermediateStops: { type: [geoPointSchema], default: [] },
 
     scheduledDate: { type: Date, required: true },
     scheduledTime: { type: String }, // e.g. "14:00"
@@ -106,7 +107,13 @@ const shipmentSchema = new mongoose.Schema(
     // Flagged true when this shipment fills a truck's empty return leg —
     // core to the backhaul-matching feature.
     isBackhaulMatch: { type: Boolean, default: false },
+    // Flagged true when this shipment was pre-booked to a truck that was
+    // still in-transit on another delivery at the time of assignment.
+    isPrebooking: { type: Boolean, default: false },
     priorityScore: { type: Number, default: 0 },
+
+    promoCode: { type: String, default: null },
+    promoDiscount: { type: Number, default: 0 },
 
     trackingHistory: [
       {

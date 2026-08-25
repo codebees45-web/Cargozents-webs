@@ -60,8 +60,8 @@ export default function BuyerDashboard() {
       >
         {/* Welcome */}
         <View className="mb-5">
-          <Text className="text-2xl font-bold text-[#1B4D3E]">Hello, {user.name?.split(' ')[0]}</Text>
-          <Text className="text-gray-400 mt-0.5 text-sm">Manage your freight logistics</Text>
+          <Text className="text-2xl font-bold text-primary">Hello, {user.name?.split(' ')[0]}</Text>
+          <Text className="text-muted mt-0.5 text-sm">Manage your freight logistics</Text>
         </View>
 
         {/* Stats */}
@@ -76,18 +76,18 @@ export default function BuyerDashboard() {
           {QUICK_ACTIONS.map((action) => (
             <TouchableOpacity
               key={action.label}
-              className="bg-white p-3 rounded-2xl border border-gray-100 items-center"
+              className="bg-white p-3 rounded-2xl border border-primary/10 items-center shadow-sm shadow-primary/5"
               style={{ width: '22.5%' }}
               onPress={() => router.push(action.route as any)}
             >
               <Text className="text-xl mb-1">{action.icon}</Text>
-              <Text className="text-[10px] font-bold text-gray-500">{action.label}</Text>
+              <Text className="text-[10px] font-bold text-muted">{action.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Recent Shipments */}
-        <Text className="font-bold text-lg text-[#1B4D3E] mb-3">Recent Shipments</Text>
+        <Text className="font-bold text-lg text-primary mb-3">Recent Shipments</Text>
 
         {shipments.length === 0 ? (
           <EmptyState
@@ -110,11 +110,11 @@ export default function BuyerDashboard() {
 
       {/* Post Shipment FAB */}
       <TouchableOpacity
-        className="absolute bottom-6 left-5 right-5 bg-[#1B4D3E] py-4 rounded-2xl items-center flex-row justify-center"
+        className="absolute bottom-6 left-5 right-5 bg-primary py-4 rounded-2xl items-center flex-row justify-center"
         style={{ shadowColor: '#1B4D3E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8 }}
         onPress={() => router.push('/(buyer)/post-shipment')}
       >
-        <Text className="text-white font-bold text-base">+ Post New Shipment</Text>
+        <Text className="text-accent font-bold text-base uppercase tracking-wide">+ Post New Shipment</Text>
       </TouchableOpacity>
     </View>
   );

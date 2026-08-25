@@ -32,6 +32,8 @@ const shipmentAnalyticsRoutes = require('./routes/shipmentAnalyticsRoutes');
 const pricingRoutes = require("./routes/pricingRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const mapsRoutes = require("./routes/mapsRoutes");
+const chatRoutes = require("./routes/chatRoutes");
+const promoCodeRoutes = require("./routes/promoCodeRoutes");
 
 const logger = require("./utils/logger");
 
@@ -124,6 +126,34 @@ const listenOnPort = (port) =>
         socket.on("leave-tracking", ({ vehicleId, fleet } = {}) => {
           if (vehicleId) socket.leave(`vehicle:${vehicleId}`);
           if (fleet) socket.leave("fleet");
+        });
+
+        socket.on("join-chat", (shipmentId) => {
+          if (shipmentId) socket.join(`shipment_${shipmentId}`);
+        });
+
+        socket.on("leave-chat", (shipmentId) => {
+          if (shipmentId) socket.leave(`shipment_${shipmentId}`);
+        });
+
+        // WebRTC Signaling Events
+        socket.on("call-user", (data) => {
+          // data: { roomId (shipmentId), offer, callerId, callerName }
+          socket.to(`shipment_${data.roomId}`).emit("incoming-call", data);
+        });
+
+        socket.on("make-answer", (data) => {
+          // data: { roomId, answer }
+          socket.to(`shipment_${data.roomId}`).emit("call-answered", data);
+        });
+
+        socket.on("ice-candidate", (data) => {
+          // data: { roomId, candidate }
+          socket.to(`shipment_${data.roomId}`).emit("ice-candidate", data);
+        });
+
+        socket.on("end-call", (data) => {
+          socket.to(`shipment_${data.roomId}`).emit("call-ended", data);
         });
 
         socket.on("disconnect", () => {
@@ -219,8 +249,10 @@ app.use("/api/subscriptions", subscriptionRoutes);
 app.use('/api/agency', agencyRoutes);
 app.use('/api/shipment-analytics', shipmentAnalyticsRoutes);
 app.use("/api/pricing", pricingRoutes);
-app.use("/api/maps", mapsRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/maps", mapsRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/promo-codes", promoCodeRoutes);
 
 // Static Uploads Serving (Handles absolute or nested setup paths cleanly)
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
@@ -237,7 +269,9 @@ app.use((req, res) => {
 // Global Centralized Error handler
 app.use(errorHandler);
 
-startServer();
+if (process.env.NODE_ENV !== 'test') {
+  startServer();
+}
 
 // Nodemon port cleanup hooks
 process.once('SIGUSR2', () => {
