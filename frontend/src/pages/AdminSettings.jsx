@@ -173,7 +173,7 @@ export default function AdminSettings() {
                 name="timezone"
                 value={preferences.timezone}
                 onChange={handlePreferenceChange}
-                className="w-full rounded-lg border border-primary/10 bg-[#0c1411] px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none text-primary cursor-pointer"
+                className={`w-full rounded-lg border border-primary/10 px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
               >
                 <option value="IST">India Standard Time (IST - UTC +5:30)</option>
                 <option value="EST">Eastern Standard Time (EST - UTC -5:00)</option>
@@ -188,7 +188,7 @@ export default function AdminSettings() {
                 name="currency"
                 value={preferences.currency}
                 onChange={handlePreferenceChange}
-                className="w-full rounded-lg border border-primary/10 bg-[#0c1411] px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none text-primary cursor-pointer"
+                className={`w-full rounded-lg border border-primary/10 px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>

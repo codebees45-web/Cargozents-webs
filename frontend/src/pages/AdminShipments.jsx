@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
 import MatchesPanel from '../components/common/MatchesPanel';
+import ChatPanel from '../components/chat/ChatPanel';
 import api from '../services/api';
 
 const STATUS_STYLES = {
@@ -25,10 +27,12 @@ const FILTERS = [
 const isActiveStatus = (status) => ['assigned', 'accepted', 'picked_up', 'in_transit'].includes(status);
 
 const AdminShipments = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [shipments, setShipments] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('requested');
-  const [expandedId, setExpandedId] = useState(null);
+  const [expandedId, setExpandedId] = useState(null); // Which shipment's match panel is open
+  const [chatShipmentId, setChatShipmentId] = useState(null);
   const [search, setSearch] = useState('');
 
   const loadShipments = () => {
@@ -67,22 +71,22 @@ const AdminShipments = () => {
   };
 
   return (
-    <DashboardLayout title="Shipment requests" subtitle="Match posted shipments to a nearby verified truck.">
+    <DashboardLayout title={t('dashboard:auto.shipmentrequest', "Shipment requests")} subtitle={t('dashboard:auto.matchpostedship', "Match posted shipments to a nearby verified truck.")}>
       {/* Pre-Booking Banner */}
       <a
         href="/admin/prebookings"
         className="mb-5 flex items-center justify-between rounded-xl border border-warning/20 bg-warning/5 px-5 py-3 transition hover:border-warning/40"
       >
         <div className="flex items-center gap-3">
-          <span className="text-lg">📅</span>
+          <span className="text-lg"></span>
           <div>
-            <p className="text-sm font-semibold text-primary">AI Pre-Booking Available</p>
+            <p className="text-sm font-semibold text-primary">{t('dashboard:auto.aiprebookingava', "AI Pre-Booking Available")}</p>
             <p className="text-xs text-[#5B7A70]">
               Trucks currently in transit may be pre-assigned to new shipments finishing nearby. View matches →
             </p>
           </div>
         </div>
-        <span className="rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-[#0A261D]">View Pre-Bookings</span>
+        <span className="rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-[#0A261D]">{t('dashboard:auto.viewprebookings', "View Pre-Bookings")}</span>
       </a>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,7 +106,7 @@ const AdminShipments = () => {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search shipper, city, driver, goods…"
+          placeholder={t('dashboard:auto.searchshipperci', "Search shipper, city, driver, goods…")}
           className="w-72 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
         />
       </div>
@@ -114,7 +118,7 @@ const AdminShipments = () => {
           <p className="text-sm text-danger">{error}</p>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="Nothing here"
+            title={t('dashboard:auto.nothinghere', "Nothing here")}
             body={search ? 'No shipments match your search.' : 'Shipments matching this filter will show up here.'}
           />
         ) : (
@@ -135,6 +139,14 @@ const AdminShipments = () => {
                     <span className={`font-mono-ls text-xs ${STATUS_STYLES[s.status] || 'text-[#5B7A70]'}`}>
                       {s.status?.replace('_', ' ').toUpperCase()}
                     </span>
+                    {s.status !== 'requested' && s.status !== 'rejected' && s.status !== 'cancelled' && (
+                      <button
+                        onClick={() => setChatShipmentId(s._id)}
+                        className="rounded-lg border border-primary/20 px-3 py-1.5 text-xs text-primary transition hover:border-primary/40"
+                      >
+                        💬 Chat Log
+                      </button>
+                    )}
                     {s.status === 'requested' && (
                       <button
                         onClick={() => setExpandedId(expandedId === s._id ? null : s._id)}
@@ -152,6 +164,13 @@ const AdminShipments = () => {
           </div>
         )}
       </div>
+
+      {chatShipmentId && (
+        <ChatPanel 
+          shipmentId={chatShipmentId} 
+          onClose={() => setChatShipmentId(null)} 
+        />
+      )}
     </DashboardLayout>
   );
 };

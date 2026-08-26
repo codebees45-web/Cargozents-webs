@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import DashboardLayout from "../../components/common/DashboardLayout";
@@ -17,6 +18,7 @@ const PRODUCT_STATUS_LABELS = {
 };
 
 export default function OrderDetails() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();
   const { orderId } = useParams();
 

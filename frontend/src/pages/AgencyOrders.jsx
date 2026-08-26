@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from 'react';
 import { 
   getReceivedOrders, 
@@ -16,6 +17,7 @@ const NEXT_STATUS = {
 };
 
 const AgencyOrders = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [orders, setOrders] = useState([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [error, setError] = useState(null);
@@ -181,16 +183,14 @@ const AgencyOrders = () => {
       {/* HEADER */}
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold text-primary tracking-tight">Orders Received</h2>
-          <p className="mt-1 text-xs text-[#5B7A70]">Review and confirm client shipment requests.</p>
+          <h2 className="font-display text-2xl font-bold text-primary tracking-tight">{t('dashboard:auto.ordersreceived', "Orders Received")}</h2>
+          <p className="mt-1 text-xs text-[#5B7A70]">{t('dashboard:auto.reviewandconfir', "Review and confirm client shipment requests.")}</p>
         </div>
         {error && (
           <button
             onClick={fetchOrders}
             className="rounded-md bg-secondary/10 border border-primary/10 px-3 py-1.5 text-xs font-bold text-accent transition-all hover:bg-secondary/30"
-          >
-            Retry Connection
-          </button>
+          >{t('dashboard:auto.retryconnection', "Retry Connection")}</button>
         )}
       </div>
 
@@ -205,12 +205,12 @@ const AgencyOrders = () => {
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-primary/10 bg-background font-mono text-[11px] uppercase tracking-wider text-[#5B7A70]">
-              <th className="px-6 py-4">Order ID</th>
-              <th className="px-6 py-4">Client</th>
-              <th className="px-6 py-4">Route</th>
-              <th className="px-6 py-4">Total Price</th>
-              <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Action</th>
+              <th className="px-6 py-4">{t('dashboard:auto.orderid', "Order ID")}</th>
+              <th className="px-6 py-4">{t('dashboard:auto.client', "Client")}</th>
+              <th className="px-6 py-4">{t('dashboard:auto.route', "Route")}</th>
+              <th className="px-6 py-4">{t('dashboard:auto.totalprice', "Total Price")}</th>
+              <th className="px-6 py-4">{t('dashboard:auto.status', "Status")}</th>
+              <th className="px-6 py-4 text-right">{t('dashboard:auto.action', "Action")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -232,10 +232,8 @@ const AgencyOrders = () => {
             ) : orders.length === 0 ? (
               <tr>
                 <td colSpan="6" className="px-6 py-16 text-center">
-                  <h3 className="mb-2 font-display text-lg font-bold text-primary">No orders yet</h3>
-                  <p className="mx-auto max-w-md text-xs font-medium text-[#5B7A70]">
-                    Waiting for shippers to place backhaul requests. When a new order comes in, it will appear here.
-                  </p>
+                  <h3 className="mb-2 font-display text-lg font-bold text-primary">{t('dashboard:auto.noordersyet', "No orders yet")}</h3>
+                  <p className="mx-auto max-w-md text-xs font-medium text-[#5B7A70]">{t('dashboard:auto.waitingforshipp', "Waiting for shippers to place backhaul requests. When a new order comes in, it will appear here.")}</p>
                 </td>
               </tr>
             ) : (
@@ -283,16 +281,12 @@ const AgencyOrders = () => {
                             fetchAvailableTrucks();
                           }}
                           className="bg-secondary/20 text-accent border border-accent/20 text-xs font-bold px-4 py-2 rounded-md hover:bg-secondary/30 transition-all"
-                        >
-                          Assign Truck
-                        </button>
+                        >{t('dashboard:auto.assigntruck', "Assign Truck")}</button>
                       ) : (
                         <button
                           onClick={() => openTimeline(orderId)}
                           className="bg-transparent border border-primary/10 text-primary/80 text-xs font-bold px-4 py-2 rounded-md hover:border-accent/40 hover:text-accent transition-all"
-                        >
-                          View Timeline
-                        </button>
+                        >{t('dashboard:auto.viewtimeline', "View Timeline")}</button>
                       )}
                     </td>
                   </tr>
@@ -309,8 +303,8 @@ const AgencyOrders = () => {
           <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-primary/10 bg-secondary/10 shadow-xl">
             <div className="flex items-center justify-between border-b border-primary/10 bg-background px-6 py-4">
               <div>
-                <h3 className="font-display text-lg font-bold text-primary">Assign Truck</h3>
-                <p className="mt-0.5 text-xs text-[#5B7A70]">Assigning an active truck from your fleet for this request.</p>
+                <h3 className="font-display text-lg font-bold text-primary">{t('dashboard:auto.assigntruck', "Assign Truck")}</h3>
+                <p className="mt-0.5 text-xs text-[#5B7A70]">{t('dashboard:auto.assigninganacti', "Assigning an active truck from your fleet for this request.")}</p>
               </div>
               <button onClick={closeModal} className="text-[#5B7A70] transition-colors hover:text-primary text-sm font-semibold">
                 ✕ Close
@@ -318,9 +312,7 @@ const AgencyOrders = () => {
             </div>
 
             <div className="overflow-y-auto p-6">
-              <h4 className="mb-4 font-mono text-[11px] font-black uppercase tracking-wider text-[#5B7A70]">
-                Available Fleet
-              </h4>
+              <h4 className="mb-4 font-mono text-[11px] font-black uppercase tracking-wider text-[#5B7A70]">{t('dashboard:auto.availablefleet', "Available Fleet")}</h4>
 
               {assignError && (
                 <div className="mb-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger leading-relaxed font-medium">
@@ -334,9 +326,7 @@ const AgencyOrders = () => {
                   <p className="text-xs font-medium text-[#5B7A70]">Loading your fleet…</p>
                 </div>
               ) : availableTrucks.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#5B7A70] border border-dashed border-primary/10 rounded-lg">
-                  No active trucks in your fleet. Add one from your fleet dashboard.
-                </div>
+                <div className="py-8 text-center text-xs text-[#5B7A70] border border-dashed border-primary/10 rounded-lg">{t('dashboard:auto.noactivetrucksi', "No active trucks in your fleet. Add one from your fleet dashboard.")}</div>
               ) : (
                 <div className="space-y-3">
                   {availableTrucks.map((truck) => (
@@ -372,7 +362,7 @@ const AgencyOrders = () => {
           <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-primary/10 bg-secondary/10 shadow-xl">
             <div className="flex items-center justify-between border-b border-primary/10 bg-background px-6 py-4">
               <div>
-                <h3 className="font-display text-lg font-bold text-primary">Order Timeline</h3>
+                <h3 className="font-display text-lg font-bold text-primary">{t('dashboard:auto.ordertimeline', "Order Timeline")}</h3>
                 <p className="mt-0.5 text-xs text-[#5B7A70]">#{timelineOrderId.slice(-8).toUpperCase()}</p>
               </div>
               <button onClick={closeTimeline} className="text-[#5B7A70] transition-colors hover:text-primary text-sm font-semibold">
@@ -384,13 +374,13 @@ const AgencyOrders = () => {
               {timelineLoading ? (
                 <div className="flex flex-col items-center justify-center py-10 space-y-3">
                   <div className="w-7 h-7 border-2 border-primary/10 border-t-accent rounded-full animate-spin"></div>
-                  <p className="text-xs font-medium text-[#5B7A70]">Loading timeline...</p>
+                  <p className="text-xs font-medium text-[#5B7A70]">{t('dashboard:auto.loadingtimeline', "Loading timeline...")}</p>
                 </div>
               ) : (
                 <>
                   {timelineData && (
                     <div className="rounded-lg bg-background border border-primary/10 px-4 py-3">
-                      <p className="text-[11px] uppercase text-[#5B7A70] font-bold tracking-wider">Current status</p>
+                      <p className="text-[11px] uppercase text-[#5B7A70] font-bold tracking-wider">{t('dashboard:auto.currentstatus', "Current status")}</p>
                       <p className="text-sm font-bold text-accent capitalize mt-1">
                         {(timelineData.tracking?.status || '').replace(/_/g, ' ')}
                       </p>
@@ -419,7 +409,7 @@ const AgencyOrders = () => {
                       ))}
                     </ol>
                   ) : (
-                    !timelineLoading && <p className="text-sm text-[#5B7A70] text-center">No timeline events recorded yet.</p>
+                    !timelineLoading && <p className="text-sm text-[#5B7A70] text-center">{t('dashboard:auto.notimelineevent', "No timeline events recorded yet.")}</p>
                   )}
 
                   {timelineData?.tracking?.status && NEXT_STATUS[timelineData.tracking.status] && (

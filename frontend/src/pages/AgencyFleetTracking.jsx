@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import MapView from '../components/common/MapView';
 import { getFleetVehicles, setVehicleLocation } from '../services/agencyService';
@@ -7,6 +8,7 @@ const isRealPoint = (c) => Array.isArray(c) && c.length === 2 && !(c[0] === 0 &&
 const toLatLng = (c) => (isRealPoint(c) ? [c[1], c[0]] : null);
 
 const AgencyFleetTracking = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [vehicles, setVehicles] = useState(null);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -50,14 +52,14 @@ const AgencyFleetTracking = () => {
     <div className="w-full space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-primary tracking-tight">Fleet Locations</h1>
-          <p className="text-xs text-[#5B7A70] mt-1">For drivers without a smartphone, set their position by hand.</p>
+          <h1 className="text-2xl font-bold text-primary tracking-tight">{t('dashboard:auto.fleetlocations', "Fleet Locations")}</h1>
+          <p className="text-xs text-[#5B7A70] mt-1">{t('dashboard:auto.fordriverswitho', "For drivers without a smartphone, set their position by hand.")}</p>
         </div>
       </div>
 
       {error && <p className="text-sm text-danger font-semibold">{error}</p>}
       {vehicles === null && !error && <p className="text-sm text-[#5B7A70]">Loading fleet…</p>}
-      {vehicles?.length === 0 && <p className="text-sm text-[#5B7A70]">No vehicles registered in your fleet yet.</p>}
+      {vehicles?.length === 0 && <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.novehiclesregis', "No vehicles registered in your fleet yet.")}</p>}
 
       <div className="grid gap-3">
         {vehicles?.map((v) => {
@@ -73,9 +75,7 @@ const AgencyFleetTracking = () => {
                 type="button"
                 onClick={() => openPicker(v)}
                 className="rounded-lg bg-accent px-4 py-2 text-xs font-bold text-primary transition hover:shadow-glow"
-              >
-                Set location
-              </button>
+              >{t('dashboard:auto.setlocation', "Set location")}</button>
             </div>
           );
         })}
@@ -85,14 +85,13 @@ const AgencyFleetTracking = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-2xl rounded-xl border border-primary/10 bg-white p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-primary/10 pb-3">
-              <h2 className="font-bold text-primary text-lg">
-                Set location for <span className="text-primary/70">{selected.registrationNumber}</span>
+              <h2 className="font-bold text-primary text-lg">{t('dashboard:auto.setlocationfor', "Set location for")}<span className="text-primary/70">{selected.registrationNumber}</span>
               </h2>
               <button type="button" onClick={() => setSelectedId(null)} className="text-sm text-[#5B7A70] hover:text-primary transition-colors">
                 ✕ Close
               </button>
             </div>
-            <p className="mb-4 text-xs text-[#5B7A70]">Click on the map where the vehicle currently is, then click save.</p>
+            <p className="mb-4 text-xs text-[#5B7A70]">{t('dashboard:auto.clickonthemapwh', "Click on the map where the vehicle currently is, then click save.")}</p>
 
             <MapView
               markers={pickedLatLng ? [{ id: 'picked', lat: pickedLatLng[0], lng: pickedLatLng[1], label: selected.registrationNumber }] : []}
@@ -109,9 +108,7 @@ const AgencyFleetTracking = () => {
                 type="button"
                 onClick={() => setSelectedId(null)}
                 className="rounded-lg border border-primary/15 px-4 py-2 text-xs font-semibold text-primary/70 hover:text-primary transition-colors"
-              >
-                Cancel
-              </button>
+              >{t('dashboard:auto.cancel', "Cancel")}</button>
               <button
                 type="button"
                 onClick={save}

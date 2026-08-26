@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { getAgencyFleetStats } from '../services/agencyService';
@@ -14,6 +15,7 @@ const StatField = ({ label, value, accentValue = false }) => (
 );
 
 const AgencyOverview = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [recentOrders, setRecentOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -84,18 +86,18 @@ const AgencyOverview = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="font-display text-lg font-semibold text-primary">Agency Overview</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.agencyoverview', "Agency Overview")}</h2>
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-        <StatField label="TOTAL ORDERS" value={isLoading || error ? '—' : recentOrders.length} />
+        <StatField label={t('dashboard:auto.totalorders', "TOTAL ORDERS")} value={isLoading || error ? '—' : recentOrders.length} />
         <StatField
-          label="ACTIVE TRUCKS"
+          label={t('dashboard:auto.activetrucks', "ACTIVE TRUCKS")}
           value={fleetSummary ? `${fleetSummary.activeTrucks} / ${fleetSummary.fleetSize}` : fleetError ? '—' : '…'}
           accentValue
         />
         <StatField
-          label="FLEET REVENUE (DELIVERED)"
+          label={t('dashboard:auto.fleetrevenuedel', "FLEET REVENUE (DELIVERED)")}
           value={fleetSummary ? currency(fleetSummary.totalRevenue) : fleetError ? '—' : '…'}
           accentValue
         />
@@ -104,10 +106,8 @@ const AgencyOverview = () => {
       <div className="rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
         <div className="flex items-center justify-between border-b border-primary/10 px-6 py-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-primary">Fleet Performance</h3>
-            <p className="mt-0.5 text-xs text-[#5B7A70]">
-              Trips and earnings per truck, plus utilization relative to your busiest vehicle.
-            </p>
+            <h3 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.fleetperformanc', "Fleet Performance")}</h3>
+            <p className="mt-0.5 text-xs text-[#5B7A70]">{t('dashboard:auto.tripsandearning', "Trips and earnings per truck, plus utilization relative to your busiest vehicle.")}</p>
           </div>
           {fleetSummary && (
             <span className="rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 font-mono-ls text-xs font-semibold text-accent">
@@ -120,11 +120,11 @@ const AgencyOverview = () => {
           <table className="w-full text-left border-collapse">
             <thead className="border-b border-primary/10 font-mono-ls text-[11px] uppercase tracking-wider text-[#5B7A70]">
               <tr>
-                <th className="px-6 py-4">Truck</th>
-                <th className="px-6 py-4">Type</th>
-                <th className="px-6 py-4">Trips</th>
-                <th className="px-6 py-4">Revenue</th>
-                <th className="px-6 py-4">Utilization</th>
+                <th className="px-6 py-4">{t('dashboard:auto.truck', "Truck")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.type', "Type")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.trips', "Trips")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.revenue', "Revenue")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.utilization', "Utilization")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -139,15 +139,13 @@ const AgencyOverview = () => {
                   <td colSpan="5" className="px-6 py-12 text-center">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent/20 border-t-accent" />
-                      <p className="text-xs font-medium text-[#5B7A70]">Loading fleet performance...</p>
+                      <p className="text-xs font-medium text-[#5B7A70]">{t('dashboard:auto.loadingfleetper', "Loading fleet performance...")}</p>
                     </div>
                   </td>
                 </tr>
               ) : trucks.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-10 text-center text-sm font-medium text-[#5B7A70]">
-                    No trucks registered to your fleet yet.
-                  </td>
+                  <td colSpan="5" className="px-6 py-10 text-center text-sm font-medium text-[#5B7A70]">{t('dashboard:auto.notrucksregiste', "No trucks registered to your fleet yet.")}</td>
                 </tr>
               ) : (
                 trucks.map((t) => (
@@ -155,7 +153,7 @@ const AgencyOverview = () => {
                     <td className="px-6 py-4 text-sm font-semibold text-primary">
                       {t.registrationNumber}
                       {!t.isVerified && (
-                        <span className="ml-2 text-[10px] font-bold uppercase text-warning">Unverified</span>
+                        <span className="ml-2 text-[10px] font-bold uppercase text-warning">{t('dashboard:auto.unverified', "Unverified")}</span>
                       )}
                     </td>
                     <td className="px-6 py-4 text-sm text-primary/80">{t.type?.replace('_', ' ')}</td>
@@ -183,16 +181,14 @@ const AgencyOverview = () => {
       <div className="rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
         <div className="flex items-center justify-between border-b border-primary/10 px-6 py-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-primary">Order Status Tracking</h3>
-            <p className="mt-0.5 text-xs text-[#5B7A70]">Live updates on recent client orders and dispatch statuses.</p>
+            <h3 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.orderstatustrac', "Order Status Tracking")}</h3>
+            <p className="mt-0.5 text-xs text-[#5B7A70]">{t('dashboard:auto.liveupdatesonre', "Live updates on recent client orders and dispatch statuses.")}</p>
           </div>
           {error && (
             <button
               onClick={fetchOverviewOrders}
               className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs text-primary/70 transition hover:border-accent hover:text-primary"
-            >
-              Retry Connection
-            </button>
+            >{t('dashboard:auto.retryconnection', "Retry Connection")}</button>
           )}
         </div>
 
@@ -200,10 +196,10 @@ const AgencyOverview = () => {
           <table className="w-full border-collapse text-left">
             <thead className="border-b border-primary/10 font-mono-ls text-[11px] uppercase tracking-wider text-[#5B7A70]">
               <tr>
-                <th className="px-6 py-4">Order ID</th>
-                <th className="px-6 py-4">Buyer</th>
-                <th className="px-6 py-4">Total</th>
-                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4">{t('dashboard:auto.orderid', "Order ID")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.buyer', "Buyer")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.total', "Total")}</th>
+                <th className="px-6 py-4">{t('dashboard:auto.status', "Status")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -224,9 +220,7 @@ const AgencyOverview = () => {
                 </tr>
               ) : recentOrders.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="px-6 py-10 text-center text-sm font-medium text-[#5B7A70]">
-                    No orders received yet.
-                  </td>
+                  <td colSpan="4" className="px-6 py-10 text-center text-sm font-medium text-[#5B7A70]">{t('dashboard:auto.noordersreceive', "No orders received yet.")}</td>
                 </tr>
               ) : (
                 recentOrders.map((order) => {

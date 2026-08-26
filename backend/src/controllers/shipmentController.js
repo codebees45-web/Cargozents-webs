@@ -2,6 +2,7 @@ const Shipment = require('../models/Shipment');
 const Vehicle = require('../models/Vehicle');
 const Order = require('../models/Order');
 const Review = require('../models/Review');
+const User = require('../models/User');
 const { calculatePrice } = require('../utils/pricingEngine');
 const { findMatches } = require('../utils/matchingEngine');
 
@@ -361,7 +362,9 @@ const respondToAssignment = async (req, res, next) => {
         emptyReturnSince: null,
       });
     } else {
-      shipment.status = 'rejected';
+      // Record the rejection in history, then reset shipment for re-assignment.
+      // Previously the code set status='rejected' then immediately overwrote it
+      // with 'requested', so the rejection was never persisted — fixed here.
       shipment.trackingHistory.push({ status: 'rejected', timestamp: new Date() });
       shipment.assignedDriver = null;
       shipment.assignedVehicle = null;

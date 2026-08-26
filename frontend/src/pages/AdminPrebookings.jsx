@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -5,6 +6,7 @@ import EmptyState from '../components/common/EmptyState';
 import api from '../services/api';
 
 const AdminPrebookings = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [suggestions, setSuggestions] = useState(null);
   const [error, setError] = useState('');
   const [assigningKey, setAssigningKey] = useState(null);
@@ -43,27 +45,27 @@ const AdminPrebookings = () => {
 
   return (
     <DashboardLayout
-      title="AI Pre-Booking"
-      subtitle="Trucks finishing their current trip near a new shipment's pickup — pre-assign them before they go idle."
+      title={t('dashboard:auto.aiprebooking', "AI Pre-Booking")}
+      subtitle={t('dashboard:auto.trucksfinishing', "Trucks finishing their current trip near a new shipment's pickup — pre-assign them before they go idle.")}
     >
       {/* Stats Bar */}
       {suggestions && (
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-primary/10 bg-secondary/10 p-4">
-            <p className="font-mono-ls text-[10px] tracking-wider text-[#5B7A70]">PENDING SHIPMENTS</p>
+            <p className="font-mono-ls text-[10px] tracking-wider text-[#5B7A70]">{t('dashboard:auto.pendingshipment', "PENDING SHIPMENTS")}</p>
             <p className="mt-1 text-2xl font-bold text-primary">{suggestions.length}</p>
           </div>
           <div className="rounded-xl border border-warning/20 bg-warning/5 p-4">
-            <p className="font-mono-ls text-[10px] tracking-wider text-warning">PRE-BOOKABLE</p>
+            <p className="font-mono-ls text-[10px] tracking-wider text-warning">{t('dashboard:auto.prebookable', "PRE-BOOKABLE")}</p>
             <p className="mt-1 text-2xl font-bold text-warning">{prebookableCount}</p>
-            <p className="mt-0.5 text-[11px] text-[#5B7A70]">Shipments with active trucks finishing nearby</p>
+            <p className="mt-0.5 text-[11px] text-[#5B7A70]">{t('dashboard:auto.shipmentswithac', "Shipments with active trucks finishing nearby")}</p>
           </div>
           <div className="rounded-xl border border-success/20 bg-success/5 p-4">
-            <p className="font-mono-ls text-[10px] tracking-wider text-success">MATCH RATE</p>
+            <p className="font-mono-ls text-[10px] tracking-wider text-success">{t('dashboard:auto.matchrate', "MATCH RATE")}</p>
             <p className="mt-1 text-2xl font-bold text-success">
               {suggestions.length > 0 ? Math.round((prebookableCount / suggestions.length) * 100) : 0}%
             </p>
-            <p className="mt-0.5 text-[11px] text-[#5B7A70]">Of pending shipments have pre-book candidates</p>
+            <p className="mt-0.5 text-[11px] text-[#5B7A70]">{t('dashboard:auto.ofpendingshipme', "Of pending shipments have pre-book candidates")}</p>
           </div>
         </div>
       )}
@@ -128,9 +130,7 @@ const AdminPrebookings = () => {
                         {s.shipment.pickupCity} → {s.shipment.dropCity}
                       </p>
                       {s.hasPrebookOption && (
-                        <span className="rounded-full bg-warning/15 px-2.5 py-0.5 font-mono-ls text-[10px] font-bold text-warning">
-                          📅 PRE-BOOK AVAILABLE
-                        </span>
+                        <span className="rounded-full bg-warning/15 px-2.5 py-0.5 font-mono-ls text-[10px] font-bold text-warning">{t('dashboard:auto.prebookavailabl', "PRE-BOOK AVAILABLE")}</span>
                       )}
                     </div>
                     <p className="mt-1 text-xs text-[#5B7A70]">
@@ -149,7 +149,7 @@ const AdminPrebookings = () => {
                 {s.prebookMatches.length > 0 && (
                   <div className="mt-4">
                     <p className="mb-2 font-mono-ls text-[10px] tracking-wider text-warning">
-                      📅 PRE-BOOKING CANDIDATES — trucks currently in transit, finishing near {s.shipment.pickupCity}
+                      PRE-BOOKING CANDIDATES — trucks currently in transit, finishing near {s.shipment.pickupCity}
                     </p>
                     <div className="space-y-2">
                       {s.prebookMatches.map((m, idx) => (
@@ -160,9 +160,7 @@ const AdminPrebookings = () => {
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-mono-ls text-xs font-medium text-primary">{m.registrationNumber}</span>
-                              <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono-ls text-[10px] text-warning">
-                                📅 PRE-BOOKING
-                              </span>
+                              <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono-ls text-[10px] text-warning">{t('dashboard:auto.prebooking', "PRE-BOOKING")}</span>
                               {idx === 0 && (
                                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                                   🤖 AI TOP PICK
@@ -188,7 +186,7 @@ const AdminPrebookings = () => {
                             onClick={() => assign(s.shipment._id, m.vehicleId)}
                             className="shrink-0 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-[#0A261D] shadow-sm transition hover:shadow-md disabled:opacity-50"
                           >
-                            {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : '📅 Pre-Book Now'}
+                            {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : 'Pre-Book Now'}
                           </button>
                         </div>
                       ))}
@@ -212,9 +210,7 @@ const AdminPrebookings = () => {
                             <div className="flex items-center gap-2">
                               <span className="font-mono-ls text-xs text-primary">{m.registrationNumber}</span>
                               {m.isBackhaulMatch && (
-                                <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono-ls text-[10px] text-success">
-                                  BACKHAUL
-                                </span>
+                                <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono-ls text-[10px] text-success">{t('dashboard:auto.backhaul', "BACKHAUL")}</span>
                               )}
                               <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
                                 Score {m.priorityScore}
@@ -240,9 +236,7 @@ const AdminPrebookings = () => {
 
                 {/* No matches at all */}
                 {s.prebookMatches.length === 0 && s.idleMatches.length === 0 && (
-                  <p className="mt-3 text-xs text-[#5B7A70]">
-                    No matching vehicles found within range right now.
-                  </p>
+                  <p className="mt-3 text-xs text-[#5B7A70]">{t('dashboard:auto.nomatchingvehic', "No matching vehicles found within range right now.")}</p>
                 )}
               </div>
             ))}

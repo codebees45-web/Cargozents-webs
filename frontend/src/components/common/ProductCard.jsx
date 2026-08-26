@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useCart } from '../../context/CartContext';
+import { useTranslation } from 'react-i18next';
 
 // Product tile with a Swiggy-style "ADD" button that morphs into a +/- stepper
 // once the item is in the cart.
 const ProductCard = ({ product }) => {
   const { cart, addItem, setQuantity, replaceWithItem } = useCart();
   const [conflictOpen, setConflictOpen] = useState(false);
+  const { t } = useTranslation(['dashboard', 'common']);
 
   const cartLine = cart.items.find((i) => i.product === product._id);
   const quantity = cartLine?.quantity || 0;
@@ -62,7 +64,7 @@ const ProductCard = ({ product }) => {
         </div>
         {outOfStock && (
           <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 font-mono-ls text-[9px] text-danger">
-            OUT OF STOCK
+            {t('dashboard:auto.outofstock', "OUT OF STOCK")}
           </span>
         )}
       </div>
@@ -72,19 +74,19 @@ const ProductCard = ({ product }) => {
       <div className="mt-4 flex items-center justify-between">
         <p className="font-display text-lg font-bold text-primary">
           ₹{product.price}
-          <span className="ml-1 font-mono-ls text-[10px] font-normal text-muted/70">/ {product.unit}</span>
+          <span className="ml-1 font-mono-ls text-[10px] font-normal text-muted/70">/ {t(`dashboard:auto.${product.unit?.toLowerCase()}`, product.unit)}</span>
         </p>
 
         {outOfStock ? (
           <span className="rounded-full border border-primary/10 px-4 py-1.5 font-mono-ls text-[11px] text-muted/50">
-            UNAVAILABLE
+            {t('dashboard:auto.unavailable', "UNAVAILABLE")}
           </span>
         ) : quantity === 0 ? (
           <button
             onClick={handleAdd}
             className="rounded-full border border-primary bg-white px-5 py-1.5 font-mono-ls text-[11px] font-bold text-primary shadow-sm transition hover:bg-primary hover:text-white"
           >
-            ADD
+            {t('dashboard:auto.add', "ADD")}
           </button>
         ) : (
           <div className="flex items-center gap-3 rounded-full border border-primary bg-primary px-1 py-1 text-white">
@@ -109,23 +111,22 @@ const ProductCard = ({ product }) => {
 
       {conflictOpen && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-white/97 p-4 text-center shadow-card">
-          <p className="font-display text-sm font-semibold text-primary">Start a new cart?</p>
+          <p className="font-display text-sm font-semibold text-primary">{t('dashboard:auto.startnewcart', "Start a new cart?")}</p>
           <p className="text-xs text-muted">
-            Your cart has items from {cart.shipperName}. Adding from {product.shipper?.name} will clear it, since
-            each order ships from a single seller.
+            {t('dashboard:auto.cartconflict', `Your cart has items from {{cartShipper}}. Adding from {{productShipper}} will clear it, since each order ships from a single seller.`, { cartShipper: cart.shipperName, productShipper: product.shipper?.name })}
           </p>
           <div className="flex gap-2">
             <button
               onClick={() => setConflictOpen(false)}
               className="rounded-full border border-primary/15 px-4 py-1.5 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
             >
-              CANCEL
+              {t('common:buttons.cancel', "CANCEL").toUpperCase()}
             </button>
             <button
               onClick={handleReplace}
               className="rounded-full bg-primary px-4 py-1.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90"
             >
-              CLEAR & ADD
+              {t('dashboard:auto.clearadd', "CLEAR & ADD")}
             </button>
           </div>
         </div>

@@ -1,34 +1,16 @@
 import { motion } from 'framer-motion';
 import { PackageOpen, Map, IndianRupee } from 'lucide-react';
-
-const steps = [
-  {
-    num: '01',
-    title: 'A load enters the network',
-    body: 'A buyer orders from a shipper\u2019s catalog, or a shipper posts a shipment directly \u2014 goods, weight, pickup, and drop.',
-    icon: PackageOpen,
-    color: '#FF6B6B',
-    bgColor: 'bg-[#FF6B6B]/10'
-  },
-  {
-    num: '02',
-    title: 'Cargozents matches the truck',
-    body: 'The dispatch engine checks nearby drivers already heading that way \u2014 especially ones about to run their return leg empty.',
-    icon: Map,
-    color: '#00C853',
-    bgColor: 'bg-success/10'
-  },
-  {
-    num: '03',
-    title: 'The driver delivers and gets paid',
-    body: 'Pickup, live tracking, drop-off, and payout \u2014 the driver earns on a leg that used to cost them money.',
-    icon: IndianRupee,
-    color: '#F59E0B',
-    bgColor: 'bg-warning/10'
-  },
-];
+import { useTranslation } from 'react-i18next';
 
 const HowItWorks = () => {
+  const { t } = useTranslation('home');
+
+  const steps = [
+    { num: '01', titleKey: 'howItWorks.step1title', bodyKey: 'howItWorks.step1body', icon: PackageOpen, color: '#FF6B6B', bgColor: 'bg-[#FF6B6B]/10' },
+    { num: '02', titleKey: 'howItWorks.step2title', bodyKey: 'howItWorks.step2body', icon: Map, color: '#00C853', bgColor: 'bg-success/10' },
+    { num: '03', titleKey: 'howItWorks.step3title', bodyKey: 'howItWorks.step3body', icon: IndianRupee, color: '#F59E0B', bgColor: 'bg-warning/10' },
+  ];
+
   return (
     <section className="border-b border-primary/10 px-6 py-28 md:px-16 overflow-hidden relative">
       <div className="mx-auto max-w-6xl relative z-10">
@@ -40,10 +22,10 @@ const HowItWorks = () => {
           className="text-center md:text-left"
         >
           <span className="font-mono-ls text-xs tracking-[0.2em] text-primary/80">
-            HOW IT WORKS
+            {t('howItWorks.eyebrow')}
           </span>
           <h2 className="mt-4 font-display text-3xl font-bold text-primary md:text-4xl">
-            Three steps, one network.
+            {t('howItWorks.title')}
           </h2>
         </motion.div>
 
@@ -100,9 +82,9 @@ const HowItWorks = () => {
                 </div>
               </div>
               <h3 className="mt-2 font-display text-xl font-semibold text-primary">
-                {step.title}
+                {t(step.titleKey)}
               </h3>
-              <p className="mt-4 text-sm leading-relaxed text-[#5B7A70] max-w-xs">{step.body}</p>
+              <p className="mt-4 text-sm leading-relaxed text-[#5B7A70] max-w-xs">{t(step.bodyKey)}</p>
             </motion.div>
           ))}
         </div>

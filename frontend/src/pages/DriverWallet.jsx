@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -12,6 +13,7 @@ const StatField = ({ label, value }) => (
 );
 
 const DriverWallet = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [wallet, setWallet] = useState(null);
   const [error, setError] = useState('');
 
@@ -27,27 +29,27 @@ const DriverWallet = () => {
   }, []);
 
   return (
-    <DashboardLayout title="Wallet" subtitle="Earnings from your completed deliveries.">
+    <DashboardLayout title={t('dashboard:auto.wallet', "Wallet")} subtitle={t('dashboard:auto.earningsfromyou', "Earnings from your completed deliveries.")}>
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatField label="TOTAL EARNINGS" value={wallet === null ? '—' : `₹${wallet.totalEarnings.toLocaleString('en-IN')}`} />
+        <StatField label={t('dashboard:auto.totalearnings', "TOTAL EARNINGS")} value={wallet === null ? '—' : `₹${wallet.totalEarnings.toLocaleString('en-IN')}`} />
         <StatField
-          label="THIS MONTH"
+          label={t('dashboard:auto.thismonth', "THIS MONTH")}
           value={wallet === null ? '—' : `₹${wallet.thisMonthEarnings.toLocaleString('en-IN')}`}
         />
-        <StatField label="COMPLETED TRIPS" value={wallet === null ? '—' : wallet.completedTrips} />
+        <StatField label={t('dashboard:auto.completedtrips', "COMPLETED TRIPS")} value={wallet === null ? '—' : wallet.completedTrips} />
       </div>
 
       <section className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-primary">Transactions</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.transactions', "Transactions")}</h2>
         <div className="mt-4">
           {wallet === null ? (
             <TruckLoader fullScreen={false} />
           ) : wallet.transactions.length === 0 ? (
             <EmptyState
-              title="No earnings yet"
-              body="Complete a delivery and it'll show up here as a credited transaction."
+              title={t('dashboard:auto.noearningsyet', "No earnings yet")}
+              body={t('dashboard:auto.completeadelive', "Complete a delivery and it'll show up here as a credited transaction.")}
             />
           ) : (
             <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
@@ -57,7 +59,7 @@ const DriverWallet = () => {
                     <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t.route}</p>
                     <p className="mt-1 text-sm text-primary">
                       {t.goodsType}
-                      {t.isBackhaulMatch && <span className="ml-2 text-success">BACKHAUL MATCH</span>}
+                      {t.isBackhaulMatch && <span className="ml-2 text-success">{t('dashboard:auto.backhaulmatch', "BACKHAUL MATCH")}</span>}
                     </p>
                     <p className="mt-1 font-mono-ls text-[10px] text-[#5B7A70]">
                       {new Date(t.deliveredAt).toLocaleDateString('en-IN', {

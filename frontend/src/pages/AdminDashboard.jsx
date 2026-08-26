@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { useTranslation } from 'react-i18next';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
@@ -14,9 +15,14 @@ const StatField = ({ label, value }) => (
 );
 
 const AdminDashboard = () => {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [analytics, setAnalytics] = useState(null);
   const [trend, setTrend] = useState(null);
   const [fleetDensity, setFleetDensity] = useState(null);
+  const [pendingShipments, setPendingShipments] = useState(null);
+  const [pendingDrivers, setPendingDrivers] = useState(null);
+  const [openComplaints, setOpenComplaints] = useState(null);
+  const [activeVehicles, setActiveVehicles] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,21 +61,21 @@ const AdminDashboard = () => {
   }, []);
 
   return (
-    <DashboardLayout title="Admin overview" subtitle="Assign trucks, verify drivers, keep the network moving.">
+    <DashboardLayout title={t('dashboard:admin.title')} subtitle={t('dashboard:admin.subtitle')}>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatField label="TOTAL REVENUE" value={analytics === null ? '—' : `₹${analytics.totalRevenue.toLocaleString()}`} />
-        <StatField label="TODAY'S REVENUE" value={analytics === null ? '—' : `₹${analytics.todaysRevenue.toLocaleString()}`} />
-        <StatField label="ACTIVE SHIPMENTS" value={analytics === null ? '—' : analytics.activeShipments} />
-        <StatField label="AWAITING ASSIGNMENT" value={pendingShipments === null ? '—' : pendingShipments.length} />
-        <StatField label="PENDING VERIFICATIONS" value={analytics === null ? '—' : analytics.pendingVerifications} />
-        <StatField label="OPEN COMPLAINTS" value={openComplaints === null ? '—' : openComplaints} />
-        <StatField label="ACTIVE VEHICLES" value={activeVehicles === null ? '—' : activeVehicles} />
-        <StatField label="BACKHAUL MATCH RATE" value={analytics === null ? '—' : `${analytics.backhaulMatchRate}%`} />
+        <StatField label={t('dashboard:admin.totalRevenue')} value={analytics === null ? '—' : `₹${analytics.totalRevenue.toLocaleString()}`} />
+        <StatField label={t('dashboard:admin.todaysRevenue')} value={analytics === null ? '—' : `₹${analytics.todaysRevenue.toLocaleString()}`} />
+        <StatField label={t('dashboard:admin.activeShipments')} value={analytics === null ? '—' : analytics.activeShipments} />
+        <StatField label={t('dashboard:admin.awaitingAssignment')} value={pendingShipments === null ? '—' : pendingShipments.length} />
+        <StatField label={t('dashboard:admin.pendingVerifications')} value={analytics === null ? '—' : analytics.pendingVerifications} />
+        <StatField label={t('dashboard:admin.openComplaints')} value={openComplaints === null ? '—' : openComplaints} />
+        <StatField label={t('dashboard:admin.activeVehicles')} value={activeVehicles === null ? '—' : activeVehicles} />
+        <StatField label={t('dashboard:admin.backhaulMatchRate')} value={analytics === null ? '—' : `${analytics.backhaulMatchRate}%`} />
       </div>
 
       <section className="mt-10">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-lg font-semibold text-primary">Revenue Trend (14 Days)</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.revenueTrend')}</h2>
         </div>
         <div className="h-72 rounded-xl border border-primary/10 bg-secondary/10 p-4">
           {trend ? (
@@ -101,14 +107,14 @@ const AdminDashboard = () => {
 
       <section className="mt-10">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-primary">Shipment requests</h2>
-          <a href="/admin/shipments" className="text-xs text-primary hover:underline">View all</a>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.shipmentRequests')}</h2>
+          <a href="/admin/shipments" className="text-xs text-primary hover:underline">{t('common:buttons.viewAll')}</a>
         </div>
         <div className="mt-4">
           {pendingShipments === null ? (
             <TruckLoader fullScreen={false} />
           ) : pendingShipments.length === 0 ? (
-            <EmptyState title="Nothing waiting" body="Shipment requests needing a driver assignment will queue up here." />
+            <EmptyState title={t('dashboard:admin.nothingWaiting')} body={t('dashboard:admin.shipmentRequestsEmpty')} />
           ) : (
             <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
               {pendingShipments.map((s) => (
@@ -117,7 +123,7 @@ const AdminDashboard = () => {
                     {s.pickup?.city} → {s.drop?.city} · {s.vehicleRequired}
                   </span>
                   <a href="/admin/shipments" className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-primary">
-                    Assign driver
+                    {t('dashboard:admin.assignDriver')}
                   </a>
                 </li>
               ))}
@@ -128,21 +134,21 @@ const AdminDashboard = () => {
 
       <section className="mt-10">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-primary">Driver verification</h2>
-          <a href="/admin/drivers" className="text-xs text-primary hover:underline">View all</a>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.driverVerification')}</h2>
+          <a href="/admin/drivers" className="text-xs text-primary hover:underline">{t('common:buttons.viewAll')}</a>
         </div>
         <div className="mt-4">
           {pendingDrivers === null ? (
             <TruckLoader fullScreen={false} />
           ) : pendingDrivers.length === 0 ? (
-            <EmptyState title="No drivers waiting" body="New driver document submissions will show up here for approval." />
+            <EmptyState title={t('dashboard:admin.noDriversWaiting')} body={t('dashboard:admin.driversEmpty')} />
           ) : (
             <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
               {pendingDrivers.map((d) => (
                 <li key={d._id} className="flex items-center justify-between px-4 py-3">
                   <span className="font-mono-ls text-xs text-[#5B7A70]">{d.name}</span>
                   <a href="/admin/drivers" className="rounded-lg border border-primary/20 px-3 py-1 text-xs text-primary">
-                    Review documents
+                    {t('dashboard:admin.reviewDocuments')}
                   </a>
                 </li>
               ))}
@@ -153,7 +159,7 @@ const AdminDashboard = () => {
 
       <section className="mt-10">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-lg font-semibold text-primary">Live Fleet & Demand Density</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.liveFleetDensity')}</h2>
         </div>
         <div className="h-96 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
           {fleetDensity ? (

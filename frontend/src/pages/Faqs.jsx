@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import MarketingLayout from '../components/marketing/MarketingLayout';
 
@@ -40,10 +41,11 @@ const FaqItem = ({ faq, isOpen, onToggle }) => (
 );
 
 const Faqs = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <MarketingLayout eyebrow="FAQS" title="Common questions.">
+    <MarketingLayout eyebrow="FAQS" title={t('dashboard:auto.commonquestions', "Common questions.")}>
       <div>
         {faqs.map((faq, i) => (
           <FaqItem

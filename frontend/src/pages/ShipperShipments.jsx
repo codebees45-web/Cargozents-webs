@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/common/DashboardLayout';
@@ -66,6 +67,7 @@ const downloadCsv = (csv, filename) => {
 };
 
 const ShipperShipments = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const navigate = useNavigate();
   const [shipments, setShipments] = useState(null);
   const [error, setError] = useState('');
@@ -138,7 +140,7 @@ const ShipperShipments = () => {
   };
 
   return (
-    <DashboardLayout title="Shipments" subtitle="Everything you've posted, from request to delivery.">
+    <DashboardLayout title={t('dashboard:auto.shipments', "Shipments")} subtitle={t('dashboard:auto.everythingyouve', "Everything you've posted, from request to delivery.")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -160,7 +162,7 @@ const ShipperShipments = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search route, driver, status…"
+            placeholder={t('dashboard:auto.searchroutedriv', "Search route, driver, status…")}
             className="rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
           />
           <select
@@ -179,9 +181,7 @@ const ShipperShipments = () => {
             onClick={handleExport}
             disabled={!filtered.length}
             className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
-          >
-            Export CSV
-          </button>
+          >{t('dashboard:auto.exportcsv', "Export CSV")}</button>
           <button
             type="button"
             onClick={() => navigate('/shipper/post-shipment')}
@@ -199,11 +199,11 @@ const ShipperShipments = () => {
           <p className="text-sm text-danger">{error}</p>
         ) : filtered.length === 0 ? (
           shipments.length > 0 ? (
-            <p className="text-sm text-[#5B7A70]">No shipments match your search or filter.</p>
+            <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentsmatc', "No shipments match your search or filter.")}</p>
           ) : (
           <EmptyState
-            title="Nothing here yet"
-            body="Shipments matching this filter will show up here once you post one."
+            title={t('dashboard:auto.nothinghereyet', "Nothing here yet")}
+            body={t('dashboard:auto.shipmentsmatchi', "Shipments matching this filter will show up here once you post one.")}
             actionLabel="Post a shipment"
             onAction={() => navigate('/shipper/post-shipment')}
           />
@@ -213,13 +213,13 @@ const ShipperShipments = () => {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-                  <th className="px-4 py-3 font-medium">ROUTE</th>
-                  <th className="px-4 py-3 font-medium">VEHICLE</th>
-                  <th className="px-4 py-3 font-medium">DRIVER</th>
-                  <th className="px-4 py-3 font-medium">PRICE</th>
-                  <th className="px-4 py-3 font-medium">SCHEDULED</th>
-                  <th className="px-4 py-3 font-medium">STATUS</th>
-                  <th className="px-4 py-3 font-medium">RATING</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.route', "ROUTE")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.vehicle', "VEHICLE")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.driver', "DRIVER")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.price', "PRICE")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.scheduled', "SCHEDULED")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.rating', "RATING")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary/5">
@@ -236,17 +236,13 @@ const ShipperShipments = () => {
                       <div className="flex items-center gap-2">
                         <span>{s.status?.replace('_', ' ').toUpperCase()}</span>
                         {s.isPrebooking && (
-                          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
-                            📅 PRE-BOOKED
-                          </span>
+                          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">{t('dashboard:auto.prebooked', "PRE-BOOKED")}</span>
                         )}
                         {isActiveStatus(s.status) && (
                           <button
                             onClick={() => navigate(`/shipper/shipments/${s._id}/track`)}
                             className="rounded-full border border-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary transition hover:border-primary/40"
-                          >
-                            Track
-                          </button>
+                          >{t('dashboard:auto.track', "Track")}</button>
                         )}
                       </div>
                     </td>
@@ -256,14 +252,12 @@ const ShipperShipments = () => {
                       ) : (
                         <div className="flex flex-col gap-1 items-start">
                           {s.hasReview ? (
-                            <span className="font-mono-ls text-[11px] text-success">RATED</span>
+                            <span className="font-mono-ls text-[11px] text-success">{t('dashboard:auto.rated', "RATED")}</span>
                           ) : (
                             <button
                               onClick={() => setReviewTarget(s)}
                               className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
-                            >
-                              Rate driver
-                            </button>
+                            >{t('dashboard:auto.ratedriver', "Rate driver")}</button>
                           )}
                           <button
                             onClick={() => handleDownloadInvoice(s._id)}

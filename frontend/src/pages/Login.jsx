@@ -3,16 +3,18 @@ import { useNavigate, Link } from 'react-router-dom';
 import AuthLayout from '../components/common/AuthLayout';
 import FormInput from '../components/common/FormInput';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from 'react-i18next';
 
 const roleRedirect = {
   buyer: '/buyer/dashboard',
   shipper: '/shipper/dashboard',
   driver: '/driver/dashboard',
-  agency: '/agency/dashboard', // 🟢 Updated to match your routing architecture
+  agency: '/agency/dashboard',
   admin: '/admin/dashboard',
 };
 
 const Login = () => {
+  const { t } = useTranslation('auth');
   const { login } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -32,14 +34,13 @@ const Login = () => {
     // Extract the raw role string
     const extractedRole = responseData?.role || responseData?.user?.role || responseData?.data?.user?.role;
     
-    // 🟢 DEBUGLOG: Open F12 in your browser to see exactly what prints here!
     console.log("--- CARGOZENTS AUTH DEBUGGER ---");
     console.log("1. Raw response from backend:", responseData);
     console.log("2. Extracted role string:", extractedRole);
 
     if (!extractedRole) {
       console.error("Login succeeded, but no role found in response payload:", responseData);
-      setError("Routing error: User role could not be verified.");
+      setError(t('login.routingError'));
       return;
     }
 
@@ -64,7 +65,7 @@ const Login = () => {
       });
       return;
     }
-    setError(data?.message || 'Login failed. Check your details and try again.');
+    setError(data?.message || t('login.loginFailed'));
   } finally {
     setLoading(false);
   }
@@ -72,26 +73,26 @@ const Login = () => {
 
   return (
       <AuthLayout
-        eyebrow="WELCOME BACK"
-        title="Log in to Cargozents"
-        subtitle="Access your dashboard as a buyer, shipper, driver, or admin."
+        eyebrow={t('login.eyebrow')}
+        title={t('login.title')}
+        subtitle={t('login.subtitle')}
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           <FormInput
-            label="EMAIL"
+            label={t('login.emailLabel')}
             type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
-            placeholder="you@example.com"
+            placeholder={t('login.emailPlaceholder')}
           />
           <FormInput
-            label="PASSWORD"
+            label={t('login.passwordLabel')}
             type="password"
             name="password"
             value={form.password}
             onChange={handleChange}
-            placeholder="••••••••"
+            placeholder={t('login.passwordPlaceholder')}
           />
 
           {error && (
@@ -102,7 +103,7 @@ const Login = () => {
 
           <div className="flex items-center justify-between text-xs">
             <Link to="/forgot-password" className="text-[#5B7A70] hover:text-primary">
-              Forgot password?
+              {t('login.forgotPassword')}
             </Link>
           </div>
 
@@ -111,13 +112,13 @@ const Login = () => {
             disabled={loading}
             className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
           >
-            {loading ? 'Logging in…' : 'Log in'}
+            {loading ? t('login.loggingIn') : t('login.loginButton')}
           </button>
 
           <p className="text-center text-xs text-[#5B7A70]">
-            Don't have an account?{' '}
+            {t('login.noAccount')}{' '}
             <Link to="/signup" className="text-primary hover:underline">
-              Sign up
+              {t('login.signUpLink')}
             </Link>
           </p>
         </form>

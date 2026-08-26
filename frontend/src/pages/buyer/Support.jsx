@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 
 export default function Support() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [ticket, setTicket] = useState({
     category: "",
     priority: "Medium",
@@ -80,8 +82,8 @@ export default function Support() {
 
   return (
     <DashboardLayout
-      title="Support Center"
-      subtitle="Raise a support request or track existing tickets."
+      title={t('dashboard:auto.supportcenter', "Support Center")}
+      subtitle={t('dashboard:auto.raiseasupportre', "Raise a support request or track existing tickets.")}
     >
       <div className="relative">
         
@@ -94,16 +96,12 @@ export default function Support() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                 </svg>
               </div>
-              <h3 className="text-xl font-extrabold text-primary mb-2">Ticket Booked!</h3>
-              <p className="text-sm text-[#5B7A70] mb-8 leading-relaxed">
-                Your ticket is booked. We will take action soon.
-              </p>
+              <h3 className="text-xl font-extrabold text-primary mb-2">{t('dashboard:auto.ticketbooked', "Ticket Booked!")}</h3>
+              <p className="text-sm text-[#5B7A70] mb-8 leading-relaxed">{t('dashboard:auto.yourticketisboo', "Your ticket is booked. We will take action soon.")}</p>
               <button
                 onClick={() => setShowModal(false)}
                 className="w-full rounded-lg bg-primary py-3.5 text-sm font-bold text-secondary transition-all hover:bg-primary/90 shadow-md"
-              >
-                Okay
-              </button>
+              >{t('dashboard:auto.okay', "Okay")}</button>
             </div>
           </div>
         )}
@@ -111,29 +109,27 @@ export default function Support() {
         <div className="grid lg:grid-cols-3 gap-8 pb-10">
           {/* Create Ticket */}
           <div className="lg:col-span-2 bg-white rounded-xl border border-primary/10 shadow-sm p-8">
-            <h2 className="text-xl font-semibold text-primary">
-              Create Support Ticket
-            </h2>
+            <h2 className="text-xl font-semibold text-primary">{t('dashboard:auto.createsupportti', "Create Support Ticket")}</h2>
             <form onSubmit={submitTicket} className="mt-6 space-y-5">
               <div>
-                <label className="block mb-2 text-sm font-medium">Category</label>
+                <label className="block mb-2 text-sm font-medium">{t('dashboard:auto.category', "Category")}</label>
                 <select
                   name="category"
                   value={ticket.category}
                   onChange={handleChange}
                   className="w-full rounded-lg border border-primary/10 px-4 py-3 focus:outline-none focus:border-accent"
                 >
-                  <option value="">Select Category</option>
-                  <option>Shipment Delay</option>
-                  <option>Payment Issue</option>
-                  <option>Driver Complaint</option>
-                  <option>Damaged Goods</option>
-                  <option>Refund Request</option>
-                  <option>Other</option>
+                  <option value="">{t('dashboard:auto.selectcategory', "Select Category")}</option>
+                  <option>{t('dashboard:auto.shipmentdelay', "Shipment Delay")}</option>
+                  <option>{t('dashboard:auto.paymentissue', "Payment Issue")}</option>
+                  <option>{t('dashboard:auto.drivercomplaint', "Driver Complaint")}</option>
+                  <option>{t('dashboard:auto.damagedgoods', "Damaged Goods")}</option>
+                  <option>{t('dashboard:auto.refundrequest', "Refund Request")}</option>
+                  <option>{t('dashboard:auto.other', "Other")}</option>
                 </select>
               </div>
               <div>
-                <label className="block mb-2 text-sm font-medium">Order ID</label>
+                <label className="block mb-2 text-sm font-medium">{t('dashboard:auto.orderid', "Order ID")}</label>
                 <input
                   type="text"
                   name="orderId"
@@ -143,20 +139,20 @@ export default function Support() {
                 />
               </div>
               <div>
-                <label className="block mb-2 text-sm font-medium">Priority</label>
+                <label className="block mb-2 text-sm font-medium">{t('dashboard:auto.priority', "Priority")}</label>
                 <select
                   name="priority"
                   value={ticket.priority}
                   onChange={handleChange}
                   className="w-full rounded-lg border border-primary/10 px-4 py-3 focus:outline-none focus:border-accent"
                 >
-                  <option>Low</option>
-                  <option>Medium</option>
-                  <option>High</option>
+                  <option>{t('dashboard:auto.low', "Low")}</option>
+                  <option>{t('dashboard:auto.medium', "Medium")}</option>
+                  <option>{t('dashboard:auto.high', "High")}</option>
                 </select>
               </div>
               <div>
-                <label className="block mb-2 text-sm font-medium">Subject</label>
+                <label className="block mb-2 text-sm font-medium">{t('dashboard:auto.subject', "Subject")}</label>
                 <input
                   type="text"
                   name="subject"
@@ -166,7 +162,7 @@ export default function Support() {
                 />
               </div>
               <div>
-                <label className="block mb-2 text-sm font-medium">Description</label>
+                <label className="block mb-2 text-sm font-medium">{t('dashboard:auto.description', "Description")}</label>
                 <textarea
                   rows="5"
                   name="description"
@@ -178,17 +174,13 @@ export default function Support() {
               <button
                 type="submit"
                 className="rounded-lg bg-primary px-6 py-3 text-white hover:bg-primary/90 transition-all font-bold shadow-sm"
-              >
-                Submit Ticket
-              </button>
+              >{t('dashboard:auto.submitticket', "Submit Ticket")}</button>
             </form>
           </div>
 
           {/* Ticket History */}
           <div className="bg-white rounded-xl border border-primary/10 shadow-sm p-6 h-fit">
-            <h2 className="text-lg font-semibold text-primary">
-              Recent Tickets
-            </h2>
+            <h2 className="text-lg font-semibold text-primary">{t('dashboard:auto.recenttickets', "Recent Tickets")}</h2>
             <div className="mt-6 space-y-4">
               {tickets.map((item) => (
                 <div

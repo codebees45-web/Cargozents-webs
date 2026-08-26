@@ -3,74 +3,81 @@ import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../context/CartContext';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 
 const navByRole = {
   buyer: [
-    { label: "Dashboard", href: "/buyer/dashboard" },
-    { label: "Book Shipment", href: "/buyer/book-shipment" },
-    { label: "My Orders", href: "/buyer/orders" },
-    { label: "Payments", href: "/buyer/payments" },
-    { label: "Invoices", href: "/buyer/invoices" },
-    { label: "Addresses", href: "/buyer/addresses" },
-    { label: "Notifications", href: "/buyer/notifications" },
-    { label: "Support", href: "/buyer/support" },
-    { label: "Settings", href: "/buyer/settings" },
-    { label: "Profile", href: "/driver/profile" },
+    { labelKey: 'sidebar.dashboard', href: '/buyer/dashboard' },
+    { labelKey: 'sidebar.bookShipment', href: '/buyer/book-shipment' },
+    { labelKey: 'sidebar.orders', href: '/buyer/orders' },
+    { labelKey: 'sidebar.preBooking', href: '/buyer/prebooking' },
+    { labelKey: 'sidebar.payments', href: '/buyer/payments' },
+    { labelKey: 'sidebar.invoices', href: '/buyer/invoices' },
+    { labelKey: 'sidebar.addresses', href: '/buyer/addresses' },
+    { labelKey: 'sidebar.notifications', href: '/buyer/notifications' },
+    { labelKey: 'sidebar.support', href: '/buyer/support' },
+    { labelKey: 'sidebar.settings', href: '/buyer/settings' },
+    { labelKey: 'sidebar.profile', href: '/driver/profile' },
   ],
   shipper: [
-    { label: 'Overview', href: '/shipper/dashboard' },
-    { label: 'Products', href: '/shipper/products' },
-    { label: 'Shipments', href: '/shipper/shipments' },
-    { label: 'Orders received', href: '/shipper/orders' },
-    { label: 'Bulk Upload', href: '/shipper/bulk-upload' },
-    { label: 'Subscription', href: '/shipper/subscription' },
-    { label: 'Support', href: '/shipper/support' },       // 🟢 Standardized to label/href
-    { label: 'Settings', href: '/shipper/settings' },     // 🟢 Standardized to label/href
-    { label: 'Profile', href: '/driver/profile' },
+    { labelKey: 'sidebar.overview', href: '/shipper/dashboard' },
+    { labelKey: 'sidebar.products', href: '/shipper/products' },
+    { labelKey: 'sidebar.shipments', href: '/shipper/shipments' },
+    { labelKey: 'sidebar.orders', href: '/shipper/orders' },
+    { labelKey: 'sidebar.preBooking', href: '/shipper/prebooking' },
+    { labelKey: 'sidebar.bulkUpload', href: '/shipper/bulk-upload' },
+    { labelKey: 'sidebar.subscription', href: '/shipper/subscription' },
+    { labelKey: 'sidebar.support', href: '/shipper/support' },
+    { labelKey: 'sidebar.settings', href: '/shipper/settings' },
+    { labelKey: 'sidebar.profile', href: '/driver/profile' },
   ],
   driver: [
-    { label: 'Overview', href: '/driver/dashboard' },
-    { label: 'Available loads', href: '/driver/loads' },
-    { label: 'Trip history', href: '/driver/trips' },
-    { label: 'Wallet', href: '/driver/wallet' },
-    { label: 'Documents', href: '/driver/documents' },
-    { label: 'Support', href: '/driver/support' },   
-    { label: 'Settings', href: '/driver/settings' },  
-    { label: 'Profile', href: '/driver/profile' },
+    { labelKey: 'sidebar.overview', href: '/driver/dashboard' },
+    { labelKey: 'sidebar.loads', href: '/driver/loads' },
+    { labelKey: 'sidebar.preBooking', href: '/driver/prebooking' },
+    { labelKey: 'sidebar.trips', href: '/driver/trips' },
+    { labelKey: 'sidebar.wallet', href: '/driver/wallet' },
+    { labelKey: 'sidebar.documents', href: '/driver/documents' },
+    { labelKey: 'sidebar.support', href: '/driver/support' },
+    { labelKey: 'sidebar.settings', href: '/driver/settings' },
+    { labelKey: 'sidebar.profile', href: '/driver/profile' },
   ],
   agency: [
-  { label: 'Overview', href: '/agency/overview' },
-  { label: 'Orders Received', href: '/agency/orders-received' },
-  { label: 'Manage Fleet', href: '/agency/available-trucks' },
-  { label: 'Drivers', href: '/agency/drivers' },
-  { label: 'Truck Tracking', href: '/agency/truck-tracking' },
-  { label: 'Fleet Locations', href: '/agency/fleet-locations' },
-  { label: 'Support', href: '/agency/support' },
-  { label: 'Settings', href: '/agency/settings' },
-  { label: 'Profile', href: '/agency/profile' },
-],
+    { labelKey: 'sidebar.overview', href: '/agency/overview' },
+    { labelKey: 'sidebar.ordersReceived', href: '/agency/orders-received' },
+    { labelKey: 'sidebar.preBooking', href: '/agency/prebooking' },
+    { labelKey: 'sidebar.fleet', href: '/agency/available-trucks' },
+    { labelKey: 'sidebar.drivers', href: '/agency/drivers' },
+    { labelKey: 'sidebar.truckTracking', href: '/agency/truck-tracking' },
+    { labelKey: 'sidebar.fleetLocations', href: '/agency/fleet-locations' },
+    { labelKey: 'sidebar.support', href: '/agency/support' },
+    { labelKey: 'sidebar.settings', href: '/agency/settings' },
+    { labelKey: 'sidebar.profile', href: '/driver/profile' },
+  ],
   admin: [
-    { label: 'Overview', href: '/admin/dashboard' },
-    { label: 'Shipment requests', href: '/admin/shipments' },
-    { label: 'AI Pre-Booking', href: '/admin/prebookings' },
-    { label: 'Driver verification', href: '/admin/drivers' },
-    { label: 'Users', href: '/admin/users' },
-    { label: 'Complaints', href: '/admin/complaints' },
-    { label: 'Notifications', href: '/admin/notifications' },
-    { label: 'Reports', href: '/admin/reports' },
-    { label: 'Payouts', href: '/admin/payouts' },
-    { label: 'Live map', href: '/admin/live-map' },
-    { label: 'Settings', href: '/admin/settings' },
-    { label: 'Profile', href: '/driver/profile' },
-    { label: 'AI Pricing', href: '/admin/ai-pricing' },
+    { labelKey: 'sidebar.overview', href: '/admin/dashboard' },
+    { labelKey: 'sidebar.shipments', href: '/admin/shipments' },
+    { labelKey: 'sidebar.prebookings', href: '/admin/prebookings' },
+    { labelKey: 'sidebar.drivers', href: '/admin/drivers' },
+    { labelKey: 'sidebar.users', href: '/admin/users' },
+    { labelKey: 'sidebar.complaints', href: '/admin/complaints' },
+    { labelKey: 'sidebar.notifications', href: '/admin/notifications' },
+    { labelKey: 'sidebar.reports', href: '/admin/reports' },
+    { labelKey: 'sidebar.payouts', href: '/admin/payouts' },
+    { labelKey: 'sidebar.liveMap', href: '/admin/live-map' },
+    { labelKey: 'sidebar.settings', href: '/admin/settings' },
+    { labelKey: 'sidebar.profile', href: '/driver/profile' },
+    { labelKey: 'sidebar.aiPricing', href: '/admin/ai-pricing' },
   ],
 };
 
 const DashboardLayout = ({ title, subtitle, children }) => {
   const { user, logout } = useAuth();
+  const { t } = useTranslation(['dashboard', 'common']);
   
   // Provide a safe fallback if user role isn't recognized immediately
-  const nav = navByRole[user?.role] || navByRole.driver; 
+  const normalizedRole = user?.role ? String(user.role).toLowerCase().trim() : '';
+  const nav = navByRole[normalizedRole] || navByRole.driver; 
   const { totalItems } = useCart();
   const location = useLocation();
 
@@ -98,7 +105,7 @@ const DashboardLayout = ({ title, subtitle, children }) => {
                 {({ isActive }) => (
                   <>
                     {isActive && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
-                    {item.label?.toUpperCase() || ''} {/* 🟢 Added optional chaining guard */}
+                    {t(item.labelKey, { ns: 'dashboard' }).toUpperCase()}
                   </>
                 )}
               </NavLink>
@@ -130,13 +137,13 @@ const DashboardLayout = ({ title, subtitle, children }) => {
               </Link>
             )}
             <span className="font-mono-ls text-[11px] text-[#5B7A70]">
-              {user?.name?.toUpperCase() || ''} &middot; {user?.role?.toUpperCase() || ''}
+              {user?.name?.toUpperCase() || ''} &middot; {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }).toUpperCase() : ''}
             </span>
             <button
               onClick={logout}
               className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs text-primary/70 transition hover:border-danger/50 hover:text-danger"
             >
-              Log out
+              {t('dashboard:sidebar.logout')}
             </button>
           </div>
         </header>

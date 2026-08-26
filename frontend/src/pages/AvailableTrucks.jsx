@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState';
@@ -18,6 +19,7 @@ const TYPE_LABELS = {
 };
 
 const AvailableTrucks = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [trucks, setTrucks] = useState(null);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -67,7 +69,7 @@ const AvailableTrucks = () => {
       {/* Integrated Header and Action Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-primary/10 pb-6 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-primary font-display">Available Trucks</h1>
+          <h1 className="text-2xl font-bold text-primary font-display">{t('dashboard:auto.availabletrucks', "Available Trucks")}</h1>
           <p className="text-sm text-[#5B7A70] mt-1">
             Your fleet — vehicles registered under your agency.
           </p>
@@ -84,7 +86,7 @@ const AvailableTrucks = () => {
       {trucks && trucks.length > 0 && (
         <div className="mb-6 rounded-xl border border-primary/10 bg-secondary/10 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-mono-ls text-[11px] tracking-wide text-primary">FLEET MAP</h2>
+            <h2 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('dashboard:auto.fleetmap', "FLEET MAP")}</h2>
             <Link
               to="/agency/fleet-locations"
               className="font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
@@ -130,8 +132,8 @@ const AvailableTrucks = () => {
           <p className="text-sm text-danger">{error}</p>
         ) : trucks.length === 0 ? (
           <EmptyState
-            title="No trucks yet"
-            body="Register a vehicle to your fleet so it can be matched to shipments."
+            title={t('dashboard:auto.notrucksyet', "No trucks yet")}
+            body={t('dashboard:auto.registeravehicl', "Register a vehicle to your fleet so it can be matched to shipments.")}
             actionLabel="Add a truck"
             onAction={() => setShowModal(true)}
           />
@@ -179,9 +181,7 @@ const AvailableTrucks = () => {
                     onClick={() => handleDelete(truck._id)}
                     disabled={busyId === truck._id}
                     className="rounded-full border border-primary/15 px-3 py-1.5 text-[11px] font-semibold text-primary/70 transition hover:border-danger/40 hover:text-danger disabled:opacity-60"
-                  >
-                    Remove
-                  </button>
+                  >{t('dashboard:auto.remove', "Remove")}</button>
                 </div>
               </div>
             ))}

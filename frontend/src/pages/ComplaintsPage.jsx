@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import ComplaintForm from '../components/complaints/ComplaintForm';
 import MyComplaints from '../components/complaints/MyComplaints';
 
 export default function ComplaintsPage() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [tab, setTab] = useState('submit');
   const [refreshKey, setRefreshKey] = useState(0);
 

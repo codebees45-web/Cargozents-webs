@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -5,6 +6,7 @@ import EmptyState from '../components/common/EmptyState';
 import api from '../services/api';
 
 const AdminPayouts = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [payouts, setPayouts] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,24 +38,24 @@ const AdminPayouts = () => {
   };
 
   return (
-    <DashboardLayout title="Driver Payouts" subtitle="Review and process withdrawal requests from drivers.">
+    <DashboardLayout title={t('dashboard:auto.driverpayouts', "Driver Payouts")} subtitle={t('dashboard:auto.reviewandproces', "Review and process withdrawal requests from drivers.")}>
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 
       {payouts === null ? (
         <TruckLoader />
       ) : payouts.length === 0 ? (
-        <EmptyState title="No payouts" body="There are no payout requests yet." />
+        <EmptyState title={t('dashboard:auto.nopayouts', "No payouts")} body={t('dashboard:auto.therearenopayou', "There are no payout requests yet.")} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-primary/10 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-secondary/10 font-mono-ls text-[11px] text-[#5B7A70]">
               <tr>
-                <th className="px-4 py-3 font-medium">DRIVER</th>
-                <th className="px-4 py-3 font-medium">AMOUNT</th>
+                <th className="px-4 py-3 font-medium">{t('dashboard:auto.driver', "DRIVER")}</th>
+                <th className="px-4 py-3 font-medium">{t('dashboard:auto.amount', "AMOUNT")}</th>
                 <th className="px-4 py-3 font-medium">BANK/UPI</th>
-                <th className="px-4 py-3 font-medium">REQUESTED</th>
-                <th className="px-4 py-3 font-medium">STATUS</th>
-                <th className="px-4 py-3 font-medium">ACTION</th>
+                <th className="px-4 py-3 font-medium">{t('dashboard:auto.requested', "REQUESTED")}</th>
+                <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
+                <th className="px-4 py-3 font-medium">{t('dashboard:auto.action', "ACTION")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-primary/5">
@@ -92,16 +94,12 @@ const AdminPayouts = () => {
                           disabled={busy}
                           onClick={() => handleProcess(p._id, 'completed')}
                           className="rounded bg-success px-3 py-1 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-                        >
-                          Mark Paid
-                        </button>
+                        >{t('dashboard:auto.markpaid', "Mark Paid")}</button>
                         <button
                           disabled={busy}
                           onClick={() => handleProcess(p._id, 'rejected')}
                           className="rounded bg-danger/10 px-3 py-1 text-xs font-semibold text-danger transition hover:bg-danger/20 disabled:opacity-50"
-                        >
-                          Reject
-                        </button>
+                        >{t('dashboard:auto.reject', "Reject")}</button>
                       </div>
                     )}
                   </td>

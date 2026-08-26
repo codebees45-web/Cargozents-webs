@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import TrackingMap from '../components/common/TrackingMap';
@@ -22,6 +23,7 @@ const ACTIVE_STATUSES = ['assigned', 'accepted', 'picked_up', 'in_transit'];
 const formatStatus = (status) => (status || '').replace(/_/g, ' ');
 
 const TruckTracking = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { user } = useAuth();
 
   const [shipments, setShipments] = useState(null);
@@ -106,7 +108,7 @@ const TruckTracking = () => {
   return (
     <div className="p-6 w-full">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-primary/90">Live Truck Tracking</h1>
+        <h1 className="text-2xl font-bold text-primary/90">{t('dashboard:auto.livetrucktracki', "Live Truck Tracking")}</h1>
         {tracking && (
           <span className="text-xs text-[#5B7A70]">Live position · refreshes every {POLL_INTERVAL_MS / 1000}s</span>
         )}
@@ -125,7 +127,7 @@ const TruckTracking = () => {
           )}
 
           {shipments?.length === 0 && (
-            <p className="text-sm text-[#5B7A70]">No shipments to track yet.</p>
+            <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentstotr', "No shipments to track yet.")}</p>
           )}
 
           <div className="space-y-3">
@@ -167,7 +169,7 @@ const TruckTracking = () => {
 
           {!selectedId && !loadingTracking && (
             <div className="flex min-h-[400px] items-center justify-center rounded-lg border border-primary/10 bg-secondary/20">
-              <p className="text-[#5B7A70]">Select a shipment to view its live location.</p>
+              <p className="text-[#5B7A70]">{t('dashboard:auto.selectashipment', "Select a shipment to view its live location.")}</p>
             </div>
           )}
 
@@ -181,19 +183,19 @@ const TruckTracking = () => {
 
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="rounded-lg border border-primary/15 bg-secondary/20 p-3">
-                  <p className="text-[11px] uppercase text-[#5B7A70]">Status</p>
+                  <p className="text-[11px] uppercase text-[#5B7A70]">{t('dashboard:auto.status', "Status")}</p>
                   <p className="text-sm font-semibold capitalize text-primary/90">
                     {tracking ? formatStatus(tracking.status) : '—'}
                   </p>
                 </div>
                 <div className="rounded-lg border border-primary/15 bg-secondary/20 p-3">
-                  <p className="text-[11px] uppercase text-[#5B7A70]">Driver</p>
+                  <p className="text-[11px] uppercase text-[#5B7A70]">{t('dashboard:auto.driver', "Driver")}</p>
                   <p className="text-sm font-semibold text-primary/90">
                     {tracking?.driver?.name || 'Not yet assigned'}
                   </p>
                 </div>
                 <div className="rounded-lg border border-primary/15 bg-secondary/20 p-3">
-                  <p className="text-[11px] uppercase text-[#5B7A70]">Vehicle</p>
+                  <p className="text-[11px] uppercase text-[#5B7A70]">{t('dashboard:auto.vehicle', "Vehicle")}</p>
                   <p className="text-sm font-semibold text-primary/90">
                     {tracking?.vehicle ? `${tracking.vehicle.registrationNumber} (${tracking.vehicle.type})` : 'Not yet assigned'}
                   </p>

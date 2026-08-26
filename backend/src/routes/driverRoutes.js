@@ -3,9 +3,11 @@ const { protect, authorize } = require('../middleware/auth');
 const {
   registerVehicle,
   getMyVehicles,
+  getMyVehicle,
   uploadDocument,
   getMyDocuments,
   setAvailability,
+  setEmptyReturn,
   updateLocation,
   stopSharingLocation,
   getWallet,
@@ -18,9 +20,11 @@ router.use(protect, authorize('driver'));
 
 router.post('/vehicles', registerVehicle);
 router.get('/vehicles/mine', getMyVehicles);
+router.get('/my-vehicle', getMyVehicle);
 router.post('/documents', uploadDocument);
 router.get('/documents/mine', getMyDocuments);
 router.patch('/availability', setAvailability);
+router.patch('/empty-return', setEmptyReturn);
 router.patch('/location', updateLocation);
 router.patch('/location/stop', stopSharingLocation);
 router.get('/wallet', getWallet);

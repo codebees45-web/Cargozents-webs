@@ -1,0 +1,18 @@
+{
+  "prebooking": {
+    "title": "پری بکنگ",
+    "whatIsPrebooking": "اے آئی پری بکنگ کیا ہے؟",
+    "prebookingDesc": "ہمارا AI آپ کے پک اپ مقام کے قریب ٹرانزٹ میں ٹرکوں کی شناخت کرتا ہے۔ ان کے واپسی کے سفر شروع ہونے سے پہلے انہیں پری بک کریں۔",
+    "checking": "پری بکنگ امیدواروں کی جانچ کی جا رہی ہے…",
+    "trucksFinishing": "{{count}} ٹرک قریب ختم ہو رہا ہے",
+    "trucksFinishing_plural": "{{count}} ٹرک قریب ختم ہو رہے ہیں",
+    "prebooked": "پری بکڈ",
+    "preBookAvailable": "پری بک دستیاب ہے",
+    "preBookNow": "ابھی پری بک کریں",
+    "inTransit": "راستے میں",
+    "pendingShipment": "زیر التوا کھیپ",
+    "imOnReturn": "میں واپسی پر ہوں — میرے لیے بوجھ تلاش کریں",
+    "turnOff": "بند کریں",
+    "preBookedForYou": "آپ کے لیے پری بک کیا گیا"
+  }
+}

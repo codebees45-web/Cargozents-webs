@@ -1,34 +1,17 @@
 import { motion } from 'framer-motion';
 import { ShoppingBag, Package, Truck, ShieldCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-const roles = [
-  {
-    code: 'BUYER',
-    desc: 'Order directly from a shipper\u2019s catalog and track delivery to your door.',
-    icon: ShoppingBag,
-    color: '#0ea5e9' // sky-500
-  },
-  {
-    code: 'SHIPPER',
-    desc: 'Sell products or post one-off shipments \u2014 request a truck whenever you need one.',
-    icon: Package,
-    color: '#FF6B6B' // coral
-  },
-  {
-    code: 'DRIVER',
-    desc: 'Declare your route and capacity, accept matched loads, get paid per trip.',
-    icon: Truck,
-    color: '#00C853' // success
-  },
-  {
-    code: 'ADMIN',
-    desc: 'Verify drivers and vehicles, assign trucks to requests, and monitor the network.',
-    icon: ShieldCheck,
-    color: '#F59E0B' // warning
-  },
+const roleConfigs = [
+  { code: 'BUYER', descKey: 'roles.buyer', icon: ShoppingBag, color: '#0ea5e9' },
+  { code: 'SHIPPER', descKey: 'roles.shipper', icon: Package, color: '#FF6B6B' },
+  { code: 'DRIVER', descKey: 'roles.driver', icon: Truck, color: '#00C853' },
+  { code: 'ADMIN', descKey: 'roles.admin', icon: ShieldCheck, color: '#F59E0B' },
 ];
 
 const RolesSection = () => {
+  const { t } = useTranslation('home');
+
   return (
     <section className="border-b border-primary/10 px-6 py-28 md:px-16 overflow-hidden">
       <div className="mx-auto max-w-6xl">
@@ -40,15 +23,15 @@ const RolesSection = () => {
           className="text-center mb-20"
         >
           <span className="font-mono-ls text-xs tracking-[0.2em] text-primary/80">
-            ONE NETWORK, FOUR ROLES
+            {t('roles.eyebrow')}
           </span>
           <h2 className="mt-4 font-display text-3xl font-bold text-primary md:text-4xl">
-            Built for everyone in the chain.
+            {t('roles.title')}
           </h2>
         </motion.div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {roles.map((role, i) => (
+          {roleConfigs.map((role, i) => (
             <motion.div
               key={role.code}
               initial={{ opacity: 0, x: i % 2 === 0 ? -40 : 40, y: 20 }}
@@ -68,7 +51,7 @@ const RolesSection = () => {
                 {role.code}
               </span>
               <p className="mt-4 text-sm leading-relaxed text-[#5B7A70] dark:text-muted">
-                {role.desc}
+                {t(role.descKey)}
               </p>
             </motion.div>
           ))}

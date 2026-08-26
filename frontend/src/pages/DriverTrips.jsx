@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -14,6 +15,7 @@ const STATUS_LABEL = {
 };
 
 const DriverTrips = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { user } = useAuth();
   const [trips, setTrips] = useState(null);
   const [reviewsByShipment, setReviewsByShipment] = useState({});
@@ -49,13 +51,13 @@ const DriverTrips = () => {
   }, [user.id]);
 
   return (
-    <DashboardLayout title="Trip history" subtitle="Your completed and closed-out loads.">
+    <DashboardLayout title={t('dashboard:auto.triphistory', "Trip history")} subtitle={t('dashboard:auto.yourcompletedan', "Your completed and closed-out loads.")}>
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
       {trips === null ? (
         <TruckLoader fullScreen={false} />
       ) : trips.length === 0 ? (
-        <EmptyState title="No trips yet" body="Once you complete a delivery, it'll show up here." />
+        <EmptyState title={t('dashboard:auto.notripsyet', "No trips yet")} body={t('dashboard:auto.onceyoucomplete', "Once you complete a delivery, it'll show up here.")} />
       ) : (
         <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
           {trips.map((s) => {
@@ -69,7 +71,7 @@ const DriverTrips = () => {
                     </p>
                     <p className="mt-1 text-sm text-primary">
                       {s.goodsType} · {s.weight}kg · ₹{s.finalPrice ?? s.estimatedPrice ?? 0}
-                      {s.isBackhaulMatch && <span className="ml-2 text-success">BACKHAUL MATCH</span>}
+                      {s.isBackhaulMatch && <span className="ml-2 text-success">{t('dashboard:auto.backhaulmatch', "BACKHAUL MATCH")}</span>}
                     </p>
                     <p className="mt-1 font-mono-ls text-[10px] text-[#5B7A70]">
                       {new Date(s.updatedAt).toLocaleDateString('en-IN', {

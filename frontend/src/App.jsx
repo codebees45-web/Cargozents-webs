@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
-import { ThemeProvider } from './context/ThemeContext';
+
 import ProtectedRoute from './components/common/ProtectedRoute';
 import 'leaflet/dist/leaflet.css';
 
@@ -55,6 +55,7 @@ import ShipperSubscription from './pages/ShipperSubscription';
 import ShipperSupport from './pages/ShipperSupport';       
 import ShipperSettings from './pages/ShipperSettings'; 
 import ShipperNotifications from './pages/ShipperNotifications';
+import ShipperProfile from './pages/ShipperProfile';
 // --- AGENCY IMPORTS ---
 import AgencyDashboard from './pages/AgencyDashboard';
 import AgencyOverview from './pages/AgencyOverview';
@@ -87,14 +88,19 @@ import AdminPrebookings from './pages/AdminPrebookings';
 
 import AgencyFleetTracking from './pages/AgencyFleetTracking';
 
+// Pre-booking pages — one per role
+import BuyerPrebooking from './pages/BuyerPrebooking';
+import ShipperPrebooking from './pages/ShipperPrebooking';
+import DriverPrebooking from './pages/DriverPrebooking';
+import AgencyPrebooking from './pages/AgencyPrebooking';
+
 function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <CartProvider>
-          <BrowserRouter>
-            <Routes>
-              {/* Public Routes */}
+    <AuthProvider>
+      <CartProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Routes */}
               <Route path="/" element={<Landing />} />
               <Route path="/about" element={<About />} />
               <Route path="/pricing" element={<Pricing />} />
@@ -116,6 +122,14 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['buyer']}>
                     <BuyerShop />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/buyer/prebooking"
+                element={
+                  <ProtectedRoute allowedRoles={['buyer']}>
+                    <BuyerPrebooking />
                   </ProtectedRoute>
                 }
               />
@@ -233,6 +247,14 @@ function App() {
                 }
               />
               <Route
+                path="/shipper/prebooking"
+                element={
+                  <ProtectedRoute allowedRoles={['shipper']}>
+                    <ShipperPrebooking />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/shipper/profile"
                 element={
                   <ProtectedRoute allowedRoles={['shipper']}>
@@ -331,6 +353,14 @@ function App() {
                 }
               />
               <Route
+                path="/driver/prebooking"
+                element={
+                  <ProtectedRoute allowedRoles={['driver']}>
+                    <DriverPrebooking />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/driver/loads"
                 element={
                   <ProtectedRoute allowedRoles={['driver']}>
@@ -358,7 +388,7 @@ function App() {
                 path="/driver/documents"
                 element={
                   <ProtectedRoute allowedRoles={['driver']}>
-                    <DriverDocuments />
+                    <DocumentCenter />
                   </ProtectedRoute>
                 }
               />
@@ -537,21 +567,19 @@ function App() {
               >
                 <Route index element={<AgencyOverview />} />
                 <Route path="overview" element={<AgencyOverview />} />
-                <Route path="dashboard" element={<AgencyOverview />} /> 
+                <Route path="dashboard" element={<AgencyOverview />} />
                 <Route path="orders-received" element={<AgencyOrders />} />
-                
+                <Route path="prebooking" element={<AgencyPrebooking />} />
+
                 <Route path="available-trucks" element={<AvailableTrucks />} />
-                <Route path="manage-fleet" element={<AvailableTrucks />} /> 
-                <Route path="fleet" element={<AvailableTrucks />} /> 
-                
-                <Route path="drivers" element={<AgencyDrivers />} /> 
-                <Route path="truck-tracking" element={<TruckTracking />} />
-                <Route path="drivers" element={<AgencyDrivers />} /> 
+                <Route path="manage-fleet" element={<AvailableTrucks />} />
+                <Route path="fleet" element={<AvailableTrucks />} />
+
+                <Route path="drivers" element={<AgencyDrivers />} />
                 <Route path="truck-tracking" element={<TruckTracking />} />
                 <Route path="fleet-locations" element={<AgencyFleetTracking />} />
-                <Route path="/shipper/documents" element={<DocumentCenter />} />
                 <Route path="support" element={<AgencySupport />} />
-                <Route path="settings" element={<AgencySettings />} /> 
+                <Route path="settings" element={<AgencySettings />} />
               </Route>
 
               {/* Fallback Missing Page Handling */}
@@ -560,7 +588,6 @@ function App() {
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>
-    </ThemeProvider>
   );
 }
 

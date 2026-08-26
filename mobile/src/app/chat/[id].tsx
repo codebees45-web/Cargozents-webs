@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { useLocalSearchParams, Stack } from 'expo-router';
 import { io } from 'socket.io-client';
-import api from '../../../services/api';
-import { useAuth } from '../../../context/AuthContext';
+import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
-import { API_URL } from '../../../config';
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000";
 
 export default function ChatScreen() {
   const { id: shipmentId } = useLocalSearchParams();

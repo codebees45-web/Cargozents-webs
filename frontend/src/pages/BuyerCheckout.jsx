@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/common/DashboardLayout';
@@ -27,6 +28,7 @@ const DEMO_COUPONS = {
 };
 
 const BuyerCheckout = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { cart, setQuantity, totalPrice, totalItems, clearCart } = useCart();
   const navigate = useNavigate();
 
@@ -45,14 +47,12 @@ const BuyerCheckout = () => {
 
   if (totalItems === 0 && !placedOrder) {
     return (
-      <DashboardLayout title="Checkout" subtitle="Your cart is empty.">
-        <EmptyState title="Your cart is empty" body="Add products from the Browse page to start an order." />
+      <DashboardLayout title={t('dashboard:auto.checkout', "Checkout")} subtitle={t('dashboard:auto.yourcartisempty', "Your cart is empty.")}>
+        <EmptyState title={t('dashboard:auto.yourcartisempty', "Your cart is empty")} body={t('dashboard:auto.addproductsfrom', "Add products from the Browse page to start an order.")} />
         <button
           onClick={() => navigate('/buyer/dashboard')}
           className="mt-6 rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[12px] text-white transition hover:bg-primary/90"
-        >
-          BROWSE PRODUCTS
-        </button>
+        >{t('dashboard:auto.browseproducts', "BROWSE PRODUCTS")}</button>
       </DashboardLayout>
     );
   }
@@ -273,14 +273,14 @@ const BuyerCheckout = () => {
 
   if (placedOrder) {
     return (
-      <DashboardLayout title="Order placed" subtitle="We've sent your order to the shipper.">
+      <DashboardLayout title={t('dashboard:auto.orderplaced', "Order placed")} subtitle={t('dashboard:auto.wevesentyourord', "We've sent your order to the shipper.")}>
         <div className="mx-auto max-w-md rounded-2xl border border-primary/10 bg-secondary/20 p-8 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success/10">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5">
               <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <h2 className="mt-4 font-display text-lg font-bold text-primary">Order confirmed</h2>
+          <h2 className="mt-4 font-display text-lg font-bold text-primary">{t('dashboard:auto.orderconfirmed', "Order confirmed")}</h2>
           <p className="mt-1 text-sm text-muted">
             ₹{placedOrder.productTotal} · Paying via {placedOrder.productPaymentMethod?.toUpperCase()}
           </p>
@@ -293,15 +293,11 @@ const BuyerCheckout = () => {
             <button
               onClick={() => navigate('/buyer/orders')}
               className="rounded-full bg-primary px-5 py-2 font-mono-ls text-[11px] text-white transition hover:bg-primary/90"
-            >
-              VIEW MY ORDERS
-            </button>
+            >{t('dashboard:auto.viewmyorders', "VIEW MY ORDERS")}</button>
             <button
               onClick={() => navigate('/buyer/dashboard')}
               className="rounded-full border border-primary/15 px-5 py-2 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
-            >
-              CONTINUE BROWSING
-            </button>
+            >{t('dashboard:auto.continuebrowsin', "CONTINUE BROWSING")}</button>
           </div>
         </div>
       </DashboardLayout>
@@ -309,7 +305,7 @@ const BuyerCheckout = () => {
   }
 
   return (
-    <DashboardLayout title="Checkout" subtitle={cart.shipperName ? `From ${cart.shipperName}` : ''}>
+    <DashboardLayout title={t('dashboard:auto.checkout', "Checkout")} subtitle={cart.shipperName ? `From ${cart.shipperName}` : ''}>
       {/* Step indicator — completed steps are clickable to jump back */}
       <div className="flex items-center gap-2">
         {STEPS.map((label, i) => {
@@ -385,7 +381,7 @@ const BuyerCheckout = () => {
               ))}
             </ul>
             <div className="mt-4 flex items-center justify-between rounded-xl bg-secondary/30 px-4 py-3">
-              <span className="font-mono-ls text-[12px] text-primary">TOTAL</span>
+              <span className="font-mono-ls text-[12px] text-primary">{t('dashboard:auto.total', "TOTAL")}</span>
               <span className="font-display text-lg font-bold text-primary">₹{totalPrice}</span>
             </div>
           </div>
@@ -396,7 +392,7 @@ const BuyerCheckout = () => {
           <div className="space-y-4">
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
               <div className="flex items-center justify-between">
-                <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">DELIVERY ADDRESS</h3>
+                <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('dashboard:auto.deliveryaddress', "DELIVERY ADDRESS")}</h3>
                 <button
                   type="button"
                   onClick={useMyLocation}
@@ -408,36 +404,36 @@ const BuyerCheckout = () => {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <GoogleAddressInput
-                    label="ADDRESS"
+                    label={t('dashboard:auto.address', "ADDRESS")}
                     value={address.line1}
                     onAddressSelect={handleAddressSelect}
                     onChange={handleAddressTyped}
-                    placeholder="Start typing your flat / street / area…"
+                    placeholder={t('dashboard:auto.starttypingyour', "Start typing your flat / street / area…")}
                   />
                   {address.lat !== '' && address.lng !== '' && (
                     <p className="mt-1 font-mono-ls text-[10px] text-success">LOCATION PINPOINTED ✓</p>
                   )}
                 </div>
                 <FormInput
-                  label="CITY"
+                  label={t('dashboard:auto.city', "CITY")}
                   name="city"
                   value={address.city}
                   onChange={(e) => setAddress({ ...address, city: e.target.value })}
-                  placeholder="Chennai"
+                  placeholder={t('dashboard:auto.chennai', "Chennai")}
                 />
                 <FormInput
-                  label="STATE"
+                  label={t('dashboard:auto.state', "STATE")}
                   name="state"
                   value={address.state}
                   onChange={(e) => setAddress({ ...address, state: e.target.value })}
-                  placeholder="Tamil Nadu"
+                  placeholder={t('dashboard:auto.tamilnadu', "Tamil Nadu")}
                 />
                 <FormInput
-                  label="PINCODE"
+                  label={t('dashboard:auto.pincode', "PINCODE")}
                   name="pincode"
                   value={address.pincode}
                   onChange={(e) => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
-                  placeholder="600001"
+                  placeholder={t('dashboard:auto.600001', "600001")}
                 />
               </div>
             </div>
@@ -473,7 +469,7 @@ const BuyerCheckout = () => {
             </div>
 
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">PROMO CODE</h3>
+              <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('dashboard:auto.promocode', "PROMO CODE")}</h3>
               {appliedCoupon ? (
                 <div className="mt-3 flex items-center justify-between rounded-lg border border-success/30 bg-success/5 px-4 py-2.5">
                   <p className="text-sm text-primary/90">
@@ -483,9 +479,7 @@ const BuyerCheckout = () => {
                     type="button"
                     onClick={removeCoupon}
                     className="font-mono-ls text-[10px] text-primary/60 hover:text-danger hover:underline"
-                  >
-                    REMOVE
-                  </button>
+                  >{t('dashboard:auto.remove', "REMOVE")}</button>
                 </div>
               ) : (
                 <div className="mt-3 flex gap-2">
@@ -493,16 +487,14 @@ const BuyerCheckout = () => {
                     type="text"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder="Enter code"
+                    placeholder={t('dashboard:auto.entercode', "Enter code")}
                     className="w-full rounded-lg border border-primary/15 bg-white px-4 py-2.5 text-sm text-primary outline-none focus:border-primary/40"
                   />
                   <button
                     type="button"
                     onClick={applyCoupon}
                     className="shrink-0 rounded-lg border border-primary/20 px-5 py-2.5 font-mono-ls text-[11px] text-primary transition hover:border-primary hover:bg-primary/5"
-                  >
-                    APPLY
-                  </button>
+                  >{t('dashboard:auto.apply', "APPLY")}</button>
                 </div>
               )}
               {couponError && <p className="mt-2 text-xs text-danger">{couponError}</p>}
@@ -510,7 +502,7 @@ const BuyerCheckout = () => {
 
             <div className="rounded-xl bg-secondary/30 px-4 py-3">
               <div className="flex items-center justify-between text-sm text-primary/80">
-                <span>Subtotal</span>
+                <span>{t('dashboard:auto.subtotal', "Subtotal")}</span>
                 <span>₹{totalPrice}</span>
               </div>
               {appliedCoupon && (
@@ -520,7 +512,7 @@ const BuyerCheckout = () => {
                 </div>
               )}
               <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 font-display text-base font-bold text-primary">
-                <span>Total</span>
+                <span>{t('dashboard:auto.total', "Total")}</span>
                 <span>₹{payableTotal}</span>
               </div>
             </div>
@@ -542,7 +534,7 @@ const BuyerCheckout = () => {
               </ul>
               <div className="mt-3 space-y-1 border-t border-primary/10 pt-3">
                 <div className="flex justify-between text-sm text-primary/80">
-                  <span>Subtotal</span>
+                  <span>{t('dashboard:auto.subtotal', "Subtotal")}</span>
                   <span>₹{totalPrice}</span>
                 </div>
                 {appliedCoupon && (
@@ -552,13 +544,13 @@ const BuyerCheckout = () => {
                   </div>
                 )}
                 <div className="flex justify-between font-display text-sm font-bold text-primary">
-                  <span>Total</span>
+                  <span>{t('dashboard:auto.total', "Total")}</span>
                   <span>₹{payableTotal}</span>
                 </div>
               </div>
             </div>
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <p className="font-mono-ls text-[11px] text-primary">DELIVER TO</p>
+              <p className="font-mono-ls text-[11px] text-primary">{t('dashboard:auto.deliverto', "DELIVER TO")}</p>
               <p className="mt-1 text-sm text-primary/90">
                 {address.line1}, {address.city}, {address.state} — {address.pincode}
               </p>
@@ -567,7 +559,7 @@ const BuyerCheckout = () => {
               </p>
             </div>
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <p className="font-mono-ls text-[11px] text-primary">PAYMENT</p>
+              <p className="font-mono-ls text-[11px] text-primary">{t('dashboard:auto.payment', "PAYMENT")}</p>
               <p className="mt-1 text-sm text-primary/90">
                 {PAYMENT_METHODS.find((m) => m.value === paymentMethod)?.label}
               </p>

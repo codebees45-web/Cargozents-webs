@@ -4,11 +4,14 @@ import App from './App.jsx';
 import { ThemeProvider } from './context/ThemeContext'; // Import our global theme engine
 import 'leaflet/dist/leaflet.css';
 import './styles/index.css'; // Keep your correct CSS path!
+import './i18n'; // Initialize i18next
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
-      <App />
+      <React.Suspense fallback={<div className="flex h-screen items-center justify-center bg-background text-primary">Loading...</div>}>
+        <App />
+      </React.Suspense>
     </ThemeProvider>
   </React.StrictMode>
 );

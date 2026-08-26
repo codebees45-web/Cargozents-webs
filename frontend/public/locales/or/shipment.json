@@ -1,0 +1,18 @@
+{
+  "prebooking": {
+    "title": "Pre-Booking",
+    "whatIsPrebooking": "What is AI Pre-Booking?",
+    "prebookingDesc": "Our AI identifies trucks currently in-transit near your pickup location. Pre-book them before their return trip begins for guaranteed next-slot allocation.",
+    "checking": "Checking for pre-booking candidates…",
+    "trucksFinishing": "{{count}} TRUCK FINISHING NEARBY — PRE-BOOKING CANDIDATES",
+    "trucksFinishing_plural": "{{count}} TRUCKS FINISHING NEARBY — PRE-BOOKING CANDIDATES",
+    "prebooked": "PRE-BOOKED",
+    "preBookAvailable": "PRE-BOOK AVAILABLE",
+    "preBookNow": "Pre-Book Now",
+    "inTransit": "IN TRANSIT",
+    "pendingShipment": "PENDING SHIPMENT",
+    "imOnReturn": "I'm On Return — Find Me a Load",
+    "turnOff": "Turn Off",
+    "preBookedForYou": "Pre-Booked for You"
+  }
+}

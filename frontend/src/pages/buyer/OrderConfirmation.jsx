@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import DashboardLayout from "../../components/common/DashboardLayout";
 import PrebookingAvailability from "../../components/common/PrebookingAvailability";
 
 export default function OrderConfirmation() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();
   const { state } = useLocation();
   const order = state?.order;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
+import { useTranslation } from 'react-i18next';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
@@ -21,24 +22,10 @@ const STATUS_HEX_COLORS = {
   cancelled: '#94A3B8',
 };
 
-const STATUS_LABELS = {
-  requested: 'Requested',
-  assigned: 'Assigned',
-  accepted: 'Accepted',
-  rejected: 'Rejected',
-  picked_up: 'Picked up',
-  in_transit: 'In transit',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
+const getStatusKey = (status) => {
+  if (!status) return status;
+  return status.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m, chr) => chr.toUpperCase());
 };
-
-const QUICK_ACTIONS = [
-  { label: 'Post a shipment', href: '/shipper/post-shipment' },
-  { label: 'Manage products', href: '/shipper/products' },
-  { label: 'View orders', href: '/shipper/orders' },
-  { label: 'Track shipments', href: '/shipper/shipments' },
-  { label: 'Subscription', href: '/shipper/subscription' },
-];
 
 const toCsv = (rows) => {
   if (!rows?.length) return '';
@@ -73,6 +60,7 @@ const StatField = ({ label, value }) => (
 const ShipperDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(['dashboard', 'common']);
   const [shipments, setShipments] = useState(null);
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
@@ -80,6 +68,14 @@ const ShipperDashboard = () => {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [shipmentSearch, setShipmentSearch] = useState('');
   const [orderSearch, setOrderSearch] = useState('');
+
+  const QUICK_ACTIONS = [
+    { label: t('dashboard:shipper.postShipment', 'Post a shipment'), href: '/shipper/post-shipment' },
+    { label: t('dashboard:shipper.manageProducts', 'Manage products'), href: '/shipper/products' },
+    { label: t('dashboard:shipper.viewOrders', 'View orders'), href: '/shipper/orders' },
+    { label: t('dashboard:shipper.trackShipments', 'Track shipments'), href: '/shipper/shipments' },
+    { label: t('dashboard:sidebar.subscription', 'Subscription'), href: '/shipper/subscription' },
+  ];
 
   const loadDashboard = async ({ silent = false } = {}) => {
     if (silent) setIsRefreshing(true);
@@ -93,7 +89,7 @@ const ShipperDashboard = () => {
       setError('');
       setLastUpdated(new Date());
     } catch (err) {
-      setError('Could not load your dashboard data. These endpoints are next in line to build.');
+      setError(t('dashboard:shipper.loadError', 'Could not load your dashboard data.'));
     } finally {
       if (silent) setIsRefreshing(false);
     }
@@ -142,7 +138,7 @@ const ShipperDashboard = () => {
     }, {});
     const labels = Object.keys(counts);
     return {
-      labels: labels.map((k) => STATUS_LABELS[k] || k),
+      labels: labels.map((k) => t(`common:status.${getStatusKey(k)}`, k)),
       datasets: [
         {
           data: labels.map((k) => counts[k]),
@@ -151,7 +147,7 @@ const ShipperDashboard = () => {
         },
       ],
     };
-  }, [shipments]);
+  }, [shipments, t]);
 
   const handleExportShipments = () => {
     const csv = toCsv(filteredShipments);
@@ -161,18 +157,18 @@ const ShipperDashboard = () => {
 
   return (
     <DashboardLayout
-      title={`Welcome back, ${user?.name?.split(' ')[0] || ''}`}
+      title={t('dashboard:shipper.welcome', { name: user?.name?.split(' ')[0] || '', defaultValue: `Welcome back, ${user?.name?.split(' ')[0] || ''}` })}
       subtitle={
         user?.shipperMode === 'catalog'
-          ? 'Selling from your product catalog.'
+          ? t('dashboard:shipper.modeCatalog', 'Selling from your product catalog.')
           : user?.shipperMode === 'raw_shipment'
-          ? 'Posting shipments directly.'
-          : 'Selling products and posting shipments.'
+          ? t('dashboard:shipper.modeRaw', 'Posting shipments directly.')
+          : t('dashboard:shipper.modeBoth', 'Selling products and posting shipments.')
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-mono-ls text-[11px] text-[#5B7A70]">
-          {lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString()}` : ''}
+          {lastUpdated ? t('dashboard:shipper.lastUpdated', { time: lastUpdated.toLocaleTimeString(i18n.language === 'en' ? 'en-IN' : i18n.language), defaultValue: `Last updated ${lastUpdated.toLocaleTimeString()}` }) : ''}
         </p>
         <button
           type="button"
@@ -180,19 +176,19 @@ const ShipperDashboard = () => {
           disabled={isRefreshing}
           className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
         >
-          {isRefreshing ? 'Refreshing…' : '↻ Refresh'}
+          {isRefreshing ? t('dashboard:shipper.refreshing', 'Refreshing…') : t('dashboard:shipper.refresh', '↻ Refresh')}
         </button>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatField label="PENDING REQUESTS" value={shipments === null ? '—' : pendingRequests} />
-        <StatField label="IN TRANSIT" value={shipments === null ? '—' : inTransit} />
-        <StatField label="AWAITING SHIPMENT" value={orders === null ? '—' : awaitingShipment} />
-        <StatField label="TOTAL ORDERS" value={orders === null ? '—' : orders.length} />
+        <StatField label={t('dashboard:shipper.pendingRequests', 'PENDING REQUESTS')} value={shipments === null ? '—' : pendingRequests} />
+        <StatField label={t('dashboard:shipper.inTransit', 'IN TRANSIT')} value={shipments === null ? '—' : inTransit} />
+        <StatField label={t('dashboard:shipper.awaitingShipment', 'AWAITING SHIPMENT')} value={orders === null ? '—' : awaitingShipment} />
+        <StatField label={t('dashboard:shipper.totalOrders', 'TOTAL ORDERS')} value={orders === null ? '—' : orders.length} />
       </div>
 
       <div className="mt-8">
-        <h2 className="font-display text-lg font-semibold text-primary">Quick actions</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:shipper.quickActions', 'Quick actions')}</h2>
         <div className="mt-4 flex flex-wrap gap-3">
           {QUICK_ACTIONS.map((action) => (
             <button
@@ -209,7 +205,7 @@ const ShipperDashboard = () => {
 
       {statusBreakdown && (
         <div className="mt-8 rounded-xl border border-primary/10 bg-secondary/10 p-6">
-          <h2 className="font-display text-lg font-semibold text-primary">Shipment status breakdown</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:shipper.breakdown', 'Shipment status breakdown')}</h2>
           <div className="mx-auto mt-4 max-w-xs">
             <Doughnut
               data={statusBreakdown}
@@ -226,7 +222,7 @@ const ShipperDashboard = () => {
       <div className="mt-10 grid gap-8 lg:grid-cols-2">
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-primary">Recent shipments</h2>
+            <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:shipper.recentShipments', 'Recent shipments')}</h2>
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -234,14 +230,14 @@ const ShipperDashboard = () => {
                 disabled={!filteredShipments.length}
                 className="text-xs text-primary/70 hover:underline disabled:opacity-40"
               >
-                Export CSV
+                {t('dashboard:shipper.exportCsv', 'Export CSV')}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/shipper/post-shipment')}
                 className="text-xs text-primary hover:underline"
               >
-                + Post a shipment
+                {t('dashboard:shipper.addShipment', '+ Post a shipment')}
               </button>
             </div>
           </div>
@@ -250,7 +246,7 @@ const ShipperDashboard = () => {
               type="text"
               value={shipmentSearch}
               onChange={(e) => setShipmentSearch(e.target.value)}
-              placeholder="Search by city or status…"
+              placeholder={t('dashboard:shipper.searchShipments', 'Search by city or status…')}
               className="mt-3 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
             />
           )}
@@ -259,13 +255,13 @@ const ShipperDashboard = () => {
               <TruckLoader fullScreen={false} />
             ) : shipments.length === 0 ? (
               <EmptyState
-                title="No shipments yet"
-                body="Post a shipment when you need a truck — for a raw load or once an order is ready to go out."
-                actionLabel="Post a shipment"
+                title={t('dashboard:shipper.noShipmentsTitle', 'No shipments yet')}
+                body={t('dashboard:shipper.noShipmentsBody', 'Post a shipment when you need a truck — for a raw load or once an order is ready to go out.')}
+                actionLabel={t('dashboard:shipper.postShipment', 'Post a shipment')}
                 onAction={() => navigate('/shipper/post-shipment')}
               />
             ) : filteredShipments.length === 0 ? (
-              <p className="mt-4 text-xs text-[#5B7A70]">No shipments match “{shipmentSearch}”.</p>
+              <p className="mt-4 text-xs text-[#5B7A70]">{t('dashboard:shipper.noShipmentsMatch', { query: shipmentSearch, defaultValue: `No shipments match “${shipmentSearch}”.` })}</p>
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {filteredShipments.map((s) => (
@@ -273,7 +269,7 @@ const ShipperDashboard = () => {
                     <span className="font-mono-ls text-xs text-[#5B7A70]">
                       {s.pickup?.city} → {s.drop?.city}
                     </span>
-                    <span className="font-mono-ls text-xs text-primary">{s.status?.toUpperCase()}</span>
+                    <span className="font-mono-ls text-xs text-primary">{t(`common:status.${getStatusKey(s.status)}`, s.status).toUpperCase()}</span>
                   </li>
                 ))}
               </ul>
@@ -283,13 +279,13 @@ const ShipperDashboard = () => {
 
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-primary">Orders received</h2>
+            <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:shipper.ordersReceived', 'Orders received')}</h2>
             <button
               type="button"
               onClick={() => navigate('/shipper/orders')}
               className="text-xs text-primary hover:underline"
             >
-              View all
+              {t('common:buttons.viewAll', 'View all')}
             </button>
           </div>
           {orders !== null && orders.length > 0 && (
@@ -297,7 +293,7 @@ const ShipperDashboard = () => {
               type="text"
               value={orderSearch}
               onChange={(e) => setOrderSearch(e.target.value)}
-              placeholder="Search by status or amount…"
+              placeholder={t('dashboard:shipper.searchOrders', 'Search by status or amount…')}
               className="mt-3 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
             />
           )}
@@ -306,19 +302,19 @@ const ShipperDashboard = () => {
               <TruckLoader fullScreen={false} />
             ) : orders.length === 0 ? (
               <EmptyState
-                title="No orders yet"
-                body="Once your products go live, buyer orders will show up here for you to confirm and ship."
-                actionLabel="Manage products"
+                title={t('dashboard:shipper.noOrdersTitle', 'No orders yet')}
+                body={t('dashboard:shipper.noOrdersBody', 'Once your products go live, buyer orders will show up here for you to confirm and ship.')}
+                actionLabel={t('dashboard:shipper.manageProducts', 'Manage products')}
                 onAction={() => navigate('/shipper/products')}
               />
             ) : filteredOrders.length === 0 ? (
-              <p className="mt-4 text-xs text-[#5B7A70]">No orders match “{orderSearch}”.</p>
+              <p className="mt-4 text-xs text-[#5B7A70]">{t('dashboard:shipper.noOrdersMatch', { query: orderSearch, defaultValue: `No orders match “${orderSearch}”.` })}</p>
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {filteredOrders.map((o) => (
                   <li key={o._id} className="flex items-center justify-between px-4 py-3">
                     <span className="font-mono-ls text-xs text-[#5B7A70]">₹{o.productTotal}</span>
-                    <span className="font-mono-ls text-xs text-primary">{o.status?.toUpperCase()}</span>
+                    <span className="font-mono-ls text-xs text-primary">{t(`common:status.${getStatusKey(o.status)}`, o.status).toUpperCase()}</span>
                   </li>
                 ))}
               </ul>

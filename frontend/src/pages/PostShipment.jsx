@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import DashboardLayout from '../components/common/DashboardLayout';
 import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
@@ -12,24 +13,25 @@ import { useAuth } from '../hooks/useAuth';
 
 const emptyGeoPoint = { address: '', city: '', state: '', pincode: '', coordinates: ['', ''] };
 
-const VEHICLE_OPTIONS = [
-  { value: 'mini_truck', label: 'Mini Truck (up to ~750 kg)' },
-  { value: 'tempo', label: 'Tempo (up to ~1.5 T)' },
-  { value: 'open_body', label: 'Open Body Truck' },
-  { value: 'container', label: 'Container Truck' },
-  { value: 'trailer', label: 'Trailer (heavy haul)' },
-];
-
-const PAID_BY_OPTIONS = [
-  { value: 'shipper', label: 'Shipper pays delivery' },
-  { value: 'buyer', label: 'Buyer pays delivery' },
-];
-
 const PostShipment = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('orderId');
+  const { t } = useTranslation(['shipment', 'common']);
+
+  const VEHICLE_OPTIONS = [
+    { value: 'mini_truck', label: t('shipment:vehicles.miniTruck', 'Mini Truck (up to ~750 kg)') },
+    { value: 'tempo', label: t('shipment:vehicles.tempo', 'Tempo (up to ~1.5 T)') },
+    { value: 'open_body', label: t('shipment:vehicles.openBody', 'Open Body Truck') },
+    { value: 'container', label: t('shipment:vehicles.container', 'Container Truck') },
+    { value: 'trailer', label: t('shipment:vehicles.trailer', 'Trailer (heavy haul)') },
+  ];
+
+  const PAID_BY_OPTIONS = [
+    { value: 'shipper', label: t('shipment:paidBy.shipper', 'Shipper pays delivery') },
+    { value: 'buyer', label: t('shipment:paidBy.buyer', 'Buyer pays delivery') },
+  ];
 
   const [form, setForm] = useState({
     goodsType: '',
@@ -75,7 +77,7 @@ const PostShipment = () => {
       .get(`/orders/${orderId}`)
       .then(({ data }) => {
         const order = data.order;
-        const goodsType = order.items.map((i) => i.product?.name).filter(Boolean).join(', ') || 'Order goods';
+        const goodsType = order.items.map((i) => i.product?.name).filter(Boolean).join(', ') || t('shipment:post.orderGoods', 'Order goods');
         const weight = order.items.reduce((sum, i) => sum + (i.product?.weightPerUnit || 0) * i.quantity, 0);
 
         setForm((f) => ({ ...f, goodsType, weight: weight || f.weight, deliveryPaidBy: 'buyer' }));
@@ -86,10 +88,10 @@ const PostShipment = () => {
           pincode: order.deliveryAddress.pincode,
           coordinates: order.deliveryAddress.location?.coordinates?.[0] ? order.deliveryAddress.location.coordinates : ['', ''],
         });
-        setPrefillNotice(`Pre-filled from order #${order._id.slice(-8).toUpperCase()} for ${order.buyer?.name}.`);
+        setPrefillNotice(t('shipment:post.prefillNotice', { id: order._id.slice(-8).toUpperCase(), name: order.buyer?.name, defaultValue: `Pre-filled from order #${order._id.slice(-8).toUpperCase()} for ${order.buyer?.name}.` }));
       })
-      .catch(() => setError('Could not load that order to pre-fill — you can still fill this in manually.'));
-  }, [orderId]);
+      .catch(() => setError(t('shipment:post.prefillError', 'Could not load that order to pre-fill — you can still fill this in manually.')));
+  }, [orderId, t]);
 
   const setField = (name) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -98,7 +100,7 @@ const PostShipment = () => {
 
   const useMyLocationForPickup = () => {
     if (!navigator.geolocation) {
-      setError('Geolocation is not available in this browser — enter pickup coordinates manually.');
+      setError(t('shipment:post.geoNotAvailable', 'Geolocation is not available in this browser — enter pickup coordinates manually.'));
       return;
     }
     setLocating(true);
@@ -108,7 +110,7 @@ const PostShipment = () => {
         setLocating(false);
       },
       () => {
-        setError('Could not read your location — enter pickup coordinates manually.');
+        setError(t('shipment:post.geoError', 'Could not read your location — enter pickup coordinates manually.'));
         setLocating(false);
       }
     );
@@ -122,7 +124,7 @@ const PostShipment = () => {
     setError('');
 
     if (!validCoords(pickup) || !validCoords(drop) || stops.some(s => !validCoords(s))) {
-      setError('Fill in complete pickup, all intermediate stops, and drop details, including coordinates.');
+      setError(t('shipment:post.incompleteError', 'Fill in complete pickup, all intermediate stops, and drop details, including coordinates.'));
       return;
     }
 
@@ -164,7 +166,7 @@ const PostShipment = () => {
       });
       setResult(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not post this shipment. Please check the details and try again.');
+      setError(err.response?.data?.message || t('shipment:post.submitError', 'Could not post this shipment. Please check the details and try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -173,66 +175,66 @@ const PostShipment = () => {
   if (result) {
     const { shipment, priceBreakdown, distanceKm } = result;
     return (
-      <DashboardLayout title="Shipment posted" subtitle="Now waiting for a driver to be matched by admin.">
+      <DashboardLayout title={t('shipment:result.title', 'Shipment posted')} subtitle={t('shipment:result.subtitle', 'Now waiting for a driver to be matched by admin.')}>
         <div className="max-w-lg rounded-2xl border border-primary/15 bg-secondary/10 p-6">
-          <p className="font-mono-ls text-[11px] text-primary">SHIPMENT #{shipment._id.slice(-8).toUpperCase()}</p>
+          <p className="font-mono-ls text-[11px] text-primary">{t('shipment:result.shipmentNo', 'SHIPMENT')} #{shipment._id.slice(-8).toUpperCase()}</p>
           <p className="mt-1 text-sm text-[#5B7A70]">
             {shipment.pickup.city} → {shipment.drop.city} · {distanceKm} km · {shipment.vehicleRequired.replace('_', ' ')}
           </p>
 
           <div className="mt-6 space-y-2 border-t border-primary/10 pt-4 font-mono-ls text-xs">
             <div className="flex justify-between text-[#5B7A70]">
-              <span>Distance charge</span>
+              <span>{t('shipment:breakdown.distance', 'Distance charge')}</span>
               <span>₹{priceBreakdown.distanceCharge}</span>
             </div>
             <div className="flex justify-between text-[#5B7A70]">
-              <span>Weight charge</span>
+              <span>{t('shipment:breakdown.weight', 'Weight charge')}</span>
               <span>₹{priceBreakdown.weightCharge}</span>
             </div>
             <div className="flex justify-between text-[#5B7A70]">
-              <span>Loading charge</span>
+              <span>{t('shipment:breakdown.loading', 'Loading charge')}</span>
               <span>₹{priceBreakdown.loadingCharge}</span>
             </div>
             <div className="flex justify-between text-[#5B7A70]">
-              <span>Toll (est.)</span>
+              <span>{t('shipment:breakdown.toll', 'Toll (est.)')}</span>
               <span>₹{priceBreakdown.toll}</span>
             </div>
             {priceBreakdown.permitCharge > 0 && (
               <div className="flex justify-between text-[#5B7A70]">
-                <span>Interstate permit</span>
+                <span>{t('shipment:breakdown.permit', 'Interstate permit')}</span>
                 <span>₹{priceBreakdown.permitCharge}</span>
               </div>
             )}
             {priceBreakdown.insuranceCharge > 0 && (
               <div className="flex justify-between text-[#5B7A70]">
-                <span>Insurance</span>
+                <span>{t('shipment:breakdown.insurance', 'Insurance')}</span>
                 <span>₹{priceBreakdown.insuranceCharge}</span>
               </div>
             )}
             <div className="flex justify-between text-[#5B7A70]">
-              <span>State tax</span>
+              <span>{t('shipment:breakdown.stateTax', 'State tax')}</span>
               <span>₹{priceBreakdown.stateTax}</span>
             </div>
             {priceBreakdown.promoDiscount > 0 && (
               <div className="flex justify-between text-[#00E676] font-bold">
-                <span>✓ Promo applied</span>
+                <span>✓ {t('shipment:breakdown.promo', 'Promo applied')}</span>
                 <span>-₹{priceBreakdown.promoDiscount}</span>
               </div>
             )}
             {priceBreakdown.surgeCharge > 0 && (
               <div className="flex justify-between text-warning font-bold">
-                <span>⚡ Surge pricing</span>
+                <span>⚡ {t('shipment:breakdown.surge', 'Surge pricing')}</span>
                 <span>₹{priceBreakdown.surgeCharge}</span>
               </div>
             )}
             <div className="flex justify-between border-t border-primary/10 pt-2 text-sm font-semibold text-primary">
-              <span>Estimated total</span>
+              <span>{t('shipment:breakdown.total', 'Estimated total')}</span>
               <span>₹{shipment.estimatedPrice}</span>
             </div>
           </div>
 
           <p className="mt-4 text-[11px] text-[#5B7A70]">
-            Final price may be lower if this load is matched with a driver already on a nearby empty return leg.
+            {t('shipment:result.disclaimer', 'Final price may be lower if this load is matched with a driver already on a nearby empty return leg.')}
           </p>
 
           <div className="mt-6 flex gap-3">
@@ -240,7 +242,7 @@ const PostShipment = () => {
               onClick={() => navigate('/shipper/dashboard')}
               className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary transition hover:shadow-glow"
             >
-              Back to dashboard
+              {t('shipment:result.back', 'Back to dashboard')}
             </button>
             <button
               onClick={() => {
@@ -249,7 +251,7 @@ const PostShipment = () => {
               }}
               className="rounded-lg border border-primary/15 px-5 py-2.5 text-sm text-primary/80 hover:border-primary/40"
             >
-              Post another
+              {t('shipment:result.postAnother', 'Post another')}
             </button>
           </div>
 
@@ -266,26 +268,26 @@ const PostShipment = () => {
   }
 
   return (
-    <DashboardLayout title="Post a shipment" subtitle="Tell us what's moving and where — we'll find a truck.">
+    <DashboardLayout title={t('shipment:post.title', 'Post a shipment')} subtitle={t('shipment:post.subtitle', 'Tell us what\'s moving and where — we\'ll find a truck.')}>
       {prefillNotice && (
         <div className="mb-6 max-w-3xl rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">{prefillNotice}</div>
       )}
       <form onSubmit={handleSubmit} className="max-w-3xl space-y-8">
         <section className="grid gap-4 rounded-xl border border-primary/10 bg-secondary/10 p-5 sm:grid-cols-2">
-          <FormInput label="GOODS TYPE" name="goodsType" value={form.goodsType} onChange={setField('goodsType')} placeholder="e.g. Textiles, machinery parts" />
-          <FormSelect label="VEHICLE REQUIRED" name="vehicleRequired" value={form.vehicleRequired} onChange={setField('vehicleRequired')} options={VEHICLE_OPTIONS} />
-          <FormInput label="WEIGHT (KG)" type="number" name="weight" value={form.weight} onChange={setField('weight')} placeholder="500" />
-          <FormInput label="VOLUME (M³, OPTIONAL)" type="number" name="volume" value={form.volume} onChange={setField('volume')} placeholder="2.5" required={false} />
-          <FormInput label="SCHEDULED DATE" type="date" name="scheduledDate" value={form.scheduledDate} onChange={setField('scheduledDate')} />
-          <FormInput label="SCHEDULED TIME" type="time" name="scheduledTime" value={form.scheduledTime} onChange={setField('scheduledTime')} required={false} />
+          <FormInput label={t('shipment:post.goodsType', 'GOODS TYPE')} name="goodsType" value={form.goodsType} onChange={setField('goodsType')} placeholder={t('shipment:post.goodsTypePlaceholder', 'e.g. Textiles, machinery parts')} />
+          <FormSelect label={t('shipment:post.vehicleRequired', 'VEHICLE REQUIRED')} name="vehicleRequired" value={form.vehicleRequired} onChange={setField('vehicleRequired')} options={VEHICLE_OPTIONS} />
+          <FormInput label={t('shipment:post.weight', 'WEIGHT (KG)')} type="number" name="weight" value={form.weight} onChange={setField('weight')} placeholder={t('dashboard:auto.500', "500")} />
+          <FormInput label={t('shipment:post.volume', 'VOLUME (M³, OPTIONAL)')} type="number" name="volume" value={form.volume} onChange={setField('volume')} placeholder={t('dashboard:auto.25', "2.5")} required={false} />
+          <FormInput label={t('shipment:post.date', 'SCHEDULED DATE')} type="date" name="scheduledDate" value={form.scheduledDate} onChange={setField('scheduledDate')} />
+          <FormInput label={t('shipment:post.time', 'SCHEDULED TIME')} type="time" name="scheduledTime" value={form.scheduledTime} onChange={setField('scheduledTime')} required={false} />
         </section>
 
-        <GeoPointFields label="PICKUP" value={pickup} onChange={setPickup} onUseMyLocation={useMyLocationForPickup} locating={locating} />
+        <GeoPointFields label={t('shipment:post.pickup', 'PICKUP')} value={pickup} onChange={setPickup} onUseMyLocation={useMyLocationForPickup} locating={locating} />
         
         {stops.map((stop, index) => (
           <div key={index} className="relative">
             <GeoPointFields 
-              label={`STOP ${index + 1}`} 
+              label={`${t('shipment:post.stop', 'STOP')} ${index + 1}`} 
               value={stop} 
               onChange={(val) => {
                 const newStops = [...stops];
@@ -298,7 +300,7 @@ const PostShipment = () => {
               onClick={() => setStops(stops.filter((_, i) => i !== index))}
               className="absolute top-4 right-4 text-xs font-bold text-danger hover:underline"
             >
-              Remove Stop
+              {t('shipment:post.removeStop', 'Remove Stop')}
             </button>
           </div>
         ))}
@@ -309,21 +311,21 @@ const PostShipment = () => {
             onClick={() => setStops([...stops, emptyGeoPoint])}
             className="text-xs font-bold text-accent hover:underline"
           >
-            + Add Intermediate Stop
+            {t('shipment:post.addStop', '+ Add Intermediate Stop')}
           </button>
         </div>
 
-        <GeoPointFields label="FINAL DROP" value={drop} onChange={setDrop} />
+        <GeoPointFields label={t('shipment:post.drop', 'FINAL DROP')} value={drop} onChange={setDrop} />
 
         {validCoords(pickup) && validCoords(drop) && (
           <section className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-            <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">ROUTE PREVIEW</h3>
+            <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('shipment:post.preview', 'ROUTE PREVIEW')}</h3>
             <div className="mt-4">
               <MapView
                 markers={[
-                  { id: 'pickup', lat: pickup.coordinates[1], lng: pickup.coordinates[0], label: `Pickup: ${pickup.address}` },
-                  ...stops.map((stop, i) => ({ id: `stop-${i}`, lat: stop.coordinates[1], lng: stop.coordinates[0], label: `Stop ${i+1}: ${stop.address}` })),
-                  { id: 'drop', lat: drop.coordinates[1], lng: drop.coordinates[0], label: `Drop: ${drop.address}` },
+                  { id: 'pickup', lat: pickup.coordinates[1], lng: pickup.coordinates[0], label: `${t('shipment:post.pickup')} ${pickup.address}` },
+                  ...stops.map((stop, i) => ({ id: `stop-${i}`, lat: stop.coordinates[1], lng: stop.coordinates[0], label: `${t('shipment:post.stop')} ${i+1}: ${stop.address}` })),
+                  { id: 'drop', lat: drop.coordinates[1], lng: drop.coordinates[0], label: `${t('shipment:post.drop')}: ${drop.address}` },
                 ]}
                 route={[
                   [pickup.coordinates[1], pickup.coordinates[0]],
@@ -337,27 +339,27 @@ const PostShipment = () => {
         )}
 
         <section className="grid gap-4 rounded-xl border border-primary/10 bg-secondary/10 p-5 sm:grid-cols-2">
-          <FormSelect label="DELIVERY PAYMENT" name="deliveryPaidBy" value={form.deliveryPaidBy} onChange={setField('deliveryPaidBy')} options={PAID_BY_OPTIONS} />
+          <FormSelect label={t('shipment:post.payment', 'DELIVERY PAYMENT')} name="deliveryPaidBy" value={form.deliveryPaidBy} onChange={setField('deliveryPaidBy')} options={PAID_BY_OPTIONS} />
           <label className="flex items-center gap-2 self-end pb-2.5">
             <input type="checkbox" checked={form.insuranceOpted} onChange={setField('insuranceOpted')} className="h-4 w-4 rounded border-primary/30 accent-accent" />
-            <span className="text-sm text-primary">Add shipment insurance</span>
+            <span className="text-sm text-primary">{t('shipment:post.insurance', 'Add shipment insurance')}</span>
           </label>
           <div className="sm:col-span-2">
             <FormTextarea
-              label="SPECIAL INSTRUCTIONS"
+              label={t('shipment:post.instructions', 'SPECIAL INSTRUCTIONS')}
               name="specialInstructions"
               value={form.specialInstructions}
               onChange={setField('specialInstructions')}
-              placeholder="Fragile items, loading dock access, contact person on site…"
+              placeholder={t('shipment:post.instructionsPlaceholder', 'Fragile items, loading dock access, contact person on site…')}
             />
           </div>
           <div className="sm:col-span-2">
             <FormInput
-              label="PROMO CODE (OPTIONAL)"
+              label={t('shipment:post.promo', 'PROMO CODE (OPTIONAL)')}
               name="promoCode"
               value={form.promoCode}
               onChange={setField('promoCode')}
-              placeholder="e.g. WELCOME10"
+              placeholder={t('dashboard:auto.egwelcome10', "e.g. WELCOME10")}
             />
           </div>
         </section>
@@ -369,7 +371,7 @@ const PostShipment = () => {
           disabled={submitting}
           className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-primary transition hover:shadow-glow disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? 'Posting…' : 'Get price & post shipment'}
+          {submitting ? t('shipment:post.posting', 'Posting…') : t('shipment:post.submit', 'Get price & post shipment')}
         </button>
       </form>
     </DashboardLayout>

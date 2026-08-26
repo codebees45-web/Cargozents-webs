@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import AuthLayout from '../components/common/AuthLayout';
@@ -13,6 +14,7 @@ const roleRedirect = {
 };
 
 const VerifyOtp = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const navigate = useNavigate();
   const location = useLocation();
   const { updateUser } = useAuth();
@@ -44,9 +46,8 @@ const VerifyOtp = () => {
   // 2. If we absolutely have no userId anywhere, render the safety fallback
   if (!userId) {
     return (
-      <AuthLayout eyebrow="VERIFY" title="Nothing to verify">
-        <p className="text-sm text-[#5B7A70]">
-          Start by <Link to="/signup" className="text-primary hover:underline">creating an account</Link>.
+      <AuthLayout eyebrow="VERIFY" title={t('dashboard:auto.nothingtoverify', "Nothing to verify")}>
+        <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.startby', "Start by")}<Link to="/signup" className="text-primary hover:underline">creating an account</Link>.
         </p>
       </AuthLayout>
     );
@@ -81,7 +82,7 @@ const VerifyOtp = () => {
   return (
     <AuthLayout
       eyebrow="VERIFY YOUR ACCOUNT"
-      title="Enter the code"
+      title={t('dashboard:auto.enterthecode', "Enter the code")}
       subtitle={email ? `We sent a 6-digit code to ${email}.` : 'Enter the 6-digit code sent to you.'}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -91,7 +92,7 @@ const VerifyOtp = () => {
           maxLength={6}
           value={otp}
           onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-          placeholder="••••••"
+          placeholder={t('dashboard:auto.text', "••••••")}
           className="w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-3 text-center font-mono-ls text-2xl tracking-[0.5em] text-primary outline-none focus:border-primary/60"
         />
 

@@ -70,7 +70,7 @@ const MatchesPanel = ({ shipmentId, onAssigned }) => {
               )}
               {m.isPrebooking && (
                 <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono-ls text-[10px] text-warning">
-                  📅 PRE-BOOKING
+                  PRE-BOOKING
                 </span>
               )}
               <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">

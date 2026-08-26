@@ -30,9 +30,11 @@ exports.createPayment = async (req, res) => {
     }
 
     const isProduct = order.orderType === "product";
-    const paymentStatus = isProduct ? order.productPaymentStatus : order.payment.status;
+    const paymentStatus = isProduct ? order.productPaymentStatus : order.payment?.status;
 
-    if (paymentStatus === "Paid") {
+    // Schema enum uses lowercase "paid" — guard against the previously broken
+    // uppercase "Paid" comparison that let duplicate payments slip through.
+    if (paymentStatus === "paid") {
       return res.status(400).json({
         success: false,
         message: "This order has already been paid for",
@@ -133,12 +135,12 @@ exports.verifyPayment = async (req, res) => {
     }
 
     const isProduct = order.orderType === "product";
-    const paymentStatus = isProduct ? order.productPaymentStatus : order.payment.status;
+    const paymentStatus = isProduct ? order.productPaymentStatus : order.payment?.status;
 
     // Idempotency: if this order was already marked paid (e.g. a retried
     // request, or the client double-submitting), don't regenerate a
     // second invoice or re-run side effects.
-    if (paymentStatus === "Paid") {
+    if (paymentStatus === "paid") {
       return res.json({
         success: true,
         message: "Payment already verified",
@@ -148,18 +150,20 @@ exports.verifyPayment = async (req, res) => {
     const invoice = await generateInvoice(order);
 
     if (isProduct) {
-      order.productPaymentStatus = "Paid";
+      // Product orders use the dedicated order.status field read by the
+      // buyer dashboard. Freight orders use tracking.currentStatus instead.
+      order.productPaymentStatus = "paid";
+      order.status = "delivered";
     } else {
-      order.payment.status = "Paid";
+      order.payment.status = "paid";
+      order.tracking.currentStatus = "Completed";
     }
-
     order.payment.invoiceNumber = invoice.invoiceNo;
     order.payment.invoiceUrl = `/api/orders/${order._id}/invoice`;
     order.payment.paidAt = new Date();
     order.payment.razorpayPaymentId = razorpay_payment_id;
     order.payment.razorpaySignature = razorpay_signature;
 
-    order.tracking.currentStatus = "Completed";
 
     await order.save();
 

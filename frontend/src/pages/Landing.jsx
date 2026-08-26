@@ -6,8 +6,10 @@ import RolesSection from '../components/landing/RolesSection';
 import CtaSection from '../components/landing/CtaSection';
 import Logo from '../components/common/Logo';
 import CrtOverlay from '../components/common/CrtOverlay';
+import { useTranslation } from 'react-i18next';
 
 const Landing = () => {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-background relative">
       <CrtOverlay />
@@ -50,12 +52,12 @@ const Landing = () => {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 md:flex-row">
           <Logo size="sm" />
           <nav className="flex gap-6 font-mono-ls text-[11px] text-[#5B7A70]">
-            <a href="/faqs" className="transition-colors hover:text-primary">FAQS</a>
-            <a href="/terms" className="transition-colors hover:text-primary">TERMS</a>
-            <a href="/privacy" className="transition-colors hover:text-primary">PRIVACY</a>
+            <a href="/faqs" className="transition-colors hover:text-primary">{t('footer.faqs')}</a>
+            <a href="/terms" className="transition-colors hover:text-primary">{t('footer.terms')}</a>
+            <a href="/privacy" className="transition-colors hover:text-primary">{t('footer.privacy')}</a>
           </nav>
           <p className="font-mono-ls text-xs text-[#5B7A70]">
-            &copy; {new Date().getFullYear()} LOADSHARE. BUILT FOR INDIAN FREIGHT.
+            &copy; {new Date().getFullYear()} CARGOZENTS. {t('footer.builtFor')}
           </p>
         </div>
       </footer>

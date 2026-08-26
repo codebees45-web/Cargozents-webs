@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import MarketingLayout from '../components/marketing/MarketingLayout';
 
 const sections = [
@@ -24,8 +25,9 @@ const sections = [
 ];
 
 const Terms = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   return (
-    <MarketingLayout eyebrow="LEGAL" title="Terms of Service" subtitle="Last updated July 2026.">
+    <MarketingLayout eyebrow="LEGAL" title={t('dashboard:auto.termsofservice', "Terms of Service")} subtitle={t('dashboard:auto.lastupdatedjuly', "Last updated July 2026.")}>
       <div className="space-y-8">
         {sections.map((s) => (
           <div key={s.title}>

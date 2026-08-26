@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import { Truck, PackageSearch } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const ProblemSection = () => {
+  const { t } = useTranslation('home');
   return (
     <section className="border-b border-primary/10 px-6 py-24 md:px-16 overflow-hidden">
       <div className="mx-auto max-w-6xl">
@@ -12,10 +14,10 @@ const ProblemSection = () => {
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
           <span className="font-mono-ls text-xs tracking-[0.2em] text-primary/80">
-            THE BACKHAUL PROBLEM
+            {t('problem.eyebrow')}
           </span>
           <h2 className="mt-4 max-w-xl font-display text-3xl font-bold text-primary md:text-4xl">
-            Half the trip is usually wasted.
+            {t('problem.title')}
           </h2>
         </motion.div>
 
@@ -32,16 +34,16 @@ const ProblemSection = () => {
               <Truck className="h-6 w-6" />
             </div>
             <span className="block font-mono-ls text-[11px] tracking-[0.15em] text-[#FF6B6B]">
-              WITHOUT CARGOZENTS
+              {t('problem.without.label')}
             </span>
             <h3 className="mt-3 font-display text-xl font-semibold text-primary">
-              The return trip runs empty.
+              {t('problem.without.title')}
             </h3>
             <ul className="mt-5 space-y-3">
               {[
-                'Truck delivers, then drives back with nothing on board.',
-                'Diesel, tolls, and driver time are spent for zero revenue.',
-                'The next shipment waits for a truck that was already on the road.',
+                t('problem.without.line1'),
+                t('problem.without.line2'),
+                t('problem.without.line3'),
               ].map((line, i) => (
                 <motion.li 
                   key={i}
@@ -79,16 +81,16 @@ const ProblemSection = () => {
               <PackageSearch className="h-6 w-6" />
             </div>
             <span className="relative z-10 block font-mono-ls text-[11px] tracking-[0.15em] text-success">
-              WITH CARGOZENTS
+              {t('problem.with.label')}
             </span>
             <h3 className="relative z-10 mt-3 font-display text-xl font-semibold text-primary">
-              The return trip earns.
+              {t('problem.with.title')}
             </h3>
             <ul className="relative z-10 mt-5 space-y-3">
               {[
-                'A nearby shipment is matched to the truck\u2019s return route.',
-                'The driver earns on a leg that used to be a pure cost.',
-                'The shipper gets a truck that was already headed their way.',
+                t('problem.with.line1'),
+                t('problem.with.line2'),
+                t('problem.with.line3'),
               ].map((line, i) => (
                 <motion.li 
                   key={i}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
@@ -21,8 +22,6 @@ const STATUS_STYLES = {
   cancelled: 'bg-danger/10 text-danger',
 };
 
-// Freight ("Book Shipment") orders track their status separately, on
-// tracking.currentStatus, using its own vocabulary.
 const SHIPMENT_STATUS_STYLES = {
   Submitted: 'bg-secondary text-primary/70',
   'Admin Review': 'bg-primary/10 text-primary',
@@ -38,49 +37,55 @@ const SHIPMENT_STATUS_STYLES = {
   Cancelled: 'bg-danger/10 text-danger',
 };
 
-const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const formatDate = (iso, lng) =>
+  new Date(iso).toLocaleDateString(lng === 'en' ? 'en-IN' : lng, { day: 'numeric', month: 'short', year: 'numeric' });
 
-// Normalizes a product order or a freight/shipment order into the same
-// shape so the list below doesn't need to branch everywhere.
-const describeOrder = (o) => {
-  if (o.orderType === 'shipment') {
-    const status = o.tracking?.currentStatus || 'Submitted';
-    return {
-      title: o.goods?.name || 'Shipment',
-      extraCount: 0,
-      thumb: null,
-      amount: o.pricing?.totalAmount || 0,
-      statusLabel: status.toUpperCase(),
-      statusClass: SHIPMENT_STATUS_STYLES[status] || 'bg-secondary text-primary/70',
-      isDelivered: ['Delivered', 'Completed'].includes(status),
-      isCancelled: status === 'Cancelled',
-      isActive: !['Delivered', 'Completed', 'Cancelled'].includes(status),
-      isProduct: false,
-    };
-  }
-  const status = o.status || 'placed';
-  return {
-    title: o.items?.[0]?.product?.name || 'Order',
-    extraCount: (o.items?.length || 1) - 1,
-    thumb: o.items?.[0]?.product?.images?.[0],
-    amount: o.productTotal || 0,
-    statusLabel: status.replace(/_/g, ' ').toUpperCase(),
-    statusClass: STATUS_STYLES[status] || 'bg-secondary text-primary/70',
-    isDelivered: status === 'delivered',
-    isCancelled: status === 'cancelled',
-    isActive: ACTIVE_STATUSES.includes(status),
-    isProduct: true,
-  };
+const getStatusKey = (status) => {
+  if (!status) return status;
+  // Convert "In Transit" to "inTransit", "out_for_delivery" to "outForDelivery"
+  return status.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m, chr) => chr.toUpperCase());
 };
 
 const BuyerDashboard = () => {
+
+  const { t, i18n } = useTranslation(['dashboard', 'common']);
   const [orders, setOrders] = useState(null);
-  const [reviewTarget, setReviewTarget] = useState(null); // order being rated, or null
+  const [reviewTarget, setReviewTarget] = useState(null);
   const [reorderNote, setReorderNote] = useState('');
   const { cart, restoreOrder } = useCart();
   const navigate = useNavigate();
   const pollRef = useRef(null);
+
+  const describeOrder = (o) => {
+    if (o.orderType === 'shipment') {
+      const status = o.tracking?.currentStatus || 'Submitted';
+      return {
+        title: o.goods?.name || t('dashboard:buyer.shipment', 'Shipment'),
+        extraCount: 0,
+        thumb: null,
+        amount: o.pricing?.totalAmount || 0,
+        statusLabel: t(`common:status.${getStatusKey(status)}`, status).toUpperCase(),
+        statusClass: SHIPMENT_STATUS_STYLES[status] || 'bg-secondary text-primary/70',
+        isDelivered: ['Delivered', 'Completed'].includes(status),
+        isCancelled: status === 'Cancelled',
+        isActive: !['Delivered', 'Completed', 'Cancelled'].includes(status),
+        isProduct: false,
+      };
+    }
+    const status = o.status || 'placed';
+    return {
+      title: o.items?.[0]?.product?.name || t('dashboard:buyer.order', 'Order'),
+      extraCount: (o.items?.length || 1) - 1,
+      thumb: o.items?.[0]?.product?.images?.[0],
+      amount: o.productTotal || 0,
+      statusLabel: t(`common:status.${getStatusKey(status)}`, status.replace(/_/g, ' ')).toUpperCase(),
+      statusClass: STATUS_STYLES[status] || 'bg-secondary text-primary/70',
+      isDelivered: status === 'delivered',
+      isCancelled: status === 'cancelled',
+      isActive: ACTIVE_STATUSES.includes(status),
+      isProduct: true,
+    };
+  };
 
   const markReviewed = (orderId) => {
     setOrders((prev) => prev.map((o) => (o._id === orderId ? { ...o, hasReview: true } : o)));
@@ -95,9 +100,6 @@ const BuyerDashboard = () => {
 
   useEffect(() => {
     fetchOrders();
-    // Poll while any order is still moving through its lifecycle, same as
-    // Swiggy's live order-status refresh — stop once nothing is active to
-    // avoid needless requests.
     pollRef.current = setInterval(() => {
       setOrders((prev) => {
         if (prev?.some((o) => describeOrder(o).isActive)) fetchOrders();
@@ -109,12 +111,12 @@ const BuyerDashboard = () => {
 
   const handleReorder = (order) => {
     if (cart.items.length > 0 && cart.shipperId !== (order.shipper?._id || order.shipper)) {
-      const confirmed = window.confirm('This will replace the items currently in your cart. Continue?');
+      const confirmed = window.confirm(t('dashboard:buyer.replaceCartConfirm', 'This will replace the items currently in your cart. Continue?'));
       if (!confirmed) return;
     }
     const result = restoreOrder(order);
     if (result === 'unavailable') {
-      setReorderNote('None of the items from that order are available right now.');
+      setReorderNote(t('dashboard:buyer.unavailableNote', 'None of the items from that order are available right now.'));
       return;
     }
     navigate('/buyer/checkout');
@@ -124,12 +126,12 @@ const BuyerDashboard = () => {
   const activeOrderView = activeOrder ? describeOrder(activeOrder) : null;
 
   return (
-    <DashboardLayout title="My orders" subtitle="Your past and current orders.">
+    <DashboardLayout title={t('dashboard:buyer.title', 'My orders')} subtitle={t('dashboard:buyer.subtitle', 'Your past and current orders.')}>
       {activeOrderView && (
         <div className="mb-8 rounded-xl border border-primary/30 bg-primary/5 px-5 py-4">
-          <p className="font-mono-ls text-[11px] text-primary">ACTIVE ORDER</p>
+          <p className="font-mono-ls text-[11px] text-primary">{t('dashboard:buyer.activeOrder', 'ACTIVE ORDER')}</p>
           <p className="mt-1 text-sm text-primary">
-            ₹{activeOrderView.amount} · {activeOrderView.statusLabel.replace(/_/g, ' ')}
+            ₹{activeOrderView.amount} · {activeOrderView.statusLabel}
           </p>
         </div>
       )}
@@ -141,12 +143,12 @@ const BuyerDashboard = () => {
       )}
 
       <section>
-        <h2 className="font-display text-lg font-semibold text-primary">Order history</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:buyer.orderHistory', 'Order history')}</h2>
         <div className="mt-4">
           {orders === null ? (
             <TruckLoader fullScreen={false} />
           ) : orders.length === 0 ? (
-            <EmptyState title="No orders yet" body="Your past and current orders will show up here once you place one." />
+            <EmptyState title={t('dashboard:buyer.noOrdersTitle', 'No orders yet')} body={t('dashboard:buyer.noOrdersBody', 'Your past and current orders will show up here once you place one.')} />
           ) : (
             <ul className="space-y-3">
               {orders.map((o) => {
@@ -173,11 +175,11 @@ const BuyerDashboard = () => {
                           <div className="min-w-0">
                             <p className="truncate font-display text-sm font-semibold text-primary">
                               {view.title}
-                              {view.extraCount > 0 && <span className="text-muted"> +{view.extraCount} more</span>}
-                              {!view.isProduct && <span className="ml-2 text-[10px] font-mono-ls text-muted/70">FREIGHT</span>}
+                              {view.extraCount > 0 && <span className="text-muted"> {t('dashboard:buyer.more', { count: view.extraCount, defaultValue: `+${view.extraCount} more` })}</span>}
+                              {!view.isProduct && <span className="ml-2 text-[10px] font-mono-ls text-muted/70">{t('dashboard:buyer.freight', 'FREIGHT')}</span>}
                             </p>
                             <p className="mt-0.5 font-mono-ls text-[10px] text-muted">
-                              #{o._id.slice(-6).toUpperCase()} · {formatDate(o.createdAt)}
+                              #{o._id.slice(-6).toUpperCase()} · {formatDate(o.createdAt, i18n.language)}
                             </p>
                           </div>
                           <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono-ls text-[9px] tracking-wide ${view.statusClass}`}>
@@ -192,25 +194,25 @@ const BuyerDashboard = () => {
                               to={`/buyer/orders/${o._id}`}
                               className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
                             >
-                              Details
+                              {t('dashboard:buyer.details', 'Details')}
                             </Link>
                             {view.isActive && (
                               <Link
                                 to={`/buyer/orders/${o._id}/track`}
                                 className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
                               >
-                                Track
+                                {t('dashboard:buyer.track', 'Track')}
                               </Link>
                             )}
                             {view.isProduct && view.isDelivered &&
                               (o.hasReview ? (
-                                <span className="self-center font-mono-ls text-[11px] text-success">RATED</span>
+                                <span className="self-center font-mono-ls text-[11px] text-success">{t('dashboard:buyer.rated', 'RATED')}</span>
                               ) : (
                                 <button
                                   onClick={() => setReviewTarget(o)}
                                   className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
                                 >
-                                  Rate shipper
+                                  {t('dashboard:buyer.rateShipper', 'Rate shipper')}
                                 </button>
                               ))}
                             {view.isProduct && (view.isDelivered || view.isCancelled) && (
@@ -218,7 +220,7 @@ const BuyerDashboard = () => {
                                 onClick={() => handleReorder(o)}
                                 className="rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-primary transition hover:shadow-glow"
                               >
-                                Reorder
+                                {t('dashboard:buyer.reorder', 'Reorder')}
                               </button>
                             )}
                           </div>
@@ -235,8 +237,8 @@ const BuyerDashboard = () => {
 
       {reviewTarget && (
         <ReviewModal
-          title="Rate this shipper"
-          subtitle={`For your ₹${reviewTarget.productTotal} order`}
+          title={t('dashboard:buyer.rateTitle', 'Rate this shipper')}
+          subtitle={t('dashboard:buyer.rateSubtitle', { amount: reviewTarget.productTotal, defaultValue: `For your ₹${reviewTarget.productTotal} order` })}
           onSubmit={async (rating, comment) => {
             await reviewOrderShipper(reviewTarget._id, rating, comment);
             markReviewed(reviewTarget._id);

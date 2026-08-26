@@ -1,8 +1,10 @@
 import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Truck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const Hero = () => {
+  const { t } = useTranslation('home');
   const containerRef = useRef(null);
 
   // Setup scroll-driven animation tied to the hero section's visibility in viewport
@@ -18,7 +20,7 @@ const Hero = () => {
   return (
     <section 
       ref={containerRef} 
-      className="relative overflow-hidden pt-32 pb-24 md:px-16 min-h-[90vh] flex items-center bg-white text-primary"
+      className="relative overflow-hidden pt-32 pb-24 md:px-16 min-h-[90vh] flex items-center bg-transparent text-primary"
     >
       {/* SVG Clip Path Definition for the swooping curve */}
       <svg className="absolute w-0 h-0" aria-hidden="true">
@@ -60,32 +62,29 @@ const Hero = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
         >
-          <span className="font-mono-ls text-xs tracking-[0.2em] text-primary/80">
-            BACKHAUL FREIGHT NETWORK
+          <span className="font-mono-ls text-xs tracking-[0.2em] text-muted">
+            {t('hero.eyebrow')}
           </span>
-          <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.05] text-[#0A261D] md:text-5xl lg:text-[3.5rem]">
-            Every <span className="text-[#00C853]">empty</span> truck<br />
-            is a shipment<br />
-            <span className="text-[#00C853]">waiting</span> to happen.
+          <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.05] text-primary md:text-5xl lg:text-[3.5rem]">
+            {t('hero.title1')}<br />
+            {t('hero.title2')}
           </h1>
-          <p className="mt-8 max-w-md text-sm font-medium leading-relaxed text-[#5B7A70] md:text-base">
-            Cargozents connects buyers, shippers, and drivers on one network —
-            so a truck heading back empty picks up someone else's load instead.
-            Less wasted diesel, more driver income, faster delivery for everyone.
+          <p className="mt-8 max-w-md text-sm font-medium leading-relaxed text-muted md:text-base">
+            {t('hero.subtitle')}
           </p>
           <div className="mt-6 flex flex-wrap gap-4">
             <a
               href="/signup?role=shipper"
-              className="group flex items-center gap-2 rounded-lg bg-[#00C853] px-6 py-3 font-semibold text-white shadow-lg shadow-[#00C853]/30 transition-all duration-200 hover:scale-105 hover:shadow-[0_0_20px_rgba(0,200,83,0.5)]"
+              className="group flex items-center gap-2 rounded-lg bg-accent px-6 py-3 font-semibold text-background shadow-lg shadow-accent/30 transition-all duration-200 hover:scale-105 hover:shadow-[0_0_20px_rgba(var(--color-accent),0.5)]"
             >
-              Post a shipment
+              {t('hero.postShipment')}
               <Truck className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
             </a>
             <a
               href="/signup?role=driver"
-              className="rounded-lg border-2 border-[#00C853] bg-transparent px-6 py-3 font-semibold text-[#00C853] backdrop-blur-sm transition-all duration-200 hover:bg-[#00C853] hover:text-white"
+              className="rounded-lg border-2 border-accent bg-transparent px-6 py-3 font-semibold text-accent backdrop-blur-sm transition-all duration-200 hover:bg-accent hover:text-background"
             >
-              Drive with Cargozents
+              {t('hero.drive')}
             </a>
           </div>
         </motion.div>

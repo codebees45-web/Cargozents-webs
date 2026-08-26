@@ -18,6 +18,16 @@ import mapsService from "../../services/mapsService";
 import ShipmentRouteMap from "../../components/buyer/ShipmentRouteMap";
 import AIPricePredictor from "../../components/common/AIPricePredictor";
 
+const mapBuyerVehicleToBackendType = (name) => {
+  if (!name) return 'other';
+  const n = name.toLowerCase();
+  if (n.includes('van')) return 'cargo_van';
+  if (n.includes('pickup')) return 'pickup_truck';
+  if (n.includes('box')) return 'box_truck';
+  if (n.includes('semi')) return 'semi_truck';
+  return 'other';
+};
+
 export default function BookShipment() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);

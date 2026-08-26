@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Doughnut, Bar } from 'react-chartjs-2';
 import {
@@ -70,6 +71,7 @@ const StatCard = ({ label, value }) => (
 );
 
 const AdminReports = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   // Version 1 State (Table & Summary)
   const [summary, setSummary] = useState(null);
   const [summaryError, setSummaryError] = useState('');
@@ -177,7 +179,7 @@ const AdminReports = () => {
   };
 
   return (
-    <DashboardLayout title="Reports" subtitle="Platform-wide shipment revenue and network performance.">
+    <DashboardLayout title={t('dashboard:auto.reports', "Reports")} subtitle={t('dashboard:auto.platformwideshi', "Platform-wide shipment revenue and network performance.")}>
       {/* Error Banners */}
       {(summaryError || analyticsError) && (
         <div className="mb-6 space-y-1">
@@ -189,31 +191,31 @@ const AdminReports = () => {
       {/* High-Level Stats Grid (Combined from V1 and V2) */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-4">
         <StatCard
-          label="TODAY'S REVENUE"
+          label={t('dashboard:auto.todaysrevenue', "TODAY'S REVENUE")}
           value={analytics ? currency(analytics.todaysRevenue) : '—'}
         />
         <StatCard
-          label="TOTAL REVENUE"
+          label={t('dashboard:auto.totalrevenue', "TOTAL REVENUE")}
           value={analytics ? currency(analytics.totalRevenue) : summary ? currency(summary.totalRevenue) : '—'}
         />
         <StatCard
-          label="AVERAGE PER SHIPMENT"
+          label={t('dashboard:auto.averagepershipm', "AVERAGE PER SHIPMENT")}
           value={summary ? currency(summary.averageRevenue) : '—'}
         />
         <StatCard
-          label="TOTAL DELIVERED"
+          label={t('dashboard:auto.totaldelivered', "TOTAL DELIVERED")}
           value={analytics ? analytics.totalDelivered : summary ? summary.totalShipments : '—'}
         />
         <StatCard 
-          label="ACTIVE SHIPMENTS" 
+          label={t('dashboard:auto.activeshipments', "ACTIVE SHIPMENTS")} 
           value={analytics ? analytics.activeShipments : '—'} 
         />
         <StatCard 
-          label="PENDING VERIFICATIONS" 
+          label={t('dashboard:auto.pendingverifica', "PENDING VERIFICATIONS")} 
           value={analytics ? analytics.pendingVerifications : '—'} 
         />
         <StatCard
-          label="BACKHAUL MATCH RATE"
+          label={t('dashboard:auto.backhaulmatchra', "BACKHAUL MATCH RATE")}
           value={analytics ? `${analytics.backhaulMatchRate}%` : '—'}
         />
       </div>
@@ -222,15 +224,15 @@ const AdminReports = () => {
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         {/* Top Shippers (V1) */}
         <section>
-          <h2 className="font-display text-lg font-semibold text-primary">Top shippers by revenue</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.topshippersbyre', "Top shippers by revenue")}</h2>
           <div className="mt-4 overflow-hidden rounded-xl border border-primary/10">
             {summary ? (
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-                    <th className="px-4 py-3 font-medium">SHIPPER</th>
-                    <th className="px-4 py-3 font-medium">SHIPMENTS</th>
-                    <th className="px-4 py-3 font-medium">REVENUE</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipments', "SHIPMENTS")}</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-primary/5">
@@ -251,12 +253,12 @@ const AdminReports = () => {
 
         {/* Status Breakdown Chart (V2) */}
         <section>
-          <h2 className="font-display text-lg font-semibold text-primary">Shipment status breakdown</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.shipmentstatusb', "Shipment status breakdown")}</h2>
           <div className="mt-4 flex h-[280px] items-center justify-center rounded-xl border border-primary/10 bg-secondary/10 p-6">
             {analytics === null ? (
               <TruckLoader fullScreen={false} />
             ) : statusEntries.length === 0 ? (
-              <p className="text-sm text-[#5B7A70]">No shipments yet.</p>
+              <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentsyet', "No shipments yet.")}</p>
             ) : (
               <div className="h-full w-full max-w-xs">
                 <Doughnut
@@ -275,7 +277,7 @@ const AdminReports = () => {
 
         {/* Revenue by Status (V1) */}
         <section>
-          <h2 className="font-display text-lg font-semibold text-primary">Revenue by status</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.revenuebystatus', "Revenue by status")}</h2>
           <div className="mt-4 space-y-4 rounded-xl border border-primary/10 bg-secondary/20 p-5">
             {summary ? (
               summary.byStatus.map((s) => (
@@ -306,7 +308,7 @@ const AdminReports = () => {
 
         {/* Backhaul Matching (V2) */}
         <section>
-          <h2 className="font-display text-lg font-semibold text-primary">Backhaul matching efficiency</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.backhaulmatchin', "Backhaul matching efficiency")}</h2>
           <div className="mt-4 rounded-xl border border-primary/10 bg-secondary/10 p-6">
             {analytics === null ? (
               <TruckLoader fullScreen={false} />
@@ -339,7 +341,7 @@ const AdminReports = () => {
           ) : trend === null ? (
             <TruckLoader fullScreen={false} />
           ) : trend.length === 0 ? (
-            <p className="text-sm text-[#5B7A70]">No shipment activity in this window yet.</p>
+            <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentactiv', "No shipment activity in this window yet.")}</p>
           ) : (
             <Bar
               data={trendChartData}
@@ -371,22 +373,20 @@ const AdminReports = () => {
       {/* Shipment Records Data Table (V1) */}
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold text-primary">All shipment records</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.allshipmentreco', "All shipment records")}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search tracking #, shipper, city…"
+                placeholder={t('dashboard:auto.searchtrackings', "Search tracking #, shipper, city…")}
                 className="w-64 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
               />
               <button
                 type="submit"
                 className="rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40"
-              >
-                Search
-              </button>
+              >{t('dashboard:auto.search', "Search")}</button>
             </form>
 
             <select
@@ -414,19 +414,17 @@ const AdminReports = () => {
               <TruckLoader fullScreen={false} />
             </div>
           ) : rows.length === 0 ? (
-            <p className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-8 text-center text-sm text-[#5B7A70]">
-              No shipment records match this filter.
-            </p>
+            <p className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-8 text-center text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentrecor', "No shipment records match this filter.")}</p>
           ) : (
             <div className="overflow-hidden rounded-xl border border-primary/10">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
                     <th className="px-4 py-3 font-medium">TRACKING #</th>
-                    <th className="px-4 py-3 font-medium">SHIPPER</th>
-                    <th className="px-4 py-3 font-medium">ROUTE</th>
-                    <th className="px-4 py-3 font-medium">STATUS</th>
-                    <th className="px-4 py-3 font-medium">REVENUE</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.route', "ROUTE")}</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
+                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-primary/5">
@@ -464,16 +462,12 @@ const AdminReports = () => {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={!meta.hasPrevPage}
                 className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-40"
-              >
-                Previous
-              </button>
+              >{t('dashboard:auto.previous', "Previous")}</button>
               <button
                 onClick={() => setPage((p) => p + 1)}
                 disabled={!meta.hasNextPage}
                 className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-40"
-              >
-                Next
-              </button>
+              >{t('dashboard:auto.next', "Next")}</button>
             </div>
           </div>
         )}

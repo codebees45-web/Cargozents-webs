@@ -1,0 +1,11 @@
+{
+  "eyebrow": "தொடர்பு",
+  "title": "எங்களிடம் பேசுங்கள்.",
+  "subtitle": "விலை, கப்பல் ஏற்றுமதி அல்லது வேறு எதற்கும் கேள்விகள்.",
+  "namePlaceholder": "உங்கள் பெயர்",
+  "emailPlaceholder": "you@example.com",
+  "messagePlaceholder": "நாங்கள் எப்படி உதவலாம்?",
+  "sendButton": "செய்தி அனுப்பு",
+  "messageSent": "செய்தி அனுப்பப்பட்டது",
+  "weWillReply": "நாங்கள் {{email}} இல் உங்களை தொடர்புகொள்வோம்."
+}

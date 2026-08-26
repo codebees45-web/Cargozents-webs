@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api from '../../services/api';
 import DriverTripMap from './DriverTripMap';
+import ChatPanel from '../chat/ChatPanel';
 
 // Statuses where the driver is actively en route and should be able to
 // see the route map and share their live GPS position.
@@ -40,6 +41,7 @@ const LoadCard = ({ shipment, onUpdated }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showMap, setShowMap] = useState(false);
+  const [showChat, setShowChat] = useState(false);
   const isTrackable = TRACKABLE_STATUSES.includes(shipment.status);
 
   const respond = async (accept) => {
@@ -82,7 +84,7 @@ const LoadCard = ({ shipment, onUpdated }) => {
           <p className="mt-1 text-xs text-[#5B7A70]">
             {shipment.goodsType} · {shipment.weight}kg · ₹{shipment.finalPrice || shipment.estimatedPrice}
             {shipment.isBackhaulMatch && <span className="ml-2 text-success">BACKHAUL MATCH</span>}
-            {shipment.isPrebooking && <span className="ml-2 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">📅 PRE-BOOKED</span>}
+            {shipment.isPrebooking && <span className="ml-2 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">PRE-BOOKED</span>}
           </p>
           {shipment.shipper?.name && <p className="mt-1 text-xs text-[#5B7A70]">Shipper: {shipment.shipper.name} · {shipment.shipper.phone}</p>}
         </div>
@@ -122,13 +124,22 @@ const LoadCard = ({ shipment, onUpdated }) => {
           )}
 
           {isTrackable && (
-            <button
-              type="button"
-              onClick={() => setShowMap((v) => !v)}
-              className="rounded-lg border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40"
-            >
-              {showMap ? 'Hide map' : 'Route & GPS'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setShowMap((v) => !v)}
+                className="rounded-lg border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40"
+              >
+                {showMap ? 'Hide map' : 'Route & GPS'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowChat(true)}
+                className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
+              >
+                💬 Chat
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -136,6 +147,9 @@ const LoadCard = ({ shipment, onUpdated }) => {
       {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 
       {isTrackable && showMap && <DriverTripMap shipmentId={shipment._id} />}
+      {isTrackable && showChat && (
+        <ChatPanel shipmentId={shipment._id} onClose={() => setShowChat(false)} />
+      )}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from "react";
 import { Brain, RefreshCw, TrendingUp, AlertTriangle, CheckCircle2 } from "lucide-react";
 import DashboardLayout from "../components/common/DashboardLayout";
@@ -42,6 +43,7 @@ const vehicleLabel = (name) => {
 };
 
 const AdminAIPricing = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [model, setModel] = useState(null); // null = loading, object = loaded
   const [error, setError] = useState("");
   const [retraining, setRetraining] = useState(false);
@@ -96,14 +98,14 @@ const AdminAIPricing = () => {
 
   return (
     <DashboardLayout
-      title="AI Pricing"
-      subtitle="Monitor the freight price predictor model and trigger retraining."
+      title={t('dashboard:auto.aipricing', "AI Pricing")}
+      subtitle={t('dashboard:auto.monitorthefreig', "Monitor the freight price predictor model and trigger retraining.")}
     >
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
       {model === null ? (
         <div className="py-16">
-          <TruckLoader fullScreen={false} label="Loading model status…" />
+          <TruckLoader fullScreen={false} label={t('dashboard:auto.loadingmodelsta', "Loading model status…")} />
         </div>
       ) : (
         <>
@@ -135,20 +137,20 @@ const AdminAIPricing = () => {
           {/* Stat cards */}
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <StatCard
-              label="STATUS"
+              label={t('dashboard:auto.status', "STATUS")}
               value={model.trained ? "Trained" : "Warming up"}
             />
             <StatCard
-              label="TRAINING SAMPLES"
+              label={t('dashboard:auto.trainingsamples', "TRAINING SAMPLES")}
               value={model.trained ? model.sampleSize : `${model.sampleSize} / ${model.samplesNeeded}`}
               hint="Delivered shipments with finalPrice"
             />
             <StatCard
-              label="R² (FIT QUALITY)"
+              label={t('dashboard:auto.rfitquality', "R² (FIT QUALITY)")}
               value={model.trained ? model.rSquared.toFixed(3) : "—"}
               hint={model.trained ? "Closer to 1.0 is a better fit" : undefined}
             />
-            <StatCard label="LAST TRAINED" value={model.trained ? dateTime(model.trainedAt) : "—"} />
+            <StatCard label={t('dashboard:auto.lasttrained', "LAST TRAINED")} value={model.trained ? dateTime(model.trainedAt) : "—"} />
           </div>
 
           {/* Retrain action */}
@@ -172,12 +174,8 @@ const AdminAIPricing = () => {
           {/* Coefficients */}
           <section className="mt-8">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-primary">
-              <Brain className="h-5 w-5" />
-              Feature weights
-            </h2>
-            <p className="mt-1 text-sm text-[#5B7A70]">
-              How much each factor pushes the predicted price up or down, relative to the base fare.
-            </p>
+              <Brain className="h-5 w-5" />{t('dashboard:auto.featureweights', "Feature weights")}</h2>
+            <p className="mt-1 text-sm text-[#5B7A70]">{t('dashboard:auto.howmucheachfact', "How much each factor pushes the predicted price up or down, relative to the base fare.")}</p>
 
             <div className="mt-4 rounded-xl border border-primary/10 bg-secondary/10 p-5">
               {!model.trained ? (
@@ -186,12 +184,12 @@ const AdminAIPricing = () => {
                   enough delivered shipments to train on.
                 </p>
               ) : coefficientEntries.length === 0 ? (
-                <p className="text-sm text-[#5B7A70]">No feature data available.</p>
+                <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.nofeaturedataav', "No feature data available.")}</p>
               ) : (
                 <div className="space-y-3">
                   {biasEntry && (
                     <div className="flex items-center justify-between border-b border-primary/10 pb-3 text-sm">
-                      <span className="font-mono-ls text-xs tracking-wide text-primary">BASE FARE</span>
+                      <span className="font-mono-ls text-xs tracking-wide text-primary">{t('dashboard:auto.basefare', "BASE FARE")}</span>
                       <span className="font-semibold text-primary">
                         ₹{Number(biasEntry[1]).toLocaleString("en-IN", {
                           maximumFractionDigits: 0,
@@ -230,9 +228,7 @@ const AdminAIPricing = () => {
           {/* Explainer */}
           <section className="mt-8">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-primary">
-              <TrendingUp className="h-5 w-5" />
-              How this works
-            </h2>
+              <TrendingUp className="h-5 w-5" />{t('dashboard:auto.howthisworks', "How this works")}</h2>
             <div className="mt-4 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4 text-sm text-[#5B7A70]">
               <p>
                 The predictor is a ridge-regularized linear regression trained on your own delivered

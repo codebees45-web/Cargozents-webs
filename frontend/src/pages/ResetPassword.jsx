@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import AuthLayout from '../components/common/AuthLayout';
@@ -5,6 +6,7 @@ import FormInput from '../components/common/FormInput';
 import { resetPassword } from '../services/authService';
 
 const ResetPassword = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const location = useLocation();
   const navigate = useNavigate();
   const [form, setForm] = useState({
@@ -32,30 +34,30 @@ const ResetPassword = () => {
   };
 
   return (
-    <AuthLayout eyebrow="RESET PASSWORD" title="Set a new password">
+    <AuthLayout eyebrow="RESET PASSWORD" title={t('dashboard:auto.setanewpassword', "Set a new password")}>
       <form onSubmit={handleSubmit} className="space-y-5">
         <FormInput
-          label="EMAIL"
+          label={t('dashboard:auto.email', "EMAIL")}
           type="email"
           name="email"
           value={form.email}
           onChange={handleChange}
-          placeholder="you@example.com"
+          placeholder={t('dashboard:auto.youexamplecom', "you@example.com")}
         />
         <FormInput
-          label="6-DIGIT CODE"
+          label={t('dashboard:auto.6digitcode', "6-DIGIT CODE")}
           name="otp"
           value={form.otp}
           onChange={handleChange}
-          placeholder="••••••"
+          placeholder={t('dashboard:auto.text', "••••••")}
         />
         <FormInput
-          label="NEW PASSWORD"
+          label={t('dashboard:auto.newpassword', "NEW PASSWORD")}
           type="password"
           name="newPassword"
           value={form.newPassword}
           onChange={handleChange}
-          placeholder="At least 8 characters"
+          placeholder={t('dashboard:auto.atleast8charact', "At least 8 characters")}
         />
 
         {error && (
@@ -72,7 +74,7 @@ const ResetPassword = () => {
           {loading ? 'Resetting…' : 'Reset password'}
         </button>
         <p className="text-center text-xs text-[#5B7A70]">
-          <Link to="/login" className="text-primary hover:underline">Back to login</Link>
+          <Link to="/login" className="text-primary hover:underline">{t('dashboard:auto.backtologin', "Back to login")}</Link>
         </p>
       </form>
     </AuthLayout>

@@ -1,6 +1,4 @@
 import React, { useState } from "react";
-import ThemeToggle from '../../components/common/ThemeToggle';
-import { useTheme } from "../../context/ThemeContext";
 
 // 1. Inline ToggleSwitch Component (since the file is missing from your folders)
 const ToggleSwitch = ({ checked, onChange, ariaLabel }) => (
@@ -38,7 +36,6 @@ export default function AgencySettings() {
     message: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -50,7 +47,6 @@ export default function AgencySettings() {
     
     setTimeout(() => {
       setIsSubmitting(false);
-      setShowSuccess(true);
       setForm({ subject: '', category: 'General Inquiry', message: '' });
     }, 1200);
   };

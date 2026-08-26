@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -58,6 +59,7 @@ const downloadCsv = (csv, filename) => {
 };
 
 const ShipperProducts = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [products, setProducts] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -179,16 +181,16 @@ const ShipperProducts = () => {
   };
 
   return (
-    <DashboardLayout title="Products" subtitle="Your catalog — what buyers see and order from.">
+    <DashboardLayout title={t('dashboard:auto.products', "Products")} subtitle={t('dashboard:auto.yourcatalogwhat', "Your catalog — what buyers see and order from.")}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatPill label="TOTAL PRODUCTS" value={products === null ? '—' : stats.total} />
-        <StatPill label="ACTIVE" value={products === null ? '—' : stats.active} />
+        <StatPill label={t('dashboard:auto.totalproducts', "TOTAL PRODUCTS")} value={products === null ? '—' : stats.total} />
+        <StatPill label={t('dashboard:auto.active', "ACTIVE")} value={products === null ? '—' : stats.active} />
         <StatPill
-          label="LOW STOCK (≤10)"
+          label={t('dashboard:auto.lowstock10', "LOW STOCK (≤10)")}
           value={products === null ? '—' : stats.lowStock}
         />
         <StatPill
-          label="CATALOG VALUE"
+          label={t('dashboard:auto.catalogvalue', "CATALOG VALUE")}
           value={products === null ? '—' : `₹${stats.catalogValue.toLocaleString('en-IN')}`}
         />
       </div>
@@ -222,7 +224,7 @@ const ShipperProducts = () => {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name or category…"
+          placeholder={t('dashboard:auto.searchbynameorc', "Search by name or category…")}
           className="w-full max-w-xs rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-sm text-primary placeholder:text-[#5B7A70] focus:border-primary/40 focus:outline-none"
         />
         <select
@@ -240,9 +242,7 @@ const ShipperProducts = () => {
           onClick={handleExport}
           disabled={!filtered.length}
           className="ml-auto rounded-full border border-primary/15 px-4 py-1.5 font-mono-ls text-[11px] tracking-wide text-primary transition hover:border-primary/40 disabled:opacity-40"
-        >
-          EXPORT CSV
-        </button>
+        >{t('dashboard:auto.exportcsv', "EXPORT CSV")}</button>
       </div>
 
       <div className="mt-6">
@@ -266,13 +266,13 @@ const ShipperProducts = () => {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-                  <th className="px-4 py-3 font-medium">PRODUCT</th>
-                  <th className="px-4 py-3 font-medium">CATEGORY</th>
-                  <th className="px-4 py-3 font-medium">PRICE</th>
-                  <th className="px-4 py-3 font-medium">STOCK</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.product', "PRODUCT")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.category', "CATEGORY")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.price', "PRICE")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.stock', "STOCK")}</th>
                   <th className="px-4 py-3 font-medium">WEIGHT/UNIT</th>
-                  <th className="px-4 py-3 font-medium">STATUS</th>
-                  <th className="px-4 py-3 font-medium">ACTIONS</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.actions', "ACTIONS")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary/5">
@@ -283,9 +283,7 @@ const ShipperProducts = () => {
                       <td className="px-4 py-3 text-primary">
                         {p.name}
                         {isLow && (
-                          <span className="ml-2 rounded-full border border-warning/30 px-2 py-0.5 font-mono-ls text-[9px] tracking-wide text-warning">
-                            LOW STOCK
-                          </span>
+                          <span className="ml-2 rounded-full border border-warning/30 px-2 py-0.5 font-mono-ls text-[9px] tracking-wide text-warning">{t('dashboard:auto.lowstock', "LOW STOCK")}</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-[#5B7A70]">{p.category}</td>
@@ -324,9 +322,7 @@ const ShipperProducts = () => {
                           <button
                             onClick={() => setModalTarget(p)}
                             className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
-                          >
-                            Edit
-                          </button>
+                          >{t('dashboard:auto.edit', "Edit")}</button>
                           <button
                             onClick={() => handleToggle(p)}
                             disabled={busyId === p._id}

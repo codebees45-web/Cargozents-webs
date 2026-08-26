@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 import { printInvoice } from "../../utils/printInvoice";
@@ -42,6 +43,7 @@ const statusConfig = {
 };
 
 export default function PaymentHistory() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [payments, setPayments] = useState([]);
   const [search, setSearch] = useState("");
 

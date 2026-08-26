@@ -333,14 +333,65 @@ const requestPayout = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/drivers/my-vehicle
+ * Returns the primary vehicle registered to the logged-in driver,
+ * including the isOnEmptyReturn flag used by the pre-booking matcher.
+ */
+const getMyVehicle = async (req, res, next) => {
+  try {
+    const vehicle = await Vehicle.findOne({ driver: req.user._id }).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, vehicle: vehicle || null });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * PATCH /api/drivers/empty-return
+ * Lets the driver signal that they are on an empty return leg so the
+ * AI pre-booking matcher can pre-assign them to a nearby shipment
+ * before their current delivery is complete.
+ * Body: { isOnEmptyReturn: boolean }
+ */
+const setEmptyReturn = async (req, res, next) => {
+  try {
+    const { isOnEmptyReturn } = req.body;
+    if (typeof isOnEmptyReturn !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'isOnEmptyReturn must be a boolean' });
+    }
+
+    const vehicle = await Vehicle.findOne({ driver: req.user._id }).sort({ createdAt: -1 });
+    if (!vehicle) {
+      return res.status(404).json({ success: false, message: 'No vehicle registered for this driver' });
+    }
+
+    vehicle.isOnEmptyReturn = isOnEmptyReturn;
+    vehicle.emptyReturnSince = isOnEmptyReturn ? new Date() : null;
+    await vehicle.save();
+
+    res.status(200).json({
+      success: true,
+      message: isOnEmptyReturn
+        ? 'You are now visible for pre-booking on your return leg.'
+        : 'Empty-return flag cleared.',
+      vehicle,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   registerVehicle,
   getMyVehicles,
+  getMyVehicle,
   uploadDocument,
   getMyDocuments,
   setAvailability,
+  setEmptyReturn,
   updateLocation,
   stopSharingLocation,
   getWallet,
   requestPayout,
-};
+};

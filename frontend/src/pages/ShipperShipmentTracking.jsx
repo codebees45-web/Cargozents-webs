@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import DashboardLayout from '../components/common/DashboardLayout';
@@ -19,6 +20,7 @@ const formatStatus = (status) => (status || '').replace(/_/g, ' ');
  * catalog-order shipments and raw shipments a shipper posted themselves).
  */
 const ShipperShipmentTracking = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { shipmentId } = useParams();
 
   const [tracking, setTracking] = useState(null);
@@ -70,7 +72,7 @@ const ShipperShipmentTracking = () => {
 
   return (
     <DashboardLayout
-      title="Track shipment"
+      title={t('dashboard:auto.trackshipment', "Track shipment")}
       subtitle={tracking ? `${tracking.pickup?.city || '—'} → ${tracking.drop?.city || '—'}` : ''}
     >
       <Link to="/shipper/shipments" className="text-sm text-primary underline">
@@ -94,11 +96,11 @@ const ShipperShipmentTracking = () => {
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-primary/10 bg-secondary/20 p-3">
-              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">SHIPMENT STATUS</p>
+              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.shipmentstatus', "SHIPMENT STATUS")}</p>
               <p className="mt-1 text-sm font-semibold capitalize text-primary">{formatStatus(tracking.status)}</p>
             </div>
             <div className="rounded-lg border border-primary/10 bg-secondary/20 p-3">
-              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">DRIVER</p>
+              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.driver', "DRIVER")}</p>
               <p className="mt-1 text-sm font-semibold text-primary">{tracking.driver?.name || 'Not yet assigned'}</p>
               {tracking.driver?.phone && <p className="text-xs text-[#5B7A70]">{tracking.driver.phone}</p>}
               {tracking.driver && (
@@ -111,7 +113,7 @@ const ShipperShipmentTracking = () => {
               )}
             </div>
             <div className="rounded-lg border border-primary/10 bg-secondary/20 p-3">
-              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">VEHICLE</p>
+              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.vehicle', "VEHICLE")}</p>
               <p className="mt-1 text-sm font-semibold text-primary">
                 {tracking.vehicle?.registrationNumber || '—'}
               </p>
@@ -121,7 +123,7 @@ const ShipperShipmentTracking = () => {
 
           {tracking.trackingHistory?.length > 0 && (
             <div className="mt-6">
-              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">STATUS TIMELINE</p>
+              <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.statustimeline', "STATUS TIMELINE")}</p>
               <ul className="mt-3 space-y-2 rounded-xl border border-primary/10 bg-secondary/10 p-4">
                 {[...tracking.trackingHistory].reverse().map((entry, idx) => (
                   <li key={idx} className="flex items-center justify-between text-sm">

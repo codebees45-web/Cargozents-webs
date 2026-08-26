@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import EmptyState from '../components/common/EmptyState';
@@ -80,6 +81,7 @@ const downloadCsv = (csv, filename) => {
 };
 
 const ShipperOrders = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -142,7 +144,7 @@ const ShipperOrders = () => {
   };
 
   return (
-    <DashboardLayout title="Orders received" subtitle="Buyer orders placed against your catalog.">
+    <DashboardLayout title={t('dashboard:auto.ordersreceived', "Orders received")} subtitle={t('dashboard:auto.buyerordersplac', "Buyer orders placed against your catalog.")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -164,7 +166,7 @@ const ShipperOrders = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order, buyer, status…"
+            placeholder={t('dashboard:auto.searchorderbuye', "Search order, buyer, status…")}
             className="rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
           />
           <select
@@ -183,9 +185,7 @@ const ShipperOrders = () => {
             onClick={handleExport}
             disabled={!filtered.length}
             className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
-          >
-            Export CSV
-          </button>
+          >{t('dashboard:auto.exportcsv', "Export CSV")}</button>
         </div>
       </div>
 
@@ -196,11 +196,11 @@ const ShipperOrders = () => {
           <p className="text-sm text-danger">{error}</p>
         ) : filtered.length === 0 ? (
           orders.length > 0 ? (
-            <p className="text-sm text-[#5B7A70]">No orders match your search or filter.</p>
+            <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noordersmatchyo', "No orders match your search or filter.")}</p>
           ) : (
           <EmptyState
-            title="No orders here"
-            body="Orders buyers place against your catalog will show up here, ready to confirm and ship."
+            title={t('dashboard:auto.noordershere', "No orders here")}
+            body={t('dashboard:auto.ordersbuyerspla', "Orders buyers place against your catalog will show up here, ready to confirm and ship.")}
             actionLabel="Manage products"
             onAction={() => (window.location.href = '/shipper/products')}
           />
@@ -210,13 +210,13 @@ const ShipperOrders = () => {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-                  <th className="px-4 py-3 font-medium">ORDER</th>
-                  <th className="px-4 py-3 font-medium">BUYER</th>
-                  <th className="px-4 py-3 font-medium">ITEMS</th>
-                  <th className="px-4 py-3 font-medium">TOTAL</th>
-                  <th className="px-4 py-3 font-medium">PAYMENT</th>
-                  <th className="px-4 py-3 font-medium">STATUS</th>
-                  <th className="px-4 py-3 font-medium">ACTIONS</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.order', "ORDER")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.buyer', "BUYER")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.items', "ITEMS")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.total', "TOTAL")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.payment', "PAYMENT")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
+                  <th className="px-4 py-3 font-medium">{t('dashboard:auto.actions', "ACTIONS")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary/5">
@@ -257,9 +257,7 @@ const ShipperOrders = () => {
                               <a
                                 href={`/shipper/post-shipment?orderId=${o._id}`}
                                 className="rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-primary transition hover:shadow-glow"
-                              >
-                                Post shipment
-                              </a>
+                              >{t('dashboard:auto.postshipment', "Post shipment")}</a>
                             )}
                           </div>
                         </td>
@@ -269,7 +267,7 @@ const ShipperOrders = () => {
                           <td colSpan={7} className="px-4 py-4">
                             <div className="grid gap-4 md:grid-cols-2">
                               <div>
-                                <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">ITEMS</p>
+                                <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.items', "ITEMS")}</p>
                                 <ul className="mt-2 space-y-1">
                                   {o.items.map((item, idx) => (
                                     <li key={idx} className="flex items-center justify-between text-sm">
@@ -282,7 +280,7 @@ const ShipperOrders = () => {
                                 </ul>
                               </div>
                               <div>
-                                <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">DELIVERY ADDRESS</p>
+                                <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.deliveryaddress', "DELIVERY ADDRESS")}</p>
                                 <p className="mt-2 text-sm text-primary">
                                   {o.deliveryAddress?.line1}, {o.deliveryAddress?.city}, {o.deliveryAddress?.state} —{' '}
                                   {o.deliveryAddress?.pincode}

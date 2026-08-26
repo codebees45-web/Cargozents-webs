@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import api from '../services/api';
 
 const ShipperBulkUpload = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -82,7 +84,7 @@ const ShipperBulkUpload = () => {
   };
 
   return (
-    <DashboardLayout title="Bulk Upload" subtitle="Upload a CSV file to post multiple shipments at once.">
+    <DashboardLayout title={t('dashboard:auto.bulkupload', "Bulk Upload")} subtitle={t('dashboard:auto.uploadacsvfilet', "Upload a CSV file to post multiple shipments at once.")}>
       <div className="max-w-2xl rounded-2xl border border-primary/10 bg-white p-6 shadow-sm">
         
         <div className="mb-6 rounded-lg bg-secondary/10 p-4 border border-primary/5">
@@ -118,7 +120,7 @@ const ShipperBulkUpload = () => {
 
         {results && (
           <div className="mt-8 border-t border-primary/10 pt-6">
-            <h4 className="font-bold text-primary mb-4">Results</h4>
+            <h4 className="font-bold text-primary mb-4">{t('dashboard:auto.results', "Results")}</h4>
             <div className="flex gap-4 mb-4">
               <div className="bg-success/10 text-success px-4 py-2 rounded-lg font-bold">
                 {results.created?.length || 0} Created
@@ -130,7 +132,7 @@ const ShipperBulkUpload = () => {
 
             {results.errors?.length > 0 && (
               <div className="bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto border border-gray-200">
-                <p className="text-xs font-bold text-gray-500 mb-2 uppercase">Error Log</p>
+                <p className="text-xs font-bold text-gray-500 mb-2 uppercase">{t('dashboard:auto.errorlog', "Error Log")}</p>
                 <ul className="text-sm space-y-1 text-danger">
                   {results.errors.map((e, idx) => (
                     <li key={idx}>Row {e.row}: {e.error}</li>

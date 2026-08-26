@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/common/DashboardLayout";
@@ -37,6 +38,7 @@ const sampleOrders = [
 ];
 
 export default function MyOrders() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);

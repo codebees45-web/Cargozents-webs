@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import MarketingLayout from '../components/marketing/MarketingLayout';
 import FormInput from '../components/common/FormInput';
+import { useTranslation } from 'react-i18next';
 
 const Contact = () => {
+  const { t } = useTranslation('contact');
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
 
@@ -16,37 +18,37 @@ const Contact = () => {
 
   return (
     <MarketingLayout
-      eyebrow="CONTACT"
-      title="Talk to us."
-      subtitle="Questions about pricing, onboarding as a fleet, or anything else."
+      eyebrow={t('eyebrow')}
+      title={t('title')}
+      subtitle={t('subtitle')}
     >
       {sent ? (
         <div className="rounded-2xl border border-primary/10 bg-secondary p-8">
-          <p className="font-display text-lg font-semibold text-primary">Message sent</p>
+          <p className="font-display text-lg font-semibold text-primary">{t('messageSent')}</p>
           <p className="mt-2 text-sm text-[#5B7A70]">
-            We'll get back to you at {form.email}.
+            {t('weWillReply', { email: form.email })}
           </p>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="max-w-md space-y-5">
-          <FormInput label="NAME" name="name" value={form.name} onChange={handleChange} placeholder="Your name" />
+          <FormInput label={t('common:form.name')} name="name" value={form.name} onChange={handleChange} placeholder={t('namePlaceholder')} />
           <FormInput
-            label="EMAIL"
+            label={t('common:form.email')}
             type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
-            placeholder="you@example.com"
+            placeholder={t('emailPlaceholder')}
           />
           <label className="block">
-            <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">MESSAGE</span>
+            <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('common:form.message')}</span>
             <textarea
               name="message"
               value={form.message}
               onChange={handleChange}
               required
               rows={5}
-              placeholder="How can we help?"
+              placeholder={t('messagePlaceholder')}
               className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary placeholder:text-[#5B7A70]/50 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40"
             />
           </label>
@@ -54,7 +56,7 @@ const Contact = () => {
             type="submit"
             className="rounded-lg bg-accent px-6 py-3 font-semibold text-primary transition hover:shadow-glow"
           >
-            Send message
+            {t('sendButton')}
           </button>
         </form>
       )}

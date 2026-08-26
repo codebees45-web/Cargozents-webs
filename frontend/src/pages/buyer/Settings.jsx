@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 import { useTheme } from "../../context/ThemeContext"; // Go back two steps to reach context
 
 export default function Settings() {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   // 1. Hook up our global theme engine (instant updates & saves choices)
   const { isDark, toggleTheme } = useTheme();
 
@@ -66,8 +68,8 @@ export default function Settings() {
 
   return (
     <DashboardLayout
-      title="Settings"
-      subtitle="Configure your platform preferences, security levels, and custom notifications."
+      title={t('dashboard:auto.settings', "Settings")}
+      subtitle={t('dashboard:auto.configureyourpl', "Configure your platform preferences, security levels, and custom notifications.")}
     >
       <div className="max-w-4xl mx-auto space-y-8 px-4 pb-12">
         
@@ -75,15 +77,13 @@ export default function Settings() {
             SECTION 1: NOTIFICATIONS
             ========================================== */}
         <div className="rounded-xl border border-primary/10 bg-secondary/20 p-6 shadow-sm">
-          <h3 className="text-md font-bold text-primary mb-5 tracking-tight border-b border-primary/10 pb-3">
-            Notifications
-          </h3>
+          <h3 className="text-md font-bold text-primary mb-5 tracking-tight border-b border-primary/10 pb-3">{t('dashboard:auto.notifications', "Notifications")}</h3>
           
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-primary">SMS Notifications</p>
-                <p className="text-xs text-[#8AA399]">Receive quick SMS alerts about package statuses.</p>
+                <p className="text-sm font-bold text-primary">{t('dashboard:auto.smsnotification', "SMS Notifications")}</p>
+                <p className="text-xs text-[#8AA399]">{t('dashboard:auto.receivequicksms', "Receive quick SMS alerts about package statuses.")}</p>
               </div>
               <ToggleSwitch
                 checked={notifications.sms}
@@ -94,8 +94,8 @@ export default function Settings() {
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-primary">Push Notifications</p>
-                <p className="text-xs text-[#8AA399]">Get browser push notifications in real-time.</p>
+                <p className="text-sm font-bold text-primary">{t('dashboard:auto.pushnotificatio', "Push Notifications")}</p>
+                <p className="text-xs text-[#8AA399]">{t('dashboard:auto.getbrowserpushn', "Get browser push notifications in real-time.")}</p>
               </div>
               <ToggleSwitch
                 checked={notifications.push}
@@ -106,8 +106,8 @@ export default function Settings() {
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-bold text-primary">Marketing Emails</p>
-                <p className="text-xs text-[#8AA399]">Stay updated on system offers and logistics news.</p>
+                <p className="text-sm font-bold text-primary">{t('dashboard:auto.marketingemails', "Marketing Emails")}</p>
+                <p className="text-xs text-[#8AA399]">{t('dashboard:auto.stayupdatedonsy', "Stay updated on system offers and logistics news.")}</p>
               </div>
               <ToggleSwitch
                 checked={notifications.marketing}
@@ -122,14 +122,12 @@ export default function Settings() {
             SECTION 2: SECURITY
             ========================================== */}
         <div className="rounded-xl border border-primary/10 bg-secondary/20 p-6 shadow-sm">
-          <h3 className="text-md font-bold text-primary mb-5 tracking-tight border-b border-primary/10 pb-3">
-            Security
-          </h3>
+          <h3 className="text-md font-bold text-primary mb-5 tracking-tight border-b border-primary/10 pb-3">{t('dashboard:auto.security', "Security")}</h3>
           
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-bold text-primary">Enable Two-Factor Authentication</p>
-              <p className="text-xs text-[#8AA399]">Secure your account transactions with 2FA protection.</p>
+              <p className="text-sm font-bold text-primary">{t('dashboard:auto.enabletwofactor', "Enable Two-Factor Authentication")}</p>
+              <p className="text-xs text-[#8AA399]">{t('dashboard:auto.secureyouraccou', "Secure your account transactions with 2FA protection.")}</p>
             </div>
             <ToggleSwitch
               checked={security.twoFactor}
@@ -143,36 +141,30 @@ export default function Settings() {
             SECTION 3: PREFERENCES (LANGUAGE, CURRENCY & DARK MODE)
             ========================================== */}
         <div className="rounded-xl border border-primary/10 bg-secondary/20 p-6 shadow-sm">
-          <h3 className="text-md font-bold text-primary mb-5 tracking-tight border-b border-primary/10 pb-3">
-            Preferences
-          </h3>
+          <h3 className="text-md font-bold text-primary mb-5 tracking-tight border-b border-primary/10 pb-3">{t('dashboard:auto.preferences', "Preferences")}</h3>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div>
-              <label className="block text-xs font-bold text-[#8AA399] uppercase tracking-wider mb-2">
-                Language
-              </label>
+              <label className="block text-xs font-bold text-[#8AA399] uppercase tracking-wider mb-2">{t('dashboard:auto.language', "Language")}</label>
               <select
                 name="language"
                 value={preferences.language}
                 onChange={handlePreferenceChange}
-                className="w-full rounded-lg border border-primary/10 bg-[#0c1411] px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none text-primary cursor-pointer"
+                className={`w-full rounded-lg border border-primary/10 px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
               >
-                <option value="English">English</option>
+                <option value="English">{t('dashboard:auto.english', "English")}</option>
                 <option value="Spanish">Español</option>
                 <option value="Hindi">हिन्दी</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#8AA399] uppercase tracking-wider mb-2">
-                Currency
-              </label>
+              <label className="block text-xs font-bold text-[#8AA399] uppercase tracking-wider mb-2">{t('dashboard:auto.currency', "Currency")}</label>
               <select
                 name="currency"
                 value={preferences.currency}
                 onChange={handlePreferenceChange}
-                className="w-full rounded-lg border border-primary/10 bg-[#0c1411] px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none text-primary cursor-pointer"
+                className={`w-full rounded-lg border border-primary/10 px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
@@ -183,8 +175,8 @@ export default function Settings() {
 
           <div className="flex items-center justify-between pt-4 border-t border-primary/10">
             <div>
-              <p className="text-sm font-bold text-primary">Dark Mode</p>
-              <p className="text-xs text-[#8AA399]">Switch between bright screen and cozy low-lit modes.</p>
+              <p className="text-sm font-bold text-primary">{t('dashboard:auto.darkmode', "Dark Mode")}</p>
+              <p className="text-xs text-[#8AA399]">{t('dashboard:auto.switchbetweenbr', "Switch between bright screen and cozy low-lit modes.")}</p>
             </div>
             {/* 🟢 THIS NOW CALLS THE GLOBAL THEME TOGGLE FUNCTION */}
             <ToggleSwitch
@@ -200,9 +192,7 @@ export default function Settings() {
           <button
             onClick={handleSaveSettings}
             className="rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
-          >
-            Save Settings
-          </button>
+          >{t('dashboard:auto.savesettings', "Save Settings")}</button>
         </div>
 
       </div>

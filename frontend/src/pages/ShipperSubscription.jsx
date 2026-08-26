@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import { useAuth } from '../hooks/useAuth';
@@ -58,6 +59,7 @@ const PlanCard = ({ plan, isCurrent, isProcessing, onSubscribe }) => (
 );
 
 const ShipperSubscription = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { user } = useAuth();
   const [plans, setPlans] = useState([]);
   const [subscription, setSubscription] = useState(null);
@@ -158,8 +160,8 @@ const ShipperSubscription = () => {
 
   return (
     <DashboardLayout
-      title="Subscription"
-      subtitle="Choose the plan that fits how much you ship. Test-mode payments — no real money is charged."
+      title={t('dashboard:auto.subscription', "Subscription")}
+      subtitle={t('dashboard:auto.choosetheplanth', "Choose the plan that fits how much you ship. Test-mode payments — no real money is charged.")}
     >
       {error && (
         <div className="mb-6 rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
@@ -175,7 +177,7 @@ const ShipperSubscription = () => {
       {subscription?.status === 'active' && subscription.plan !== 'free' && (
         <div className="mb-8 flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
           <div>
-            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">CURRENT PLAN</p>
+            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.currentplan', "CURRENT PLAN")}</p>
             <p className="mt-1 font-display text-lg font-bold text-primary">
               {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)}
               {subscription.expiresAt && (
@@ -188,9 +190,7 @@ const ShipperSubscription = () => {
           <button
             onClick={handleCancel}
             className="rounded-lg border border-danger/30 px-3 py-1.5 text-xs text-danger transition hover:bg-danger/5"
-          >
-            Cancel subscription
-          </button>
+          >{t('dashboard:auto.cancelsubscript', "Cancel subscription")}</button>
         </div>
       )}
 

@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from 'react';
 // ✅ FIXED: Path changed from '../../' to '../'
 import DashboardLayout from '../components/common/DashboardLayout'; 
 
 export default function DriverNotifications() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   useEffect(() => {

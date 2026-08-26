@@ -4,6 +4,7 @@ import AuthLayout from '../components/common/AuthLayout';
 import FormInput from '../components/common/FormInput';
 import TruckLoader from '../components/common/TruckLoader';
 import { registerUser } from '../services/authService';
+import { useTranslation } from 'react-i18next';
 
 const roles = [
   { value: 'buyer', label: 'BUYER' },
@@ -12,13 +13,8 @@ const roles = [
   { value: 'agency', label: 'AGENCY' },
 ];
 
-const shipperModes = [
-  { value: 'catalog', label: 'Sell products from a catalog' },
-  { value: 'raw_shipment', label: 'Post one-off shipments' },
-  { value: 'both', label: 'Both' },
-];
-
 const Signup = () => {
+  const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -39,6 +35,12 @@ const Signup = () => {
   const [loading, setLoading] = useState(false);
 
   const isAgency = form.role === 'agency';
+
+  const shipperModes = [
+    { value: 'catalog', label: t('signup.sellProducts') },
+    { value: 'raw_shipment', label: t('signup.postShipments') },
+    { value: 'both', label: t('signup.both') },
+  ];
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -74,13 +76,10 @@ const Signup = () => {
       delete payload.agencyProfile;
     }
 
-    // 1. Send registration request to your backend
     const { data } = await registerUser(payload);
     
-    // Determine the user ID returned from the backend (handles 'userId' or 'id')
     const resolvedUserId = data?.userId || data?.id || data?.user?.id || data?.user?.userId;
 
-    // 2. Backup details to localStorage so the OTP page has a safety net if state drops
     if (resolvedUserId) {
       localStorage.setItem('temp_otp_userId', resolvedUserId);
     }
@@ -91,7 +90,6 @@ const Signup = () => {
       localStorage.setItem('temp_otp_phone', form.phone);
     }
 
-    // 3. Navigate to OTP page, passing state as the primary option
     navigate('/verify-otp', { 
       state: { 
         userId: resolvedUserId,
@@ -102,7 +100,7 @@ const Signup = () => {
 
   } catch (err) {
     console.error("Signup error details:", err);
-    setError(err.response?.data?.message || 'Something went wrong. Please try again.');
+    setError(err.response?.data?.message || t('signup.error'));
   } finally {
     setLoading(false);
   }
@@ -110,15 +108,15 @@ const Signup = () => {
 
   return (
     <>
-      {loading && <TruckLoader label="Creating your account…" />}
+      {loading && <TruckLoader label={t('signup.creatingLabel')} />}
       <AuthLayout
-        eyebrow="JOIN THE NETWORK"
-        title="Create your account"
-        subtitle="Pick the role that fits how you'll use LoadShare."
+        eyebrow={t('signup.eyebrow')}
+        title={t('signup.title')}
+        subtitle={t('signup.subtitle')}
       >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">ROLE</span>
+          <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.roleLabel')}</span>
           <div className="mt-1.5 grid grid-cols-4 gap-2">
             {roles.map((r) => (
               <button
@@ -140,7 +138,7 @@ const Signup = () => {
         {form.role === 'shipper' && (
           <div>
             <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-              WHAT YOU'LL DO
+              {t('signup.whatYoullDo')}
             </span>
             <select
               name="shipperMode"
@@ -159,53 +157,53 @@ const Signup = () => {
 
         {isAgency && (
           <div className="space-y-4 rounded-xl border border-primary/10 bg-secondary/20 p-4">
-            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">AGENCY DETAILS</p>
+            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.agencyDetails')}</p>
             <FormInput
-              label="COMPANY NAME"
+              label={t('signup.companyName')}
               name="companyName"
               value={form.agencyProfile.companyName}
               onChange={handleAgencyChange}
-              placeholder="e.g. Bharat Fleet Logistics"
+              placeholder={t('signup.companyPlaceholder')}
             />
             <FormInput
-              label="GST / REGISTRATION NUMBER"
+              label={t('signup.gstNumber')}
               name="gstNumber"
               value={form.agencyProfile.gstNumber}
               onChange={handleAgencyChange}
-              placeholder="22AAAAA0000A1Z5"
+              placeholder={t('signup.gstPlaceholder')}
               required={false}
             />
             <div className="grid grid-cols-2 gap-3">
               <FormInput
-                label="ADDRESS LINE"
+                label={t('signup.addressLine')}
                 name="line1"
                 value={form.agencyProfile.address.line1}
                 onChange={handleAgencyAddressChange}
-                placeholder="Warehouse / office address"
+                placeholder={t('signup.addressPlaceholder')}
                 required={false}
               />
               <FormInput
-                label="CITY"
+                label={t('signup.city')}
                 name="city"
                 value={form.agencyProfile.address.city}
                 onChange={handleAgencyAddressChange}
-                placeholder="City"
+                placeholder={t('signup.cityPlaceholder')}
                 required={false}
               />
               <FormInput
-                label="STATE"
+                label={t('signup.state')}
                 name="state"
                 value={form.agencyProfile.address.state}
                 onChange={handleAgencyAddressChange}
-                placeholder="State"
+                placeholder={t('signup.statePlaceholder')}
                 required={false}
               />
               <FormInput
-                label="PINCODE"
+                label={t('signup.pincode')}
                 name="pincode"
                 value={form.agencyProfile.address.pincode}
                 onChange={handleAgencyAddressChange}
-                placeholder="600001"
+                placeholder={t('signup.pincodePlaceholder')}
                 required={false}
               />
             </div>
@@ -213,31 +211,31 @@ const Signup = () => {
         )}
 
         {!isAgency && (
-          <FormInput label="FULL NAME" name="name" value={form.name} onChange={handleChange} placeholder="Your name" />
+          <FormInput label={t('signup.fullName')} name="name" value={form.name} onChange={handleChange} placeholder={t('signup.namePlaceholder')} />
         )}
         <FormInput
-          label="EMAIL"
+          label={t('common:form.email')}
           type="email"
           name="email"
           value={form.email}
           onChange={handleChange}
-          placeholder="you@example.com"
+          placeholder={t('login.emailPlaceholder')}
         />
         <FormInput
-          label="PHONE"
+          label={t('common:form.phone')}
           type="tel"
           name="phone"
           value={form.phone}
           onChange={handleChange}
-          placeholder="9876543210"
+          placeholder={t('signup.phonePlaceholder')}
         />
         <FormInput
-          label="PASSWORD"
+          label={t('common:form.password')}
           type="password"
           name="password"
           value={form.password}
           onChange={handleChange}
-          placeholder="At least 8 characters"
+          placeholder={t('signup.passwordPlaceholder')}
         />
 
         {error && (
@@ -251,13 +249,13 @@ const Signup = () => {
           disabled={loading}
           className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
         >
-          {loading ? 'Creating account…' : 'Create account'}
+          {loading ? t('signup.creating') : t('signup.createButton')}
         </button>
 
         <p className="text-center text-xs text-[#5B7A70]">
-          Already have an account?{' '}
+          {t('signup.hasAccount')}{' '}
           <Link to="/login" className="text-primary hover:underline">
-            Log in
+            {t('signup.logInLink')}
           </Link>
         </p>
       </form>

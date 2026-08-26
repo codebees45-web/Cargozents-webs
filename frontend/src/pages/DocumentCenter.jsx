@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -35,6 +36,7 @@ const PARIVAHAN_LABEL = {
   failed: { text: 'Parivahan check failed — try again', cls: 'text-warning' },
 };
 const DocumentCenter = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { user } = useAuth();
   const [vehicles, setVehicles] = useState(null);
   const [documents, setDocuments] = useState(null);
@@ -147,24 +149,24 @@ const DocumentCenter = () => {
   };
 
   return (
-    <DashboardLayout title="Vehicles & documents" subtitle="Get verified to start receiving load matches.">
+    <DashboardLayout title={t('dashboard:auto.vehiclesdocumen', "Vehicles & documents")} subtitle={t('dashboard:auto.getverifiedtost', "Get verified to start receiving load matches.")}>
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
       <div className="grid gap-8 lg:grid-cols-2">
         {/* Vehicle registration (Only for Drivers/Agencies) */}
         {(user?.role === 'driver' || user?.role === 'agency') && (
         <section>
-          <h2 className="font-display text-lg font-semibold text-primary">Register a vehicle</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.registeravehicl', "Register a vehicle")}</h2>
           <form onSubmit={submitVehicle} className="mt-4 space-y-4 rounded-xl border border-primary/10 bg-secondary/10 p-5">
             <FormInput
-              label="REGISTRATION NUMBER"
+              label={t('dashboard:auto.registrationnum', "REGISTRATION NUMBER")}
               name="registrationNumber"
               value={vehicleForm.registrationNumber}
               onChange={(e) => setVehicleForm({ ...vehicleForm, registrationNumber: e.target.value })}
-              placeholder="TN01AB1234"
+              placeholder={t('dashboard:auto.tn01ab1234', "TN01AB1234")}
             />
             <FormSelect
-              label="VEHICLE TYPE"
+              label={t('dashboard:auto.vehicletype', "VEHICLE TYPE")}
               name="type"
               value={vehicleForm.type}
               onChange={(e) => setVehicleForm({ ...vehicleForm, type: e.target.value })}
@@ -172,20 +174,20 @@ const DocumentCenter = () => {
             />
             <div className="grid grid-cols-2 gap-4">
               <FormInput
-                label="CAPACITY (KG)"
+                label={t('dashboard:auto.capacitykg', "CAPACITY (KG)")}
                 type="number"
                 name="capacityWeight"
                 value={vehicleForm.capacityWeight}
                 onChange={(e) => setVehicleForm({ ...vehicleForm, capacityWeight: e.target.value })}
-                placeholder="1500"
+                placeholder={t('dashboard:auto.1500', "1500")}
               />
               <FormInput
-                label="VOLUME (M³, OPTIONAL)"
+                label={t('dashboard:auto.volumemoptional', "VOLUME (M³, OPTIONAL)")}
                 type="number"
                 name="capacityVolume"
                 value={vehicleForm.capacityVolume}
                 onChange={(e) => setVehicleForm({ ...vehicleForm, capacityVolume: e.target.value })}
-                placeholder="8"
+                placeholder={t('dashboard:auto.8', "8")}
                 required={false}
               />
             </div>
@@ -202,7 +204,7 @@ const DocumentCenter = () => {
             {vehicles === null ? (
               <TruckLoader fullScreen={false} />
             ) : vehicles.length === 0 ? (
-              <EmptyState title="No vehicles yet" body="Register your first vehicle above to start uploading its documents." />
+              <EmptyState title={t('dashboard:auto.novehiclesyet', "No vehicles yet")} body={t('dashboard:auto.registeryourfir', "Register your first vehicle above to start uploading its documents.")} />
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {vehicles.map((v) => (
@@ -223,10 +225,10 @@ const DocumentCenter = () => {
 
         {/* Document upload */}
         <section>
-          <h2 className="font-display text-lg font-semibold text-primary">Upload a document</h2>
+          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.uploadadocument', "Upload a document")}</h2>
           <form onSubmit={submitDocument} className="mt-4 space-y-4 rounded-xl border border-primary/10 bg-secondary/10 p-5">
             <FormSelect
-              label="DOCUMENT TYPE"
+              label={t('dashboard:auto.documenttype', "DOCUMENT TYPE")}
               name="type"
               value={docForm.type}
               onChange={(e) => setDocForm({ ...docForm, type: e.target.value, vehicleId: '' })}
@@ -236,7 +238,7 @@ const DocumentCenter = () => {
             />
             {isVehicleScoped && (user?.role === 'driver' || user?.role === 'agency') && (
               <FormSelect
-                label="VEHICLE"
+                label={t('dashboard:auto.vehicle', "VEHICLE")}
                 name="vehicleId"
                 value={docForm.vehicleId}
                 onChange={(e) => setDocForm({ ...docForm, vehicleId: e.target.value })}
@@ -256,7 +258,7 @@ const DocumentCenter = () => {
               />
             </div>
             <FormInput
-              label="EXPIRY DATE (IF APPLICABLE)"
+              label={t('dashboard:auto.expirydateifapp', "EXPIRY DATE (IF APPLICABLE)")}
               type="date"
               name="expiryDate"
               value={docForm.expiryDate}
@@ -276,7 +278,7 @@ const DocumentCenter = () => {
             {documents === null ? (
               <TruckLoader fullScreen={false} />
             ) : documents.length === 0 ? (
-              <EmptyState title="No documents submitted yet" body="Submitted documents will appear here with their review status." />
+              <EmptyState title={t('dashboard:auto.nodocumentssubm', "No documents submitted yet")} body={t('dashboard:auto.submitteddocume', "Submitted documents will appear here with their review status.")} />
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {documents.map((d) => {

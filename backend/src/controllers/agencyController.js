@@ -31,16 +31,11 @@ const getDashboard = async (req, res, next) => {
 };
 
 /** GET /api/agency/drivers — list drivers currently linked to this agency */
-// Temporarily add this to your backend auth middleware or route controller
-
 const getDrivers = async (req, res, next) => {
   try {
     const drivers = await User.find({ 'driverProfile.agency': req.user._id, role: 'driver' }).select(
       'name email phone driverProfile isApproved isSuspended createdAt'
     );
-    // Temporarily add this to your backend auth middleware or route controller
-    console.log("Headers received:", req.headers.authorization);
-    console.log("User attached by middleware:", req.user);
     res.status(200).json({ success: true, drivers });
   } catch (err) {
     next(err);

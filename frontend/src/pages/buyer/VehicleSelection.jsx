@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -49,6 +50,7 @@ const vehicleData = [
 ];
 
 export default function VehicleSelection() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const navigate = useNavigate();
 
   const [vehicles, setVehicles] = useState([]);

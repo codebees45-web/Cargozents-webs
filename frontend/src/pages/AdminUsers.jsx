@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -13,6 +14,7 @@ const ROLE_TABS = [
 ];
 
 const AdminUsers = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [users, setUsers] = useState(null);
   const [error, setError] = useState('');
   const [role, setRole] = useState('');
@@ -57,7 +59,7 @@ const AdminUsers = () => {
   };
 
   return (
-    <DashboardLayout title="User management" subtitle="View and manage buyers, shippers, agencies, and drivers on the network.">
+    <DashboardLayout title={t('dashboard:auto.usermanagement', "User management")} subtitle={t('dashboard:auto.viewandmanagebu', "View and manage buyers, shippers, agencies, and drivers on the network.")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {ROLE_TABS.map((t) => (
@@ -75,7 +77,7 @@ const AdminUsers = () => {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, email, phone…"
+          placeholder={t('dashboard:auto.searchnameemail', "Search name, email, phone…")}
           className="w-72 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
         />
       </div>
@@ -87,7 +89,7 @@ const AdminUsers = () => {
           <p className="text-sm text-danger">{error}</p>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="No users found"
+            title={t('dashboard:auto.nousersfound', "No users found")}
             body={search ? 'No users match your search.' : 'Users matching this filter will show up here.'}
           />
         ) : (
@@ -97,7 +99,7 @@ const AdminUsers = () => {
                 <div>
                   <p className="text-sm font-medium text-primary">
                     {u.name}
-                    {u.isSuspended && <span className="ml-2 font-mono-ls text-[10px] text-danger">SUSPENDED</span>}
+                    {u.isSuspended && <span className="ml-2 font-mono-ls text-[10px] text-danger">{t('dashboard:auto.suspended', "SUSPENDED")}</span>}
                   </p>
                   <p className="mt-0.5 text-xs text-[#5B7A70]">
                     {u.email} · {u.phone} · <span className="uppercase">{u.role}</span>

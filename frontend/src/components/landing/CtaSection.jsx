@@ -1,7 +1,9 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const CtaSection = () => {
+  const { t } = useTranslation('home');
   const containerRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -12,7 +14,7 @@ const CtaSection = () => {
   const y1 = useTransform(scrollYProgress, [0, 1], [0, -100]);
   const y2 = useTransform(scrollYProgress, [0, 1], [0, 100]);
 
-  const headline = "Stop paying for empty kilometers.";
+  const headline = t('cta.headline');
   const words = headline.split(" ");
 
   return (
@@ -49,7 +51,7 @@ const CtaSection = () => {
           transition={{ duration: 0.8, delay: 0.6 }}
           className="mx-auto mt-6 max-w-md text-lg text-white/60"
         >
-          Join as a shipper, driver, or buyer — the network works better the moment you're on it.
+          {t('cta.subtitle')}
         </motion.p>
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
@@ -62,13 +64,13 @@ const CtaSection = () => {
             href="/signup"
             className="rounded-lg bg-[#00C853] px-8 py-4 font-bold text-[#0A110E] transition-all hover:scale-105 hover:shadow-[0_0_20px_rgba(0,200,83,0.4)]"
           >
-            Create your account
+            {t('cta.createAccount')}
           </a>
           <a
             href="/contact"
             className="rounded-lg border border-white/20 bg-white/5 backdrop-blur-sm px-8 py-4 font-semibold text-white transition-all hover:bg-white/10 hover:border-white/40"
           >
-            Talk to us
+            {t('cta.talkToUs')}
           </a>
         </motion.div>
       </div>

@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from "react";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext"; // Pulling live user context[cite: 2]
 
 export default function Profile() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const { isDark } = useTheme();
   const { user } = useAuth(); // Live logged-in user context object[cite: 2]
 

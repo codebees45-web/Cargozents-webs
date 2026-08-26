@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
@@ -16,6 +17,7 @@ const StatField = ({ label, value }) => (
 
 const DriverDashboard = () => {
   const { user } = useAuth();
+  const { t } = useTranslation(['dashboard', 'common']);
   const [assignedLoads, setAssignedLoads] = useState(null);
   const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
 
@@ -47,12 +49,17 @@ const DriverDashboard = () => {
   };
 
   return (
-    <DashboardLayout title={`Welcome back, ${user?.name?.split(' ')[0] || ''}`} subtitle="Manage your loads and earnings.">
+    <DashboardLayout 
+      title={t('dashboard:driver.welcome', { name: user?.name?.split(' ')[0] || '', defaultValue: `Welcome back, ${user?.name?.split(' ')[0] || ''}` })} 
+      subtitle={t('dashboard:driver.subtitle', 'Manage your loads and earnings.')}
+    >
       <div className="mb-8 flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
         <div>
-          <p className="font-mono-ls text-[11px] text-[#5B7A70]">AVAILABILITY</p>
+          <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t('dashboard:driver.availability', 'AVAILABILITY')}</p>
           <p className="mt-1 text-sm text-primary">
-            {isAvailable ? 'You\u2019re visible for new loads' : 'You\u2019re not accepting loads right now'}
+            {isAvailable 
+              ? t('dashboard:driver.visible', 'You’re visible for new loads') 
+              : t('dashboard:driver.notVisible', 'You’re not accepting loads right now')}
           </p>
         </div>
         <button
@@ -61,34 +68,34 @@ const DriverDashboard = () => {
             isAvailable ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
           }`}
         >
-          {isAvailable ? 'Available' : 'Go available'}
+          {isAvailable ? t('dashboard:driver.available', 'Available') : t('dashboard:driver.goAvailable', 'Go available')}
         </button>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <StatField label="AWAITING RESPONSE" value={assignedLoads === null ? '—' : pendingResponse} />
-        <StatField label="ACTIVE LOADS" value={assignedLoads === null ? '—' : activeLoads} />
-        <StatField label="DELIVERED" value={assignedLoads === null ? '—' : deliveredLoads} />
+        <StatField label={t('dashboard:driver.awaitingResponse', 'AWAITING RESPONSE')} value={assignedLoads === null ? '—' : pendingResponse} />
+        <StatField label={t('dashboard:driver.activeLoads', 'ACTIVE LOADS')} value={assignedLoads === null ? '—' : activeLoads} />
+        <StatField label={t('dashboard:driver.delivered', 'DELIVERED')} value={assignedLoads === null ? '—' : deliveredLoads} />
         <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-          <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">YOUR RATING</p>
+          <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:driver.yourRating', 'YOUR RATING')}</p>
           <div className="mt-2">
             <StarRating value={user?.driverProfile?.rating || 0} size="text-base" showValue />
           </div>
           <p className="mt-1 font-mono-ls text-[10px] text-[#5B7A70]">
-            {user?.driverProfile?.reviewsCount || 0} review{user?.driverProfile?.reviewsCount === 1 ? '' : 's'}
+            {user?.driverProfile?.reviewsCount || 0} {t('dashboard:driver.reviewsCount', { count: user?.driverProfile?.reviewsCount || 0, defaultValue: `review${user?.driverProfile?.reviewsCount === 1 ? '' : 's'}` })}
           </p>
         </div>
       </div>
 
       <section className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-primary">Assigned loads</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:driver.assignedLoads', 'Assigned loads')}</h2>
         <div className="mt-4">
           {assignedLoads === null ? (
             <TruckLoader fullScreen={false} />
           ) : assignedLoads.length === 0 ? (
             <EmptyState
-              title="No loads assigned yet"
-              body="Go available and the admin will match you with a nearby shipment — especially useful for your return leg."
+              title={t('dashboard:driver.noLoadsTitle', 'No loads assigned yet')}
+              body={t('dashboard:driver.noLoadsBody', 'Go available and the admin will match you with a nearby shipment — especially useful for your return leg.')}
             />
           ) : (
             <div className="space-y-4">

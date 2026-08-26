@@ -38,7 +38,7 @@ const PrebookingAvailability = ({ pickupCity, pickupCoordinates, vehicleType, we
     return (
       <div className="mt-4 rounded-xl border border-warning/15 bg-warning/5 p-4">
         <div className="flex items-center gap-2">
-          <span className="animate-pulse text-lg">📅</span>
+          <span className="animate-pulse text-lg"></span>
           <p className="text-xs text-[#5B7A70]">Checking for trucks finishing nearby…</p>
         </div>
       </div>
@@ -50,7 +50,7 @@ const PrebookingAvailability = ({ pickupCity, pickupCoordinates, vehicleType, we
   return (
     <div className="mt-4 rounded-xl border border-warning/20 bg-warning/5 p-5">
       <div className="flex items-center gap-2">
-        <span className="text-lg">📅</span>
+        <span className="text-lg"></span>
         <div>
           <p className="text-sm font-semibold text-primary">AI Pre-Booking Available!</p>
           <p className="text-xs text-[#5B7A70]">
@@ -70,7 +70,7 @@ const PrebookingAvailability = ({ pickupCity, pickupCoordinates, vehicleType, we
             <div>
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono-ls text-[10px] text-warning">
-                  📅 IN TRANSIT
+                  IN TRANSIT
                 </span>
                 <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
                   {m.vehicleType?.replace('_', ' ')}

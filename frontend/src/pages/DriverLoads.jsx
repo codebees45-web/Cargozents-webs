@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -13,6 +14,7 @@ import WebRTCCallModal from '../components/common/WebRTCCallModal';
 const ACTIVE_STATUSES = ['assigned', 'accepted', 'picked_up', 'in_transit'];
 
 const DriverLoads = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { user } = useAuth();
   const [loads, setLoads] = useState(null);
   const [error, setError] = useState('');
@@ -71,10 +73,10 @@ const DriverLoads = () => {
   const inProgress = loads?.filter((s) => s.status !== 'assigned') || [];
 
   return (
-    <DashboardLayout title="Available loads" subtitle="Loads assigned to you, awaiting response or in progress.">
+    <DashboardLayout title={t('dashboard:auto.availableloads', "Available loads")} subtitle={t('dashboard:auto.loadsassignedto', "Loads assigned to you, awaiting response or in progress.")}>
       <div className="mb-8 flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
         <div>
-          <p className="font-mono-ls text-[11px] text-[#5B7A70]">AVAILABILITY</p>
+          <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t('dashboard:auto.availability', "AVAILABILITY")}</p>
           <p className="mt-1 text-sm text-primary">
             {isAvailable ? 'You\u2019re visible for new loads' : 'You\u2019re not accepting loads right now'}
           </p>
@@ -92,14 +94,14 @@ const DriverLoads = () => {
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
       <section>
-        <h2 className="font-display text-lg font-semibold text-primary">Awaiting your response</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.awaitingyourres', "Awaiting your response")}</h2>
         <div className="mt-4">
           {loads === null ? (
             <TruckLoader fullScreen={false} />
           ) : awaitingResponse.length === 0 ? (
             <EmptyState
-              title="Nothing waiting on you"
-              body="When admin assigns you a load, it'll show up here for you to accept or reject."
+              title={t('dashboard:auto.nothingwaitingo', "Nothing waiting on you")}
+              body={t('dashboard:auto.whenadminassign', "When admin assigns you a load, it'll show up here for you to accept or reject.")}
             />
           ) : (
             <div className="space-y-4">
@@ -112,12 +114,12 @@ const DriverLoads = () => {
       </section>
 
       <section className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-primary">In progress</h2>
+        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.inprogress', "In progress")}</h2>
         <div className="mt-4">
           {loads === null ? (
             <TruckLoader fullScreen={false} />
           ) : inProgress.length === 0 ? (
-            <EmptyState title="No active loads" body="Loads you've accepted will show up here until they're delivered." />
+            <EmptyState title={t('dashboard:auto.noactiveloads', "No active loads")} body={t('dashboard:auto.loadsyouveaccep', "Loads you've accepted will show up here until they're delivered.")} />
           ) : (
             <div className="space-y-4">
               {inProgress.map((s) => (

@@ -4,6 +4,16 @@ const Document = require('../models/Document');
 const Shipment = require('../models/Shipment');
 const Notification = require('../models/Notification');
 
+// parivahanService is an optional integration — if the module doesn't exist
+// (e.g. during development before the Sarathi/VAHAN API credentials are set)
+// we load a no-op stub so the import never crashes the server.
+let parivahanService;
+try {
+  parivahanService = require('../services/parivahanService');
+} catch {
+  parivahanService = null;
+}
+
 /**
  * Wraps a populate() chain so that a single bad/dangling reference in one
  * document (e.g. a Vehicle.driver pointing at a deleted User) can't 500 the
@@ -186,6 +196,14 @@ const reviewDocument = async (req, res, next) => {
  */
 const reVerifyDocumentParivahan = async (req, res, next) => {
   try {
+    // Guard: if the Parivahan service module is not yet available, return 501
+    if (!parivahanService) {
+      return res.status(501).json({
+        success: false,
+        message: 'Parivahan verification service is not configured on this server',
+      });
+    }
+
     const document = await Document.findById(req.params.id)
       .populate('owner', 'name driverProfile.licenseNumber')
       .populate('vehicle', 'registrationNumber');

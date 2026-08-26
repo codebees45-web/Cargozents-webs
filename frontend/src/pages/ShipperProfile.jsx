@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useRef } from 'react';
 
 const ShipperProfile = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [activeTab, setActiveTab] = useState('profile');
   const [isEditing, setIsEditing] = useState(false);
   const [profileImage, setProfileImage] = useState(null); 
@@ -522,14 +524,14 @@ const ShipperProfile = () => {
       <div className="profile-hero-card">
         <div className="profile-hero-main">
           <div className="avatar-container">
-            <div className="avatar-placeholder" onClick={handleAvatarClick} title="Click to upload profile image">
+            <div className="avatar-placeholder" onClick={handleAvatarClick} title={t('dashboard:auto.clicktouploadpr', "Click to upload profile image")}>
               {profileImage ? (
                 <img src={profileImage} alt="Profile" className="avatar-img" />
               ) : (
                 <>{profileData.firstName[0]}{profileData.lastName[0]}</>
               )}
               <div className="avatar-overlay">
-                <span>Change</span>
+                <span>{t('dashboard:auto.change', "Change")}</span>
               </div>
             </div>
             
@@ -547,21 +549,21 @@ const ShipperProfile = () => {
           <div className="hero-info">
             <h2>{profileData.firstName} {profileData.lastName}</h2>
             <p className="company-subtitle">{profileData.companyName} • {profileData.title}</p>
-            <p className="shipper-id">Account ID: <span className="mono">CZ-98412</span></p>
+            <p className="shipper-id">Account ID: <span className="mono">{t('dashboard:auto.cz98412', "CZ-98412")}</span></p>
           </div>
         </div>
 
         <div className="profile-stats-grid">
           <div className="stat-card">
-            <span className="stat-label">Active Shipments</span>
+            <span className="stat-label">{t('dashboard:auto.activeshipments', "Active Shipments")}</span>
             <span className="stat-value">14</span>
           </div>
           <div className="stat-card">
-            <span className="stat-label">Total Completed</span>
+            <span className="stat-label">{t('dashboard:auto.totalcompleted', "Total Completed")}</span>
             <span className="stat-value">1,248</span>
           </div>
           <div className="stat-card">
-            <span className="stat-label">On-Time Rate</span>
+            <span className="stat-label">{t('dashboard:auto.ontimerate', "On-Time Rate")}</span>
             <span className="stat-value text-green">98.4%</span>
           </div>
         </div>
@@ -593,32 +595,32 @@ const ShipperProfile = () => {
         {activeTab === 'profile' && (
           <form onSubmit={saveProfile} className="profile-form">
             <div className="form-header">
-              <h3>Account Credentials</h3>
+              <h3>{t('dashboard:auto.accountcredenti', "Account Credentials")}</h3>
               {!isEditing ? (
-                <button type="button" className="btn-secondary" onClick={() => setIsEditing(true)}>Edit Profile</button>
+                <button type="button" className="btn-secondary" onClick={() => setIsEditing(true)}>{t('dashboard:auto.editprofile', "Edit Profile")}</button>
               ) : (
                 <div className="form-actions-top">
-                  <button type="button" className="btn-text" onClick={() => setIsEditing(false)}>Cancel</button>
-                  <button type="submit" className="btn-primary">Save Changes</button>
+                  <button type="button" className="btn-text" onClick={() => setIsEditing(false)}>{t('dashboard:auto.cancel', "Cancel")}</button>
+                  <button type="submit" className="btn-primary">{t('dashboard:auto.savechanges', "Save Changes")}</button>
                 </div>
               )}
             </div>
 
             <div className="form-grid">
               <div className="form-group">
-                <label>First Name</label>
+                <label>{t('dashboard:auto.firstname', "First Name")}</label>
                 <input type="text" name="firstName" value={profileData.firstName} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>Last Name</label>
+                <label>{t('dashboard:auto.lastname', "Last Name")}</label>
                 <input type="text" name="lastName" value={profileData.lastName} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>Email Address</label>
+                <label>{t('dashboard:auto.emailaddress', "Email Address")}</label>
                 <input type="email" name="email" value={profileData.email} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>Phone Number</label>
+                <label>{t('dashboard:auto.phonenumber', "Phone Number")}</label>
                 <input type="text" name="phone" value={profileData.phone} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
             </div>
@@ -628,11 +630,11 @@ const ShipperProfile = () => {
             
             <div className="form-grid">
               <div className="form-group">
-                <label>Registered Company Name</label>
+                <label>{t('dashboard:auto.registeredcompa', "Registered Company Name")}</label>
                 <input type="text" name="companyName" value={profileData.companyName} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>DOT Number</label>
+                <label>{t('dashboard:auto.dotnumber', "DOT Number")}</label>
                 <input type="text" name="dotNumber" value={profileData.dotNumber} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
@@ -640,21 +642,21 @@ const ShipperProfile = () => {
                 <input type="text" name="einNumber" value={profileData.einNumber} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>Cargo Insurance Limit</label>
+                <label>{t('dashboard:auto.cargoinsurancel', "Cargo Insurance Limit")}</label>
                 <input type="text" name="insuranceLimit" value={profileData.insuranceLimit} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
             </div>
 
             <hr className="divider" />
-            <h3>Operating Address</h3>
+            <h3>{t('dashboard:auto.operatingaddres', "Operating Address")}</h3>
             
             <div className="form-grid">
               <div className="form-group span-2">
-                <label>Street Address</label>
+                <label>{t('dashboard:auto.streetaddress', "Street Address")}</label>
                 <input type="text" name="address" value={profileData.address} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>City</label>
+                <label>{t('dashboard:auto.city', "City")}</label>
                 <input type="text" name="city" value={profileData.city} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
@@ -666,7 +668,7 @@ const ShipperProfile = () => {
                 <input type="text" name="zipCode" value={profileData.zipCode} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
               <div className="form-group">
-                <label>Country</label>
+                <label>{t('dashboard:auto.country', "Country")}</label>
                 <input type="text" name="country" value={profileData.country} onChange={handleProfileChange} disabled={!isEditing} />
               </div>
             </div>
@@ -676,14 +678,14 @@ const ShipperProfile = () => {
         {activeTab === 'settings' && (
           <div className="settings-panel">
             <div className="settings-section">
-              <h3>Notification Dispatch Settings</h3>
-              <p className="section-desc">Manage how you receive load updates, routing adjustments, and tracking data.</p>
+              <h3>{t('dashboard:auto.notificationdis', "Notification Dispatch Settings")}</h3>
+              <p className="section-desc">{t('dashboard:auto.managehowyourec', "Manage how you receive load updates, routing adjustments, and tracking data.")}</p>
               
               <div className="toggle-control-group">
                 <div className="toggle-row">
                   <div>
-                    <label className="toggle-title">Email Dispatch Alerts</label>
-                    <p className="toggle-desc">Receive immediate notifications when a driver accepts or completes a shipment.</p>
+                    <label className="toggle-title">{t('dashboard:auto.emaildispatchal', "Email Dispatch Alerts")}</label>
+                    <p className="toggle-desc">{t('dashboard:auto.receiveimmediat', "Receive immediate notifications when a driver accepts or completes a shipment.")}</p>
                   </div>
                   <input type="checkbox" className="switch" checked={settings.emailNotifications} onChange={() => handleSettingToggle('emailNotifications')} />
                 </div>
@@ -691,7 +693,7 @@ const ShipperProfile = () => {
                 <div className="toggle-row">
                   <div>
                     <label className="toggle-title">SMS / Text Tracking Updates</label>
-                    <p className="toggle-desc">Get key location updates pushed directly via text message to your phone.</p>
+                    <p className="toggle-desc">{t('dashboard:auto.getkeylocationu', "Get key location updates pushed directly via text message to your phone.")}</p>
                   </div>
                   <input type="checkbox" className="switch" checked={settings.smsAlerts} onChange={() => handleSettingToggle('smsAlerts')} />
                 </div>
@@ -699,7 +701,7 @@ const ShipperProfile = () => {
                 <div className="toggle-row">
                   <div>
                     <label className="toggle-title">Critical Delay & Route Warnings</label>
-                    <p className="toggle-desc">Receive real-time automated warnings if an active load runs into detention or delays.</p>
+                    <p className="toggle-desc">{t('dashboard:auto.receiverealtime', "Receive real-time automated warnings if an active load runs into detention or delays.")}</p>
                   </div>
                   <input type="checkbox" className="switch" checked={settings.delayWarnings} onChange={() => handleSettingToggle('delayWarnings')} />
                 </div>
@@ -709,10 +711,10 @@ const ShipperProfile = () => {
             <hr className="divider" />
 
             <div className="settings-section">
-              <h3>Platform Regional Settings</h3>
+              <h3>{t('dashboard:auto.platformregiona', "Platform Regional Settings")}</h3>
               <div className="form-grid">
                 <div className="form-group">
-                  <label>Default Currency Unit</label>
+                  <label>{t('dashboard:auto.defaultcurrency', "Default Currency Unit")}</label>
                   <select name="currency" value={settings.currency} onChange={handleSettingChange}>
                     <option value="USD">USD ($) - US Dollar</option>
                     <option value="EUR">EUR (€) - Euro</option>
@@ -720,7 +722,7 @@ const ShipperProfile = () => {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>Measurement Metrics</label>
+                  <label>{t('dashboard:auto.measurementmetr', "Measurement Metrics")}</label>
                   <select name="unitSystem" value={settings.unitSystem} onChange={handleSettingChange}>
                     <option value="Imperial (lbs, miles)">Imperial (lbs, miles)</option>
                     <option value="Metric (kgs, kms)">Metric (kgs, kms)</option>
@@ -735,7 +737,7 @@ const ShipperProfile = () => {
               <h3>Billing & Automation Preferences</h3>
               <div className="toggle-row">
                 <div>
-                  <label className="toggle-title">Automated Invoicing</label>
+                  <label className="toggle-title">{t('dashboard:auto.automatedinvoic', "Automated Invoicing")}</label>
                   <p className="toggle-desc">Automatically process and clear digital bills of lading (BOL) upon delivery verification.</p>
                 </div>
                 <input type="checkbox" className="switch" checked={settings.autoInvoice} onChange={() => handleSettingToggle('autoInvoice')} />
@@ -747,32 +749,32 @@ const ShipperProfile = () => {
         {activeTab === 'security' && (
           <div className="security-panel">
             <div className="settings-section">
-              <h3>Change Account Password</h3>
+              <h3>{t('dashboard:auto.changeaccountpa', "Change Account Password")}</h3>
               <div className="form-grid">
                 <div className="form-group">
-                  <label>Current Password</label>
-                  <input type="password" placeholder="••••••••" />
+                  <label>{t('dashboard:auto.currentpassword', "Current Password")}</label>
+                  <input type="password" placeholder={t('dashboard:auto.text', "••••••••")} />
                 </div>
                 <div className="form-group">
-                  <label>New Password</label>
-                  <input type="password" placeholder="Enter new password" />
+                  <label>{t('dashboard:auto.newpassword', "New Password")}</label>
+                  <input type="password" placeholder={t('dashboard:auto.enternewpasswor', "Enter new password")} />
                 </div>
                 <div className="form-group">
-                  <label>Confirm New Password</label>
-                  <input type="password" placeholder="Confirm new password" />
+                  <label>{t('dashboard:auto.confirmnewpassw', "Confirm New Password")}</label>
+                  <input type="password" placeholder={t('dashboard:auto.confirmnewpassw', "Confirm new password")} />
                 </div>
               </div>
-              <button type="button" className="btn-primary" style={{marginTop: '15px'}}>Update Password</button>
+              <button type="button" className="btn-primary" style={{marginTop: '15px'}}>{t('dashboard:auto.updatepassword', "Update Password")}</button>
             </div>
 
             <hr className="divider" />
 
             <div className="settings-section">
-              <h3>Multi-Factor Authentication</h3>
+              <h3>{t('dashboard:auto.multifactorauth', "Multi-Factor Authentication")}</h3>
               <div className="toggle-row">
                 <div>
                   <label className="toggle-title">Two-Factor Authentication (2FA)</label>
-                  <p className="toggle-desc">Secure your load assignments and financial details with an extra layer of mobile verification.</p>
+                  <p className="toggle-desc">{t('dashboard:auto.secureyourloada', "Secure your load assignments and financial details with an extra layer of mobile verification.")}</p>
                 </div>
                 <input type="checkbox" className="switch" checked={settings.twoFactorAuth} onChange={() => handleSettingToggle('twoFactorAuth')} />
               </div>
@@ -781,25 +783,25 @@ const ShipperProfile = () => {
             <hr className="divider" />
 
             <div className="settings-section">
-              <h3>Authorized Device Sessions</h3>
+              <h3>{t('dashboard:auto.authorizeddevic', "Authorized Device Sessions")}</h3>
               <div className="session-table-container">
                 <table className="session-table">
                   <thead>
                     <tr>
                       <th>Device / Browser</th>
-                      <th>Location</th>
-                      <th>Status</th>
+                      <th>{t('dashboard:auto.location', "Location")}</th>
+                      <th>{t('dashboard:auto.status', "Status")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td>Chrome (MacBook Pro)</td>
-                      <td>Chicago, IL</td>
-                      <td><span className="badge-active">Active Now</span></td>
+                      <td>{t('dashboard:auto.chicagoil', "Chicago, IL")}</td>
+                      <td><span className="badge-active">{t('dashboard:auto.activenow', "Active Now")}</span></td>
                     </tr>
                     <tr>
                       <td>Safari (iPhone 15)</td>
-                      <td>Atlanta, GA</td>
+                      <td>{t('dashboard:auto.atlantaga', "Atlanta, GA")}</td>
                       <td><span className="badge-offline">2 days ago</span></td>
                     </tr>
                   </tbody>

@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 
 export default function AgencySupport() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [form, setForm] = useState({
     subject: '',
     category: 'General Inquiry',
@@ -30,8 +32,8 @@ export default function AgencySupport() {
       
       {/* 🟢 CLEAN INTERIOR VIEW HEADING BLOCK */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-primary">Support Help Desk</h1>
-        <p className="text-sm text-[#5B7A70]">Get assistance with your fleet loads, tracking updates, or account issues.</p>
+        <h1 className="text-2xl font-bold text-primary">{t('dashboard:auto.supporthelpdesk', "Support Help Desk")}</h1>
+        <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.getassistancewi', "Get assistance with your fleet loads, tracking updates, or account issues.")}</p>
       </div>
 
       {showSuccess && (
@@ -44,24 +46,24 @@ export default function AgencySupport() {
         
         {/* Contact Form Card */}
         <div className="lg:col-span-2 bg-secondary/10 rounded-xl border border-primary/10 p-6 md:p-8 shadow-sm">
-          <h2 className="text-lg font-bold text-primary mb-6">Create a Support Ticket</h2>
+          <h2 className="text-lg font-bold text-primary mb-6">{t('dashboard:auto.createasupportt', "Create a Support Ticket")}</h2>
           
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">Subject</label>
+              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">{t('dashboard:auto.subject', "Subject")}</label>
               <input
                 type="text"
                 name="subject"
                 value={form.subject}
                 onChange={handleChange}
                 required
-                placeholder="Brief summary of the issue"
+                placeholder={t('dashboard:auto.briefsummaryoft', "Brief summary of the issue")}
                 className="w-full px-4 py-2.5 text-sm rounded-lg border border-primary/10 text-primary focus:outline-none focus:ring-2 focus:ring-[#00E676]/20 focus:border-accent transition bg-background"
               />
             </div>
 
             <div>
-              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">Category</label>
+              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">{t('dashboard:auto.category', "Category")}</label>
               <div className="relative">
                 <select
                   name="category"
@@ -69,10 +71,10 @@ export default function AgencySupport() {
                   onChange={handleChange}
                   className="w-full appearance-none px-4 py-2.5 text-sm rounded-lg border border-primary/10 text-primary focus:outline-none focus:ring-2 focus:ring-[#00E676]/20 focus:border-accent transition bg-background"
                 >
-                  <option value="General Inquiry">General Inquiry</option>
-                  <option value="Fleet Tracking">Fleet Tracking Issues</option>
+                  <option value="General Inquiry">{t('dashboard:auto.generalinquiry', "General Inquiry")}</option>
+                  <option value="Fleet Tracking">{t('dashboard:auto.fleettrackingis', "Fleet Tracking Issues")}</option>
                   <option value="Payments">Payments & Billing</option>
-                  <option value="App Bug">Report a Bug</option>
+                  <option value="App Bug">{t('dashboard:auto.reportabug', "Report a Bug")}</option>
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5B7A70]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -90,7 +92,7 @@ export default function AgencySupport() {
                 value={form.message}
                 onChange={handleChange}
                 required
-                placeholder="Describe your problem in detail..."
+                placeholder={t('dashboard:auto.describeyourpro', "Describe your problem in detail...")}
                 className="w-full px-4 py-2.5 text-sm rounded-lg border border-primary/10 text-primary focus:outline-none focus:ring-2 focus:ring-[#00E676]/20 focus:border-accent transition bg-background resize-none"
               />
             </div>
@@ -112,8 +114,8 @@ export default function AgencySupport() {
         {/* Info Sidebar Cards */}
         <div className="space-y-6">
           <div className="bg-secondary/10 rounded-xl border border-primary/10 p-6 shadow-sm">
-            <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-3">Direct Contact</h3>
-            <p className="text-xs text-[#5B7A70] mb-4">Need urgent operational tracking support regarding an active vehicle dispatch?</p>
+            <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-3">{t('dashboard:auto.directcontact', "Direct Contact")}</h3>
+            <p className="text-xs text-[#5B7A70] mb-4">{t('dashboard:auto.needurgentopera', "Need urgent operational tracking support regarding an active vehicle dispatch?")}</p>
             <div className="text-sm font-semibold text-accent space-y-1">
               <div>📞 +91 99401 79070</div>
               <div>✉️ support@cargozents.com</div>
@@ -121,9 +123,8 @@ export default function AgencySupport() {
           </div>
 
           <div className="bg-secondary/10 rounded-xl border border-primary/10 p-6 shadow-sm">
-            <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-3">Response Time</h3>
-            <p className="text-xs text-[#5B7A70] leading-relaxed">
-              Standard operational tickets are assigned within <span className="font-semibold text-primary">15-30 minutes</span>. Urgent backhaul assignment updates are handled live via line dispatch.
+            <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-3">{t('dashboard:auto.responsetime', "Response Time")}</h3>
+            <p className="text-xs text-[#5B7A70] leading-relaxed">{t('dashboard:auto.standardoperati', "Standard operational tickets are assigned within")}<span className="font-semibold text-primary">15-30 minutes</span>. Urgent backhaul assignment updates are handled live via line dispatch.
             </p>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
@@ -53,6 +54,7 @@ const iconFor = (freshnessText) => {
  * spans the whole platform.
  */
 const AdminLiveMap = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [vehicles, setVehicles] = useState(null);
   const [density, setDensity] = useState(null);
   const [showHeatmap, setShowHeatmap] = useState(false);
@@ -110,14 +112,13 @@ const AdminLiveMap = () => {
   const liveCount = located.filter((v) => formatLocationFreshness(v).text === 'Live').length;
 
   return (
-    <DashboardLayout title="Live fleet map" subtitle="Every verified vehicle's last known position, network-wide.">
+    <DashboardLayout title={t('dashboard:auto.livefleetmap', "Live fleet map")} subtitle={t('dashboard:auto.everyverifiedve', "Every verified vehicle's last known position, network-wide.")}>
       <div className="mb-4 flex flex-wrap items-center gap-4 text-xs text-[#5B7A70]">
         <span>
           <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#00E676]" /> Live ({liveCount})
         </span>
         <span>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#FBBF24]" /> Updated a while ago
-        </span>
+          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#FBBF24]" />{t('dashboard:auto.updatedawhileag', "Updated a while ago")}</span>
         <span>
           <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#94A3B8]" /> Offline / stale
         </span>
@@ -143,7 +144,7 @@ const AdminLiveMap = () => {
       <div className="min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
         <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom className="h-[520px] w-full">
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">${t('dashboard:auto.openstreetmap', "OpenStreetMap")}</a> contributors`}
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {showHeatmap && density && (
@@ -196,9 +197,7 @@ const AdminLiveMap = () => {
       </div>
 
       {vehicles !== null && located.length === 0 && (
-        <p className="mt-4 text-sm text-[#5B7A70]">
-          No verified vehicle has reported a location yet.
-        </p>
+        <p className="mt-4 text-sm text-[#5B7A70]">{t('dashboard:auto.noverifiedvehic', "No verified vehicle has reported a location yet.")}</p>
       )}
     </DashboardLayout>
   );
