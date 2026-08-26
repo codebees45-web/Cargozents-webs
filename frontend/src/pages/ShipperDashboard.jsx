@@ -8,6 +8,9 @@ import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import AnalyticsWidgetCard from '../components/dashboard/AnalyticsWidgetCard';
+import StatusDoughnutChart from '../components/dashboard/StatusDoughnutChart';
+import { PieChart } from 'lucide-react';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -136,18 +139,12 @@ const ShipperDashboard = () => {
       acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {});
-    const labels = Object.keys(counts);
-    return {
-      labels: labels.map((k) => t(`common:status.${getStatusKey(k)}`, k)),
-      datasets: [
-        {
-          data: labels.map((k) => counts[k]),
-          backgroundColor: labels.map((k) => STATUS_HEX_COLORS[k] || '#94A3B8'),
-          borderWidth: 0,
-        },
-      ],
-    };
-  }, [shipments, t]);
+    
+    return Object.keys(counts).map(key => ({
+      status: key,
+      count: counts[key]
+    }));
+  }, [shipments]);
 
   const handleExportShipments = () => {
     const csv = toCsv(filteredShipments);
@@ -204,18 +201,15 @@ const ShipperDashboard = () => {
       </div>
 
       {statusBreakdown && (
-        <div className="mt-8 rounded-xl border border-primary/10 bg-secondary/10 p-6">
-          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:shipper.breakdown', 'Shipment status breakdown')}</h2>
-          <div className="mx-auto mt-4 max-w-xs">
-            <Doughnut
-              data={statusBreakdown}
-              options={{
-                plugins: {
-                  legend: { position: 'bottom', labels: { color: '#5B7A70', boxWidth: 12, font: { size: 11 } } },
-                },
-              }}
-            />
-          </div>
+        <div className="mt-8">
+          <AnalyticsWidgetCard 
+            title={t('dashboard:shipper.breakdown', 'Shipment status breakdown')} 
+            subtitle="Your active and past shipments" 
+            icon={PieChart}
+            className="mx-auto max-w-lg"
+          >
+            <StatusDoughnutChart data={statusBreakdown} />
+          </AnalyticsWidgetCard>
         </div>
       )}
 

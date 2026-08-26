@@ -5,6 +5,11 @@ import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
 import MapView from '../components/common/MapView';
+import AnalyticsWidgetCard from '../components/dashboard/AnalyticsWidgetCard';
+import RevenueTrendChart from '../components/dashboard/RevenueTrendChart';
+import StatusDoughnutChart from '../components/dashboard/StatusDoughnutChart';
+import TopShippersBarChart from '../components/dashboard/TopShippersBarChart';
+import { LineChart, PieChart, BarChart } from 'lucide-react';
 import api from '../services/api';
 
 const StatField = ({ label, value }) => (
@@ -19,6 +24,7 @@ const AdminDashboard = () => {
   const [analytics, setAnalytics] = useState(null);
   const [trend, setTrend] = useState(null);
   const [fleetDensity, setFleetDensity] = useState(null);
+  const [shipmentAnalytics, setShipmentAnalytics] = useState(null);
   const [pendingShipments, setPendingShipments] = useState(null);
   const [pendingDrivers, setPendingDrivers] = useState(null);
   const [openComplaints, setOpenComplaints] = useState(null);
@@ -33,9 +39,10 @@ const AdminDashboard = () => {
       api.get('/admin/vehicles?verified=true'),
       api.get('/admin/analytics/overview'),
       api.get('/admin/analytics/trend?days=14'),
-      api.get('/admin/fleet-density')
+      api.get('/admin/fleet-density'),
+      api.get('/shipment-analytics/summary')
     ])
-      .then(([shipmentsRes, driversRes, complaintsRes, vehiclesRes, analyticsRes, trendRes, densityRes]) => {
+      .then(([shipmentsRes, driversRes, complaintsRes, vehiclesRes, analyticsRes, trendRes, densityRes, shipmentAnalyticsRes]) => {
         if (cancelled) return;
         setPendingShipments(shipmentsRes.data.shipments || []);
         setPendingDrivers(driversRes.data.drivers || []);
@@ -46,6 +53,7 @@ const AdminDashboard = () => {
         setAnalytics(analyticsRes.data.analytics);
         setTrend(trendRes.data.trend);
         setFleetDensity(densityRes.data);
+        setShipmentAnalytics(shipmentAnalyticsRes.data.data);
       })
       .catch(() => {
         if (cancelled) return;
@@ -74,34 +82,52 @@ const AdminDashboard = () => {
       </div>
 
       <section className="mt-10">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.revenueTrend')}</h2>
-        </div>
-        <div className="h-72 rounded-xl border border-primary/10 bg-secondary/10 p-4">
-          {trend ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trend} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00E676" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#00E676" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="day" stroke="#5B7A70" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#5B7A70" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `₹${val}`} />
-                <CartesianGrid strokeDasharray="3 3" stroke="#5B7A70" opacity={0.2} vertical={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0A110E', border: '1px solid rgba(0,230,118,0.2)', borderRadius: '8px' }}
-                  itemStyle={{ color: '#00E676' }}
-                />
-                <Area type="monotone" dataKey="revenue" stroke="#00E676" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <TruckLoader fullScreen={false} />
-            </div>
-          )}
+        <h2 className="font-display text-lg font-semibold text-primary mb-4">{t('dashboard:admin.analyticsOverview', 'Analytics & Insights')}</h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          
+          <AnalyticsWidgetCard 
+            title="Revenue Trend" 
+            subtitle="Last 14 days" 
+            icon={LineChart} 
+            className="lg:col-span-2"
+          >
+            {trend ? (
+              <RevenueTrendChart data={trend} />
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <TruckLoader fullScreen={false} />
+              </div>
+            )}
+          </AnalyticsWidgetCard>
+
+          <AnalyticsWidgetCard 
+            title="Shipment Status" 
+            subtitle="All time distribution" 
+            icon={PieChart}
+          >
+            {shipmentAnalytics?.byStatus ? (
+              <StatusDoughnutChart data={shipmentAnalytics.byStatus} />
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <TruckLoader fullScreen={false} />
+              </div>
+            )}
+          </AnalyticsWidgetCard>
+
+          <AnalyticsWidgetCard 
+            title="Top Shippers" 
+            subtitle="By revenue volume" 
+            icon={BarChart} 
+            className="lg:col-span-3 h-[350px]"
+          >
+            {shipmentAnalytics?.topShippers ? (
+              <TopShippersBarChart data={shipmentAnalytics.topShippers} />
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <TruckLoader fullScreen={false} />
+              </div>
+            )}
+          </AnalyticsWidgetCard>
         </div>
       </section>
 

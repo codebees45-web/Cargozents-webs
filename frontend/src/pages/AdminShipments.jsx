@@ -5,6 +5,7 @@ import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
 import MatchesPanel from '../components/common/MatchesPanel';
 import ChatPanel from '../components/chat/ChatPanel';
+import AdvancedDataGrid from '../components/common/AdvancedDataGrid';
 import api from '../services/api';
 
 const STATUS_STYLES = {
@@ -44,6 +45,80 @@ const AdminShipments = () => {
   };
 
   useEffect(loadShipments, []);
+
+  const columns = useMemo(() => [
+    {
+      key: 'route',
+      label: t('dashboard:auto.route', 'Route'),
+      sortable: true,
+      sortValue: (s) => s.pickup?.city || '',
+      render: (s) => (
+        <div>
+          <p className="font-semibold">{s.pickup?.city || 'Unknown'} → {s.drop?.city || 'Unknown'}</p>
+        </div>
+      )
+    },
+    {
+      key: 'details',
+      label: t('dashboard:auto.details', 'Details'),
+      sortable: true,
+      sortValue: (s) => s.goodsType || '',
+      render: (s) => (
+        <p className="text-xs text-[#5B7A70]">
+          {s.goodsType} · {s.weight}kg · {s.vehicleRequired?.replace('_', ' ')}
+        </p>
+      )
+    },
+    {
+      key: 'shipper',
+      label: t('dashboard:auto.shipper', 'Shipper'),
+      sortable: true,
+      sortValue: (s) => s.shipper?.name || '',
+      render: (s) => s.shipper?.name || '-'
+    },
+    {
+      key: 'driver',
+      label: t('dashboard:auto.driver', 'Driver'),
+      sortable: true,
+      sortValue: (s) => s.assignedDriver?.name || '',
+      render: (s) => s.assignedDriver?.name || '-'
+    },
+    {
+      key: 'status',
+      label: t('dashboard:auto.status', 'Status'),
+      sortable: true,
+      render: (s) => (
+        <span className={`font-mono-ls text-[10px] uppercase tracking-wider ${STATUS_STYLES[s.status] || 'text-[#5B7A70]'}`}>
+          {s.status?.replace('_', ' ')}
+        </span>
+      )
+    },
+    {
+      key: 'actions',
+      label: '',
+      sortable: false,
+      render: (s) => (
+        <div className="flex items-center justify-end gap-2">
+          {s.status !== 'requested' && s.status !== 'rejected' && s.status !== 'cancelled' && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setChatShipmentId(s._id); }}
+              className="rounded-lg border border-primary/20 px-2 py-1 text-xs text-primary transition hover:border-primary/40"
+            >
+              💬 Chat
+            </button>
+          )}
+          {s.status === 'requested' && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === s._id ? null : s._id); }}
+              className="rounded-lg bg-accent px-2 py-1 text-xs font-semibold text-primary transition hover:shadow-glow"
+            >
+              {expandedId === s._id ? 'Hide matches' : 'Find matches'}
+            </button>
+          )}
+        </div>
+      )
+    }
+  ], [t, expandedId]);
 
   const filtered = useMemo(() => {
     if (!shipments) return [];
@@ -123,44 +198,21 @@ const AdminShipments = () => {
           />
         ) : (
           <div className="space-y-3">
-            {filtered.map((s) => (
-              <div key={s._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-primary">
-                      {s.pickup?.city} → {s.drop?.city}
-                    </p>
-                    <p className="mt-1 text-xs text-[#5B7A70]">
-                      {s.goodsType} · {s.weight}kg · {s.vehicleRequired?.replace('_', ' ')} · Shipper: {s.shipper?.name}
-                      {s.assignedDriver?.name && ` · Driver: ${s.assignedDriver.name}`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`font-mono-ls text-xs ${STATUS_STYLES[s.status] || 'text-[#5B7A70]'}`}>
-                      {s.status?.replace('_', ' ').toUpperCase()}
-                    </span>
-                    {s.status !== 'requested' && s.status !== 'rejected' && s.status !== 'cancelled' && (
-                      <button
-                        onClick={() => setChatShipmentId(s._id)}
-                        className="rounded-lg border border-primary/20 px-3 py-1.5 text-xs text-primary transition hover:border-primary/40"
-                      >
-                        💬 Chat Log
-                      </button>
-                    )}
-                    {s.status === 'requested' && (
-                      <button
-                        onClick={() => setExpandedId(expandedId === s._id ? null : s._id)}
-                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary transition hover:shadow-glow"
-                      >
-                        {expandedId === s._id ? 'Hide matches' : 'Find matches'}
-                      </button>
-                    )}
-                  </div>
+            <AdvancedDataGrid 
+              columns={columns} 
+              data={filtered} 
+              emptyMessage={search ? 'No shipments match your search.' : 'Shipments matching this filter will show up here.'}
+            />
+            
+            {expandedId && (
+              <div className="mt-4 rounded-xl border border-accent/20 bg-accent/5 p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <h4 className="font-display text-sm font-bold text-accent">Finding matches...</h4>
+                  <button onClick={() => setExpandedId(null)} className="text-xs text-[#5B7A70] hover:text-primary">Close</button>
                 </div>
-
-                {expandedId === s._id && <MatchesPanel shipmentId={s._id} onAssigned={handleAssigned} />}
+                <MatchesPanel shipmentId={expandedId} onAssigned={handleAssigned} />
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>

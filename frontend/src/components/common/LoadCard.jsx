@@ -37,11 +37,10 @@ const getCoordinatesIfAvailable = () =>
     );
   });
 
-const LoadCard = ({ shipment, onUpdated }) => {
+const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showMap, setShowMap] = useState(false);
-  const [showChat, setShowChat] = useState(false);
   const isTrackable = TRACKABLE_STATUSES.includes(shipment.status);
 
   const respond = async (accept) => {
@@ -134,7 +133,7 @@ const LoadCard = ({ shipment, onUpdated }) => {
               </button>
               <button
                 type="button"
-                onClick={() => setShowChat(true)}
+                onClick={() => onOpenChat(shipment._id)}
                 className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
               >
                 💬 Chat
@@ -147,9 +146,6 @@ const LoadCard = ({ shipment, onUpdated }) => {
       {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 
       {isTrackable && showMap && <DriverTripMap shipmentId={shipment._id} />}
-      {isTrackable && showChat && (
-        <ChatPanel shipmentId={shipment._id} onClose={() => setShowChat(false)} />
-      )}
     </div>
   );
 };

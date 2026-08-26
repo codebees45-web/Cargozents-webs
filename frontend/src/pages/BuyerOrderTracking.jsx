@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TrackingMap from '../components/common/TrackingMap';
-import ChatPanel from '../components/chat/ChatPanel';
+import ShipmentChatWidget from '../components/chat/ShipmentChatWidget';
 import { getOrderTracking } from '../services/orderService';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 
@@ -25,7 +25,6 @@ const BuyerOrderTracking = () => {
   const [tracking, setTracking] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [showChat, setShowChat] = useState(false);
   const pollRef = useRef(null);
 
   const load = useCallback(async () => {

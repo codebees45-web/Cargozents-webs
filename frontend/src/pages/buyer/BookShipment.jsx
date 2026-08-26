@@ -15,7 +15,7 @@ import ReviewBooking from "../../components/buyer/ReviewBooking";
 import orderService from "../../services/orderService";
 import pricingService from "../../services/pricingService";
 import mapsService from "../../services/mapsService";
-import ShipmentRouteMap from "../../components/buyer/ShipmentRouteMap";
+import AIRouteVisualizer from "../../components/buyer/AIRouteVisualizer";
 import AIPricePredictor from "../../components/common/AIPricePredictor";
 
 const mapBuyerVehicleToBackendType = (name) => {
@@ -423,23 +423,16 @@ export default function BookShipment() {
             />
             {formData.pickupLatitude &&
                 formData.deliveryLatitude && (
-                  <ShipmentRouteMap
+                  <AIRouteVisualizer
                     pickup={{
-                      lat: Number(
-                        formData.pickupLatitude
-                      ),
-                      lng: Number(
-                        formData.pickupLongitude
-                      ),
+                      lat: Number(formData.pickupLatitude),
+                      lng: Number(formData.pickupLongitude),
                     }}
                     delivery={{
-                      lat: Number(
-                        formData.deliveryLatitude
-                      ),
-                      lng: Number(
-                        formData.deliveryLongitude
-                      ),
+                      lat: Number(formData.deliveryLatitude),
+                      lng: Number(formData.deliveryLongitude),
                     }}
+                    distance={distance}
                   />
               )}
 

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { getAgencyFleetStats } from '../services/agencyService';
+import DriverLeaderboard from '../components/dashboard/DriverLeaderboard';
 
 const currency = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
@@ -23,10 +24,13 @@ const AgencyOverview = () => {
   const [fleetSummary, setFleetSummary] = useState(null);
   const [trucks, setTrucks] = useState([]);
   const [fleetError, setFleetError] = useState('');
+  
+  const [drivers, setDrivers] = useState([]);
 
   useEffect(() => {
     fetchOverviewOrders();
     fetchFleetStats();
+    fetchDrivers();
   }, []);
 
   const fetchOverviewOrders = async () => {
@@ -61,21 +65,27 @@ const AgencyOverview = () => {
     }
   };
 
+  const fetchDrivers = async () => {
+    try {
+      const response = await api.get('/agency/drivers');
+      setDrivers(response.data.drivers || []);
+    } catch (err) {
+      console.error('Error fetching drivers:', err);
+    }
+  };
+
   const getStatusStyle = (status) => {
     const normalizedStatus = (status || 'pending').toLowerCase();
 
     switch (normalizedStatus) {
-      case 'pending':
-      case 'placed':
-        return 'bg-warning/10 text-warning border-warning/20';
-      case 'confirmed':
-      case 'confirmed_by_shipper':
-      case 'on going':
-      case 'ongoing':
-        return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-      case 'delivered':
       case 'completed':
+      case 'delivered':
+        return 'bg-success/10 text-success border-success/20';
+      case 'in transit':
+      case 'dispatched':
         return 'bg-accent/10 text-accent border-accent/20';
+      case 'pending':
+        return 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
       case 'cancelled':
         return 'bg-danger/10 text-danger border-danger/20';
       default:
@@ -103,78 +113,88 @@ const AgencyOverview = () => {
         />
       </div>
 
-      <div className="rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-primary/10 px-6 py-5">
-          <div>
-            <h3 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.fleetperformanc', "Fleet Performance")}</h3>
-            <p className="mt-0.5 text-xs text-[#5B7A70]">{t('dashboard:auto.tripsandearning', "Trips and earnings per truck, plus utilization relative to your busiest vehicle.")}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden flex flex-col h-[350px]">
+          <div className="flex items-center justify-between border-b border-primary/10 px-6 py-5">
+            <div>
+              <h3 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.fleetperformanc', "Fleet Performance")}</h3>
+              <p className="mt-0.5 text-xs text-[#5B7A70]">{t('dashboard:auto.tripsandearning', "Trips and earnings per truck, plus utilization relative to your busiest vehicle.")}</p>
+            </div>
+            {fleetSummary && (
+              <span className="rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 font-mono-ls text-xs font-semibold text-accent">
+                {fleetSummary.avgUtilization}% avg utilization
+              </span>
+            )}
           </div>
-          {fleetSummary && (
-            <span className="rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 font-mono-ls text-xs font-semibold text-accent">
-              {fleetSummary.avgUtilization}% avg utilization
-            </span>
-          )}
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead className="border-b border-primary/10 font-mono-ls text-[11px] uppercase tracking-wider text-[#5B7A70]">
-              <tr>
-                <th className="px-6 py-4">{t('dashboard:auto.truck', "Truck")}</th>
-                <th className="px-6 py-4">{t('dashboard:auto.type', "Type")}</th>
-                <th className="px-6 py-4">{t('dashboard:auto.trips', "Trips")}</th>
-                <th className="px-6 py-4">{t('dashboard:auto.revenue', "Revenue")}</th>
-                <th className="px-6 py-4">{t('dashboard:auto.utilization', "Utilization")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {fleetError ? (
+          <div className="overflow-x-auto flex-1">
+            <table className="w-full text-left border-collapse">
+              <thead className="border-b border-primary/10 font-mono-ls text-[11px] uppercase tracking-wider text-[#5B7A70]">
                 <tr>
-                  <td colSpan="5" className="bg-danger/5 px-6 py-10 text-center text-xs font-semibold text-danger">
-                    ⚠️ {fleetError}
-                  </td>
+                  <th className="px-6 py-4">{t('dashboard:auto.truck', "Truck")}</th>
+                  <th className="px-6 py-4">{t('dashboard:auto.type', "Type")}</th>
+                  <th className="px-6 py-4">{t('dashboard:auto.trips', "Trips")}</th>
+                  <th className="px-6 py-4">{t('dashboard:auto.revenue', "Revenue")}</th>
+                  <th className="px-6 py-4">{t('dashboard:auto.utilization', "Utilization")}</th>
                 </tr>
-              ) : fleetSummary === null ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center">
-                    <div className="flex flex-col items-center justify-center space-y-2">
-                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent/20 border-t-accent" />
-                      <p className="text-xs font-medium text-[#5B7A70]">{t('dashboard:auto.loadingfleetper', "Loading fleet performance...")}</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : trucks.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-10 text-center text-sm font-medium text-[#5B7A70]">{t('dashboard:auto.notrucksregiste', "No trucks registered to your fleet yet.")}</td>
-                </tr>
-              ) : (
-                trucks.map((t) => (
-                  <tr key={t._id} className="transition hover:bg-secondary/30">
-                    <td className="px-6 py-4 text-sm font-semibold text-primary">
-                      {t.registrationNumber}
-                      {!t.isVerified && (
-                        <span className="ml-2 text-[10px] font-bold uppercase text-warning">{t('dashboard:auto.unverified', "Unverified")}</span>
-                      )}
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {fleetError ? (
+                  <tr>
+                    <td colSpan="5" className="bg-danger/5 px-6 py-10 text-center text-xs font-semibold text-danger">
+                      ⚠️ {fleetError}
                     </td>
-                    <td className="px-6 py-4 text-sm text-primary/80">{t.type?.replace('_', ' ')}</td>
-                    <td className="px-6 py-4 text-sm text-primary/80">{t.trips}</td>
-                    <td className="px-6 py-4 text-sm text-primary/80">{currency(t.revenue)}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-24 overflow-hidden rounded-full bg-primary/10">
-                          <div
-                            className="h-full rounded-full bg-accent"
-                            style={{ width: `${t.utilization}%` }}
-                          />
-                        </div>
-                        <span className="text-xs font-semibold text-[#5B7A70]">{t.utilization}%</span>
+                  </tr>
+                ) : fleetSummary === null ? (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-12 text-center">
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent/20 border-t-accent" />
+                        <p className="text-xs font-medium text-[#5B7A70]">Loading fleet stats…</p>
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : trucks.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-10 text-center text-sm font-medium text-[#5B7A70]">
+                      No active trucks this month.
+                    </td>
+                  </tr>
+                ) : (
+                  trucks.map((t) => (
+                    <tr key={t.truckId} className="transition hover:bg-secondary/30">
+                      <td className="px-6 py-4">
+                        <p className="font-mono-ls text-sm font-bold text-primary">{t.registrationNumber}</p>
+                        {t.driverName && (
+                          <p className="text-[10px] uppercase tracking-wide text-accent">
+                            {t.driverName}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-primary/80">{t.type?.replace('_', ' ')}</td>
+                      <td className="px-6 py-4 text-sm text-primary/80">{t.trips}</td>
+                      <td className="px-6 py-4 text-sm text-primary/80">{currency(t.revenue)}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 w-24 overflow-hidden rounded-full bg-primary/10">
+                            <div
+                              className="h-full rounded-full bg-accent"
+                              style={{ width: `${t.utilization}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-semibold text-[#5B7A70]">{t.utilization}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <DriverLeaderboard drivers={drivers} />
         </div>
       </div>
 

@@ -4,6 +4,8 @@ import { useCart } from '../../context/CartContext';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import ThemeToggle from './ThemeToggle';
+import NotificationDropdown from '../dashboard/NotificationDropdown';
 
 const navByRole = {
   buyer: [
@@ -136,6 +138,8 @@ const DashboardLayout = ({ title, subtitle, children }) => {
                 )}
               </Link>
             )}
+            <NotificationDropdown />
+            <ThemeToggle className="scale-[0.85] mr-2" />
             <span className="font-mono-ls text-[11px] text-[#5B7A70]">
               {user?.name?.toUpperCase() || ''} &middot; {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }).toUpperCase() : ''}
             </span>

@@ -7,6 +7,7 @@ import { getShipmentTracking } from '../services/shipmentService';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import useLiveTracking from '../hooks/useLiveTracking';
 import WebRTCCallModal from '../components/common/WebRTCCallModal';
+import ShipmentChatWidget from '../components/chat/ShipmentChatWidget';
 
 // Socket pushes now carry the live position; polling is just the slow
 // fallback for status/driver changes, so it can be spaced out further.
@@ -148,6 +149,8 @@ const ShipperShipmentTracking = () => {
           callerName={tracking.driver?.name || 'Driver'}
         />
       )}
+
+      {tracking && <ShipmentChatWidget shipmentId={shipmentId} />}
     </DashboardLayout>
   );
 };

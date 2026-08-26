@@ -8,6 +8,7 @@ import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import socket from '../services/socketService';
 import WebRTCCallModal from '../components/common/WebRTCCallModal';
+import ShipmentChatWidget from '../components/chat/ShipmentChatWidget';
 
 // Loads that still need the driver's attention or are actively underway.
 // Delivered/rejected loads live on the Trip History page instead.
@@ -21,6 +22,7 @@ const DriverLoads = () => {
   const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
 
   const [incomingCall, setIncomingCall] = useState(null);
+  const [activeChatId, setActiveChatId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -106,7 +108,7 @@ const DriverLoads = () => {
           ) : (
             <div className="space-y-4">
               {awaitingResponse.map((s) => (
-                <LoadCard key={s._id} shipment={s} onUpdated={updateLoadInList} />
+                <LoadCard key={s._id} shipment={s} onUpdated={updateLoadInList} onOpenChat={setActiveChatId} />
               ))}
             </div>
           )}
@@ -123,7 +125,7 @@ const DriverLoads = () => {
           ) : (
             <div className="space-y-4">
               {inProgress.map((s) => (
-                <LoadCard key={s._id} shipment={s} onUpdated={updateLoadInList} />
+                <LoadCard key={s._id} shipment={s} onUpdated={updateLoadInList} onOpenChat={setActiveChatId} />
               ))}
             </div>
           )}
@@ -140,6 +142,8 @@ const DriverLoads = () => {
           callerName={incomingCall.callerName || 'Shipper'}
         />
       )}
+
+      {activeChatId && <ShipmentChatWidget key={activeChatId} shipmentId={activeChatId} defaultOpen={true} />}
     </DashboardLayout>
   );
 };
