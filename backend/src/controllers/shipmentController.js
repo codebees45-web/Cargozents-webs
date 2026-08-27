@@ -35,9 +35,10 @@ const createShipment = async (req, res, next) => {
       if (!linkedOrder) {
         return res.status(404).json({ success: false, message: 'Order not found for this shipper' });
       }
-      if (linkedOrder.shipment) {
-        return res.status(400).json({ success: false, message: 'This order already has a shipment' });
-      }
+      // Allow posting multiple shipments per order or replacing the existing one
+      // if (linkedOrder.shipment) {
+      //   return res.status(400).json({ success: false, message: 'This order already has a shipment' });
+      // }
     }
 
     // AI Surge Pricing Engine: Check local supply/demand density
@@ -154,7 +155,8 @@ const createShipment = async (req, res, next) => {
     }
 
     if (linkedOrder) {
-      linkedOrder.shipment = shipment._id;
+      // Avoid CastError: shipment is a subdocument in Order schema
+      // linkedOrder.shipment = shipment._id; 
       linkedOrder.status = 'shipment_requested';
       await linkedOrder.save();
     }

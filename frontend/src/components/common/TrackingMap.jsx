@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -49,6 +49,15 @@ const isRealPoint = (coords) => coords && coords.length === 2 && !(coords[0] ===
 // vehicle position comes in from polling) without remounting the map.
 const FitBounds = ({ points }) => {
   const map = useMap();
+  
+  useEffect(() => {
+    // Fix for Leaflet grey tile issue when container is initially hidden or resizing
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [map]);
+
   useMemo(() => {
     if (points.length === 0) return;
     if (points.length === 1) {
@@ -100,8 +109,8 @@ const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
 
 
   return (
-    <div className={`relative min-h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
-      <MapContainer center={points[0]} zoom={12} scrollWheelZoom className="h-full w-full">
+    <div className={`relative h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
+      <MapContainer center={points[0]} zoom={12} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
