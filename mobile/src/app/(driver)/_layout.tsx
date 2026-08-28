@@ -19,6 +19,7 @@ export default function DriverLayout() {
       <Stack.Screen name="support" options={{ title: 'Support' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="profile" options={{ title: 'My Profile' }} />
+      <Stack.Screen name="prebooking" options={{ title: 'Pre-Bookings' }} />
     </Stack>
   );
 }

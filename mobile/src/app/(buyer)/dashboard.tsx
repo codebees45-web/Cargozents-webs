@@ -10,10 +10,10 @@ import EmptyState from '@/components/ui/EmptyState';
 const QUICK_ACTIONS = [
   { icon: '📦', label: 'Book', route: '/(buyer)/book-shipment' },
   { icon: '📋', label: 'Orders', route: '/(buyer)/orders' },
+  { icon: '📅', label: 'Prebook', route: '/(buyer)/prebooking' },
   { icon: '💳', label: 'Payments', route: '/(buyer)/payments' },
   { icon: '🧾', label: 'Invoices', route: '/(buyer)/invoices' },
   { icon: '📍', label: 'Addresses', route: '/(buyer)/addresses' },
-  { icon: '🔔', label: 'Alerts', route: '/(buyer)/notifications' },
   { icon: '🎧', label: 'Support', route: '/(buyer)/support' },
   { icon: '⚙️', label: 'Settings', route: '/(buyer)/settings' },
 ];

@@ -2,6 +2,10 @@
 module.exports = {
   content: ["./src/app/**/*.{js,jsx,ts,tsx}", "./src/components/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
+  // Use class-based dark mode to prevent react-native-css-interop from
+  // trying to set color scheme via MutationObserver on web (which throws
+  // "Cannot manually set color scheme, as dark mode is type 'media'")
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

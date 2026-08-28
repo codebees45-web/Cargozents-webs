@@ -25,6 +25,7 @@ export default function BuyerLayout() {
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="profile" options={{ title: 'My Profile' }} />
       <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
+      <Stack.Screen name="prebooking" options={{ title: 'Pre-Bookings' }} />
     </Stack>
   );
 }

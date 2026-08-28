@@ -14,10 +14,10 @@ const QUICK_ACTIONS = [
   { icon: '🗺️', label: 'Trips', route: '/(driver)/trips' },
   { icon: '💰', label: 'Wallet', route: '/(driver)/wallet' },
   { icon: '📄', label: 'Docs', route: '/(driver)/documents' },
+  { icon: '📅', label: 'Prebook', route: '/(driver)/prebooking' },
   { icon: '🔔', label: 'Alerts', route: '/(driver)/notifications' },
   { icon: '🎧', label: 'Support', route: '/(driver)/support' },
   { icon: '⚙️', label: 'Settings', route: '/(driver)/settings' },
-  { icon: '👤', label: 'Profile', route: '/(driver)/profile' },
 ];
 
 export default function DriverDashboard() {

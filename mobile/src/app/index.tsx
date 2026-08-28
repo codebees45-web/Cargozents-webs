@@ -27,6 +27,10 @@ export default function AppEntry() {
       return <Redirect href={'/(driver)/dashboard' as any} />;
     case 'shipper':
       return <Redirect href={'/(shipper)/dashboard' as any} />;
+    case 'agency':
+      return <Redirect href={'/(agency)/dashboard' as any} />;
+    case 'admin':
+      return <Redirect href={'/(admin)/dashboard' as any} />;
     default:
       return <Redirect href="/(auth)/login" />;
   }
