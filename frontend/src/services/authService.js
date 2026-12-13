@@ -8,11 +8,6 @@ export const forgotPassword = (payload) => api.post('/auth/forgot-password', pay
 export const resetPassword = (payload) => api.post('/auth/reset-password', payload);
 export const completeProfile = (payload) => api.patch('/auth/complete-profile', payload);
 
-// Profile functions
-export const updateProfile = (userId, payload) => {
-  return api.patch(`/auth/update-profile/${userId}`, payload);
-};
-
-export const getProfile = (userId) => {
-  return api.get(`/auth/${userId}`);
-};
+// Profile functions (backend uses the JWT to know who you are, so no userId)
+export const getProfile = () => api.get('/auth/me');
+export const updateProfile = (payload) => api.patch('/auth/me', payload);

@@ -3,18 +3,21 @@ const app = require('../../src/server');
 const Order = require('../../src/models/Order');
 const User = require('../../src/models/User');
 
-jest.mock('razorpay', () => {
-  return jest.fn().mockImplementation(() => ({
-    orders: {
-      create: jest.fn().mockResolvedValue({
-        id: 'order_mock_12345',
-        amount: 100000,
-        currency: 'INR',
-        receipt: 'receipt_123',
-      }),
-    },
-  }));
-});
+// Plain functions so `resetMocks: true` cannot wipe them
+jest.mock('razorpay', () =>
+  function Razorpay() {
+    return {
+      orders: {
+        create: async () => ({
+          id: 'order_mock_12345',
+          amount: 100000,
+          currency: 'INR',
+          receipt: 'receipt_123',
+        }),
+      },
+    };
+  }
+);
 
 describe('Payment Integration Tests', () => {
   let user, order;
@@ -24,8 +27,10 @@ describe('Payment Integration Tests', () => {
     user = await User.create({
       name: 'Buyer User',
       email: 'buyer@test.com',
+      phone: '9876543210',
       password: 'password123',
       role: 'buyer',
+      isVerified: true,
     });
 
     const loginRes = await request(app).post('/api/auth/login').send({
@@ -39,15 +44,15 @@ describe('Payment Integration Tests', () => {
       buyer: user._id,
       orderType: 'product',
       productTotal: 1000,
-      productPaymentStatus: 'Pending',
+      productPaymentStatus: 'pending',
       payment: { status: 'Pending' },
     });
   });
 
-  describe('POST /api/payments/create-payment/:orderId', () => {
+  describe('POST /api/payments/:orderId/create', () => {
     it('should create a Razorpay order for an existing order', async () => {
       const res = await request(app)
-        .post(`/api/payments/create-payment/${order._id}`)
+        .post(`/api/payments/${order._id}/create`)
         .set('Authorization', `Bearer ${token}`);
 
       expect(res.statusCode).toBe(200);
@@ -63,8 +68,10 @@ describe('Payment Integration Tests', () => {
       const otherUser = await User.create({
         name: 'Other User',
         email: 'other@test.com',
+        phone: '9876543211',
         password: 'password123',
         role: 'buyer',
+        isVerified: true,
       });
 
       const loginRes = await request(app).post('/api/auth/login').send({
@@ -74,7 +81,7 @@ describe('Payment Integration Tests', () => {
       const otherToken = loginRes.body.token;
 
       const res = await request(app)
-        .post(`/api/payments/create-payment/${order._id}`)
+        .post(`/api/payments/${order._id}/create`)
         .set('Authorization', `Bearer ${otherToken}`);
 
       expect(res.statusCode).toBe(403);
@@ -83,10 +90,10 @@ describe('Payment Integration Tests', () => {
     });
 
     it('should reject payment if order is already paid', async () => {
-      await Order.findByIdAndUpdate(order._id, { productPaymentStatus: 'Paid' });
+      await Order.findByIdAndUpdate(order._id, { productPaymentStatus: 'paid' });
 
       const res = await request(app)
-        .post(`/api/payments/create-payment/${order._id}`)
+        .post(`/api/payments/${order._id}/create`)
         .set('Authorization', `Bearer ${token}`);
 
       expect(res.statusCode).toBe(400);

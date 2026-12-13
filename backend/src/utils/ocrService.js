@@ -39,7 +39,7 @@ const parseExtractedText = (rawText, docType) => {
     case 'driving_license':
       // Look for standard DL pattern e.g., MH14 20110062821 or MH-14-20110062821
       // Match 2 letters, 2 digits, optional space/dash, 11-13 digits
-      const dlMatch = cleanText.match(/[A-Z]{2}[0-9]{2}[-\s]?[0-9]{11,13}/i);
+      const dlMatch = cleanText.match(/[A-Z]{2}[-\s]?[0-9]{2}[-\s]?[0-9]{11,13}/i);
       if (dlMatch) data.idNumber = dlMatch[0].toUpperCase();
       break;
 

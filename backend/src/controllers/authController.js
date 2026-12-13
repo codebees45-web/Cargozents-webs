@@ -45,7 +45,8 @@ const register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
     }
 
-    const allowedRoles = ['buyer', 'shipper', 'driver', 'agency', 'admin'];
+    // 'admin' is deliberately excluded: admin accounts must not be self-registered
+    const allowedRoles = ['buyer', 'shipper', 'driver', 'agency'];
     if (!allowedRoles.includes(role)) {
       return res.status(400).json({ success: false, message: `Role must be one of: ${allowedRoles.join(', ')}` });
     }

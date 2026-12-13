@@ -6,7 +6,6 @@ import EmptyState from '../components/common/EmptyState';
 import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
 import api from '../services/api';
-import { verifyDocumentWithParivahan } from '../services/driverService';
 import { useAuth } from '../context/AuthContext';
 import AIDocumentScanner from '../components/common/AIDocumentScanner';
 
@@ -29,14 +28,6 @@ const DOC_TYPES = {
 
 const STATUS_STYLES = { pending: 'text-warning', approved: 'text-success', rejected: 'text-danger' };
 
-const PARIVAHAN_LABEL = {
-  verified: { text: 'Parivahan: verified', cls: 'text-success' },
-  name_mismatch: { text: 'Parivahan: name mismatch — admin will review', cls: 'text-danger' },
-  owner_mismatch: { text: 'Parivahan: owner mismatch — admin will review', cls: 'text-danger' },
-  invalid_or_expired: { text: 'Parivahan: expired/invalid', cls: 'text-danger' },
-  invalid_or_cancelled: { text: 'Parivahan: RC cancelled', cls: 'text-danger' },
-  failed: { text: 'Parivahan check failed — try again', cls: 'text-warning' },
-};
 const DocumentCenter = () => {
   const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const { user } = useAuth();
@@ -50,10 +41,6 @@ const DocumentCenter = () => {
   const [docForm, setDocForm] = useState({ type: '', file: null, vehicleId: '', expiryDate: '' });
   const [docSubmitting, setDocSubmitting] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
-
-  const [verifyDobFor, setVerifyDobFor] = useState(null); // document id currently asking for DOB
-  const [dobInput, setDobInput] = useState('');
-  const [verifyingId, setVerifyingId] = useState(null);
 
   const loadAll = async () => {
     try {
@@ -135,21 +122,6 @@ const DocumentCenter = () => {
   };
 
   const isVehicleScoped = DOC_TYPES[docForm.type]?.vehicleScoped;
-
-  const runParivahanCheck = async (doc, dob) => {
-    setError('');
-    setVerifyingId(doc._id);
-    try {
-      await verifyDocumentWithParivahan(doc._id, doc.type === 'driving_license' ? { dob } : {});
-      setVerifyDobFor(null);
-      setDobInput('');
-      loadAll();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Parivahan check failed.');
-    } finally {
-      setVerifyingId(null);
-    }
-  };
 
   return (
     <DashboardLayout title={t('dashboard:auto.vehiclesdocumen', "Vehicles & documents")} subtitle={t('dashboard:auto.getverifiedtost', "Get verified to start receiving load matches.")}>
@@ -323,9 +295,6 @@ const DocumentCenter = () => {
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {documents.map((d) => {
-                  const canVerify = d.type === 'driving_license' || d.type === 'rc';
-                  const badge = d.parivahan?.checked ? PARIVAHAN_LABEL[d.parivahan.status] : null;
-                  const askingDob = verifyDobFor === d._id;
                   return (
                     <li key={d._id} className="px-4 py-3">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -334,47 +303,12 @@ const DocumentCenter = () => {
                           {d.vehicle?.registrationNumber && ` · ${d.vehicle.registrationNumber}`}
                         </span>
                         <div className="flex items-center gap-3">
-                          {canVerify && (
-                            <button
-                              type="button"
-                              disabled={verifyingId === d._id}
-                              onClick={() =>
-                                d.type === 'driving_license' ? setVerifyDobFor(d._id) : runParivahanCheck(d)
-                              }
-                              className="text-[11px] font-semibold text-primary underline decoration-dotted disabled:opacity-60"
-                            >
-                              {verifyingId === d._id
-                                ? 'Checking…'
-                                : d.parivahan?.checked
-                                ? 'Re-check via Parivahan'
-                                : 'Verify via Parivahan'}
-                            </button>
-                          )}
                           <span className={`font-mono-ls text-[11px] ${STATUS_STYLES[d.status]}`}>
                             {d.status.toUpperCase()}
                             {d.status === 'rejected' && d.rejectionReason ? ` — ${d.rejectionReason}` : ''}
                           </span>
                         </div>
                       </div>
-                      {badge && <p className={`mt-1 text-[11px] ${badge.cls}`}>{badge.text}</p>}
-                      {askingDob && (
-                        <div className="mt-2 flex flex-col sm:flex-row gap-2">
-                          <input
-                            type="date"
-                            value={dobInput}
-                            onChange={(e) => setDobInput(e.target.value)}
-                            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/10 px-3 py-1.5 text-base sm:text-xs text-primary outline-none focus:border-primary/60"
-                          />
-                          <button
-                            type="button"
-                            disabled={!dobInput || verifyingId === d._id}
-                            onClick={() => runParivahanCheck(d, dobInput)}
-                            className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary disabled:opacity-60"
-                          >
-                            Confirm DOB &amp; verify
-                          </button>
-                        </div>
-                      )}
                     </li>
                   );
                 })}
