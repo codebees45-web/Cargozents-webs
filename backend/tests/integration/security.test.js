@@ -2,6 +2,7 @@ const request = require('supertest');
 const app = require('../../src/server');
 const User = require('../../src/models/User');
 const Order = require('../../src/models/Order');
+const Shipment = require('../../src/models/Shipment');
 const generateToken = require('../../src/utils/generateToken');
 
 let n = 0;
@@ -80,5 +81,37 @@ describe('Access control and input safety', () => {
     const { auth } = await makeUser('driver');
     const res = await request(app).patch('/api/auth/me').set(auth).send({ name: 'Renamed' }).expect(200);
     expect(res.body.user.name).toBe('Renamed');
+  });
+
+  it('blocks non-participants from reading or posting shipment chat', async () => {
+    const shipper = await makeUser('shipper');
+    const stranger = await makeUser('shipper');
+    const shipment = await Shipment.create({
+      shipper: shipper.user._id,
+      source: 'manual',
+      goodsType: 'Electronics',
+      weight: 500,
+      vehicleRequired: 'mini_truck',
+      pickup: { address: 'A', city: 'Mumbai', state: 'MH', pincode: '400001', location: { type: 'Point', coordinates: [72.87, 19.07] } },
+      drop: { address: 'B', city: 'Pune', state: 'MH', pincode: '411001', location: { type: 'Point', coordinates: [73.85, 18.52] } },
+      scheduledDate: new Date(Date.now() + 86400000),
+    });
+
+    await request(app).get(`/api/chat/${shipment._id}`).set(stranger.auth).expect(403);
+    await request(app).post(`/api/chat/${shipment._id}`).set(stranger.auth).send({ content: 'Hi' }).expect(403);
+    await request(app).get(`/api/chat/${shipment._id}`).set(shipper.auth).expect(200);
+  });
+
+  it('rejects invalid distance, weight, or overweight pricing requests', async () => {
+    const { auth } = await makeUser('buyer');
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 0, weight: 10, vehicleType: 'Bike' }).expect(400);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: -5, vehicleType: 'Bike' }).expect(400);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: 500, vehicleType: 'Bike' }).expect(400);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: 10, vehicleType: 'Bike' }).expect(200);
+  });
+
+  it('clears auth cookie on POST /api/auth/logout', async () => {
+    const res = await request(app).post('/api/auth/logout').expect(200);
+    expect(res.headers['set-cookie']?.some((c) => c.startsWith('token=;'))).toBe(true);
   });
 });

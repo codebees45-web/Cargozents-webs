@@ -33,28 +33,19 @@ const Login = () => {
     
     // Extract the raw role string
     const extractedRole = responseData?.role || responseData?.user?.role || responseData?.data?.user?.role;
-    
-    console.log("--- CARGOZENTS AUTH DEBUGGER ---");
-    console.log("1. Raw response from backend:", responseData);
-    console.log("2. Extracted role string:", extractedRole);
 
     if (!extractedRole) {
-      console.error("Login succeeded, but no role found in response payload:", responseData);
       setError(t('login.routingError'));
       return;
     }
 
     const normalizedRole = String(extractedRole).toLowerCase().trim();
-    console.log("3. Normalized role for lookup:", normalizedRole);
-
     const redirectPath = roleRedirect[normalizedRole] || roleRedirect[extractedRole];
-    console.log("4. Attempting redirection to path:", redirectPath);
 
     if (redirectPath) {
       navigate(redirectPath);
     } else {
-      console.warn(`No explicit route mapping found for role: "${extractedRole}". Defaulting to fallback.`);
-      navigate('/dashboard'); 
+      navigate('/dashboard');
     }
 
   } catch (err) {

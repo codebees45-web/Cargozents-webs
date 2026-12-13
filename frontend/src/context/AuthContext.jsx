@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import api from '../services/api';
 import { loginUser as loginRequest } from '../services/authService';
 
 export const AuthContext = createContext(null);
@@ -34,6 +35,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    api.post('/auth/logout').catch(() => {});
     localStorage.removeItem('loadshare_token');
     localStorage.removeItem('loadshare_user');
     setUser(null);

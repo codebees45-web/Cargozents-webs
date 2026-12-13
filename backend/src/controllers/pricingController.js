@@ -50,20 +50,34 @@ const calculatePricing = ({
     throw new Error("Unsupported vehicle type");
   }
 
+  const dist = Number(distance);
+  if (!Number.isFinite(dist) || dist <= 0) {
+    throw new Error("Distance must be a positive number");
+  }
+
+  const wt = Number(weight);
+  if (!Number.isFinite(wt) || wt <= 0) {
+    throw new Error("Weight must be a positive number");
+  }
+
+  if (wt > vehicle.maxWeight) {
+    throw new Error(`Weight exceeds maximum capacity (${vehicle.maxWeight} kg) for ${vehicleType}`);
+  }
+
   const baseFare = vehicle.baseFare;
 
-  const distanceCharge = Number(distance) * vehicle.perKm;
+  const distanceCharge = dist * vehicle.perKm;
 
   const weightCharge =
-    Number(weight) > 1000
-      ? Math.ceil(Number(weight) / 1000) * 50
+    wt > 1000
+      ? Math.ceil(wt / 1000) * 50
       : 0;
 
   const fuelSurcharge = Math.round(distanceCharge * 0.08);
 
   const tollCharge =
-    Number(distance) > 100
-      ? Math.round(Number(distance) * 1.5)
+    dist > 100
+      ? Math.round(dist * 1.5)
       : 0;
 
   const insuranceCharge =
@@ -91,7 +105,7 @@ const calculatePricing = ({
 
   const gst = Math.round(subtotal * 0.18);
 
-  const total = subtotal + gst - Number(couponDiscount);
+  const total = Math.max(0, subtotal + gst - Number(couponDiscount || 0));
 
   return {
     baseFare,

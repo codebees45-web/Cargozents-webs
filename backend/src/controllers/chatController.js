@@ -1,5 +1,19 @@
 const Message = require('../models/Message');
 const Shipment = require('../models/Shipment');
+const Order = require('../models/Order');
+
+const canAccessShipmentChat = async (shipment, user) => {
+  if (!shipment || !user) return false;
+  if (user.role === 'admin') return true;
+  if (shipment.shipper && shipment.shipper.equals(user._id)) return true;
+  if (shipment.assignedDriver && shipment.assignedDriver.equals(user._id)) return true;
+  if (shipment.assignedAgency && shipment.assignedAgency.equals(user._id)) return true;
+  if (user.role === 'buyer' && shipment.order) {
+    const ownsOrder = await Order.exists({ _id: shipment.order, buyer: user._id });
+    if (ownsOrder) return true;
+  }
+  return false;
+};
 
 const getMessages = async (req, res, next) => {
   try {
@@ -8,6 +22,9 @@ const getMessages = async (req, res, next) => {
     
     if (!shipment) {
       return res.status(404).json({ success: false, message: 'Shipment not found' });
+    }
+    if (!(await canAccessShipmentChat(shipment, req.user))) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this chat' });
     }
 
     const messages = await Message.find({ shipment: shipmentId })
@@ -28,6 +45,9 @@ const sendMessage = async (req, res, next) => {
     const shipment = await Shipment.findById(shipmentId);
     if (!shipment) {
       return res.status(404).json({ success: false, message: 'Shipment not found' });
+    }
+    if (!(await canAccessShipmentChat(shipment, req.user))) {
+      return res.status(403).json({ success: false, message: 'Not authorized to message on this shipment' });
     }
 
     const message = await Message.create({
@@ -66,4 +86,4 @@ const sendMessage = async (req, res, next) => {
   }
 };
 
-module.exports = { getMessages, sendMessage };
+module.exports = { getMessages, sendMessage, canAccessShipmentChat };

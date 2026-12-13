@@ -2,17 +2,28 @@ import React, { useState } from "react";
 import DashboardLayout from "../components/common/DashboardLayout"; // Restored layout wrapper
 import { useTheme } from "../context/ThemeContext";
 
+const STORAGE_KEY = "cargozents_shipper_settings";
+
+const loadSaved = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  } catch {
+    return null;
+  }
+};
+
 export default function ShipperSettings() {
   // 1. Hook into your shared application theme engine
   const { isDark, toggleTheme } = useTheme();
 
   // 2. Interactive state management mirroring your dashboard modules
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState(() => loadSaved() || {
     milestoneAlerts: true,
     erpSync: false,
     weightUnit: "Metric",
     currency: "INR",
   });
+  const [savedNotice, setSavedNotice] = useState("");
 
   const handleToggle = (key) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -24,7 +35,12 @@ export default function ShipperSettings() {
   };
 
   const handleSaveSettings = () => {
-    alert("Shipper settings saved successfully!");
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      setSavedNotice("Shipper settings saved.");
+    } catch {
+      setSavedNotice("Could not save settings locally.");
+    }
   };
 
   // Premium Reusable Animated Toggle Switch
@@ -181,6 +197,8 @@ export default function ShipperSettings() {
             />
           </div>
         </div>
+
+        {savedNotice && <p className="text-sm text-success">{savedNotice}</p>}
 
         {/* Action Button Container */}
         <div className="flex justify-end pt-2">

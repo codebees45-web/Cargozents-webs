@@ -9,9 +9,16 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const { Server } = require("socket.io");
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const path = require("path");
 
 const connectDB = require("./config/db");
+const User = require("./models/User");
+const Vehicle = require("./models/Vehicle");
+const Shipment = require("./models/Shipment");
+const Order = require("./models/Order");
+const { canAccessShipmentChat } = require("./controllers/chatController");
 const errorHandler = require("./middleware/errorHandler");
 const { initWhatsApp } = require("./utils/whatsappClient");
 
@@ -97,32 +104,90 @@ const listenOnPort = (port) =>
 
       app.set("io", io);
 
+      io.use(async (socket, next) => {
+        try {
+          const authHeader = socket.handshake.headers?.authorization;
+          const headerToken = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+          const token = socket.handshake.auth?.token || headerToken;
+          if (!token) return next(new Error("Authentication error: no token"));
+
+          const decoded = jwt.verify(token, process.env.JWT_SECRET);
+          const user = await User.findById(decoded.id || decoded._id).select("_id role isSuspended name");
+          if (!user || user.isSuspended) {
+            return next(new Error("Authentication error: unauthorized"));
+          }
+          socket.user = user;
+          return next();
+        } catch {
+          return next(new Error("Authentication error: invalid token"));
+        }
+      });
+
       io.on("connection", (socket) => {
         logger.info(`Socket Connected: ${socket.id}`);
 
-        socket.on("join-booking", (bookingId) => {
-          socket.join(bookingId);
-          logger.info(`${socket.id} joined booking ${bookingId}`);
-        });
-
-        socket.on("driver-location", (payload) => {
-          io.to(payload.bookingId).emit("location-update", payload);
-        });
-
-        socket.on("booking-status", (payload) => {
-          io.to(payload.bookingId).emit("status-update", payload);
+        socket.on("join-booking", async (bookingId) => {
+          try {
+            if (!bookingId || !mongoose.isValidObjectId(bookingId)) return;
+            const order = await Order.findById(bookingId).select("buyer shipper driver");
+            if (!order) return;
+            const uid = socket.user._id;
+            const allowed =
+              socket.user.role === "admin" ||
+              (order.buyer && order.buyer.equals(uid)) ||
+              (order.shipper && order.shipper.equals(uid)) ||
+              (order.driver && order.driver.equals(uid));
+            if (allowed) {
+              socket.join(bookingId);
+              logger.info(`${socket.id} joined booking ${bookingId}`);
+            }
+          } catch {
+            // ignore invalid lookup
+          }
         });
 
         // Live GPS tracking rooms. A tracking screen (buyer/shipper/admin/
         // driver) joins `vehicle:<id>` for one vehicle's map, or the single
-        // shared `fleet` room for the network-wide admin map. The actual
+        // shared `fleet` room for the network-wide admin/agency map. The actual
         // `location-update` / `location-stopped` events are emitted
         // server-side from driverController once a fix is validated and
         // persisted — nothing here trusts a client to broadcast its own
         // position directly.
-        socket.on("join-tracking", ({ vehicleId, fleet } = {}) => {
-          if (vehicleId) socket.join(`vehicle:${vehicleId}`);
-          if (fleet) socket.join("fleet");
+        socket.on("join-tracking", async ({ vehicleId, fleet } = {}) => {
+          try {
+            if (fleet && ["admin", "agency"].includes(socket.user?.role)) {
+              socket.join("fleet");
+            }
+            if (!vehicleId || !mongoose.isValidObjectId(vehicleId)) return;
+            if (socket.user.role === "admin") {
+              socket.join(`vehicle:${vehicleId}`);
+              return;
+            }
+            const uid = socket.user._id;
+            const ownsVehicle = await Vehicle.exists({
+              _id: vehicleId,
+              $or: [{ driver: uid }, { agency: uid }],
+            });
+            if (ownsVehicle) {
+              socket.join(`vehicle:${vehicleId}`);
+              return;
+            }
+            const activeShipment = await Shipment.findOne({
+              assignedVehicle: vehicleId,
+              status: { $in: ["accepted", "picked_up", "in_transit", "assigned"] },
+            }).select("shipper order");
+            if (!activeShipment) return;
+            if (activeShipment.shipper && activeShipment.shipper.equals(uid)) {
+              socket.join(`vehicle:${vehicleId}`);
+              return;
+            }
+            if (socket.user.role === "buyer" && activeShipment.order) {
+              const ownsOrder = await Order.exists({ _id: activeShipment.order, buyer: uid });
+              if (ownsOrder) socket.join(`vehicle:${vehicleId}`);
+            }
+          } catch {
+            // ignore invalid lookup
+          }
         });
 
         socket.on("leave-tracking", ({ vehicleId, fleet } = {}) => {
@@ -130,8 +195,18 @@ const listenOnPort = (port) =>
           if (fleet) socket.leave("fleet");
         });
 
-        socket.on("join-chat", (shipmentId) => {
-          if (shipmentId) socket.join(`shipment_${shipmentId}`);
+        socket.on("join-chat", async (shipmentId) => {
+          try {
+            if (!shipmentId || !mongoose.isValidObjectId(shipmentId)) return;
+            const shipment = await Shipment.findById(shipmentId).select(
+              "shipper assignedDriver assignedAgency order"
+            );
+            if (await canAccessShipmentChat(shipment, socket.user)) {
+              socket.join(`shipment_${shipmentId}`);
+            }
+          } catch {
+            // ignore invalid lookup
+          }
         });
 
         socket.on("leave-chat", (shipmentId) => {

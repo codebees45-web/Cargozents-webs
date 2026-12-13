@@ -48,7 +48,7 @@ i18n
   .init({
     fallbackLng: 'en',
     supportedLngs: ['en', 'hi', 'bn', 'te', 'mr', 'ta', 'ur', 'gu', 'kn', 'or', 'ml', 'pa', 'as'],
-    ns: ['common', 'home', 'auth', 'about', 'howItWorksPage', 'industries', 'pricing', 'contact', 'dashboard', 'shipment', 'payment'],
+    ns: ['common', 'home', 'auth', 'about', 'howItWorksPage', 'industries', 'pricing', 'contact', 'dashboard', 'shipment'],
     defaultNS: 'common',
     load: 'currentOnly',
     debug: false,

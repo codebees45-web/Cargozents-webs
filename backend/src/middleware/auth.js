@@ -8,14 +8,20 @@ const User = require('../models/User');
  * .markModified(), and so we always reflect the user's current state
  * (role changes, suspension, etc).
  */
+const getCookieToken = (cookieHeader) => {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.split(';').map((c) => c.trim()).find((c) => c.startsWith('token='));
+  return match ? decodeURIComponent(match.slice('token='.length)) : null;
+};
+
 const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    const token = bearerToken || getCookieToken(req.headers.cookie);
+    if (!token) {
       return res.status(401).json({ success: false, message: 'Not authorized, no token provided' });
     }
-
-    const token = authHeader.split(' ')[1];
 
     // 1. Verify the VIP Pass using the shared secret
     const decoded = jwt.verify(token, process.env.JWT_SECRET);

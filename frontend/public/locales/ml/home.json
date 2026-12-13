@@ -24,5 +24,29 @@
       "line2": "മുമ്പ് ചിലവായിരുന്ന ഒരു യാത്രയിൽ ഡ്രൈവർ സമ്പാദിക്കുന്നു.",
       "line3": "കയറ്റുമതിക്കാരന് തന്റെ വഴിയിൽ വരുന്ന ട്രക്ക് ലഭിക്കുന്നു."
     }
+  },
+  "howItWorks": {
+    "eyebrow": "HOW IT WORKS",
+    "title": "Three steps, one network.",
+    "step1title": "A load enters the network",
+    "step1body": "A buyer orders from a shipper's catalog, or a shipper posts a shipment directly — goods, weight, pickup, and drop.",
+    "step2title": "Cargozents matches the truck",
+    "step2body": "The dispatch engine checks nearby drivers already heading that way — especially ones about to run their return leg empty.",
+    "step3title": "The driver delivers and gets paid",
+    "step3body": "Pickup, live tracking, drop-off, and payout — the driver earns on a leg that used to cost them money."
+  },
+  "roles": {
+    "eyebrow": "ONE NETWORK, FOUR ROLES",
+    "title": "Built for everyone in the chain.",
+    "buyer": "Order directly from a shipper's catalog and track delivery to your door.",
+    "shipper": "Sell products or post one-off shipments — request a truck whenever you need one.",
+    "driver": "Declare your route and capacity, accept matched loads, get paid per trip.",
+    "admin": "Verify drivers and vehicles, assign trucks to requests, and monitor the network."
+  },
+  "cta": {
+    "headline": "Stop paying for empty kilometers.",
+    "subtitle": "Join as a shipper, driver, or buyer — the network works better the moment you're on it.",
+    "createAccount": "Create your account",
+    "talkToUs": "Talk to us"
   }
 }

@@ -3,26 +3,38 @@ import React, { useState } from "react";
 import DashboardLayout from "../components/common/DashboardLayout";
 import { useTheme } from "../context/ThemeContext"; // 2 steps back to reach src/context
 
+const STORAGE_KEY = "cargozents_driver_settings";
+
+const loadSaved = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  } catch {
+    return null;
+  }
+};
+
 export default function DriverSettings() {
   const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   // 1. Link to your global theme engine (stays synced with Landing, Buyer, & Agency)
   const { isDark, toggleTheme } = useTheme();
+  const saved = loadSaved();
 
   // 2. Interactive state management for on-road logistics
-  const [duty, setDuty] = useState({
+  const [duty, setDuty] = useState(saved?.duty || {
     onDuty: true,        // Active Status (Accepting bookings)
     audioAlerts: true,    // Sound notifications for new loads
     autoNavigate: false,  // Auto-open map on accept
   });
 
-  const [security, setSecurity] = useState({
+  const [security, setSecurity] = useState(saved?.security || {
     locationSharing: true, // GPS ping frequency
   });
 
-  const [preferences, setPreferences] = useState({
+  const [preferences, setPreferences] = useState(saved?.preferences || {
     distanceUnit: "KM",   // KM or Miles
     language: "English",
   });
+  const [savedNotice, setSavedNotice] = useState("");
 
   const handleDutyToggle = (key) => {
     setDuty((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -37,7 +49,12 @@ export default function DriverSettings() {
   };
 
   const handleSaveSettings = () => {
-    alert("Driver profile configurations saved successfully!");
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ duty, security, preferences }));
+      setSavedNotice("Driver preferences saved.");
+    } catch {
+      setSavedNotice("Could not save preferences locally.");
+    }
   };
 
   // ==========================================
@@ -191,6 +208,8 @@ export default function DriverSettings() {
             />
           </div>
         </div>
+
+        {savedNotice && <p className="text-sm text-success">{savedNotice}</p>}
 
         {/* Action Button Container */}
         <div className="flex justify-end pt-2">

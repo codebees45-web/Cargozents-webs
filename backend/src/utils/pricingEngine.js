@@ -50,17 +50,19 @@ const calculatePrice = ({
     distanceKm = roadDistanceKm(pickupCoordinates, dropCoordinates);
   }
 
+  const safeWeight = Math.max(0, Number(weight) || 0);
+  const safeWaitingHours = Math.max(0, Number(waitingHours) || 0);
   const ratePerKm = (VEHICLE_RATE_PER_KM[vehicleType] ?? VEHICLE_RATE_PER_KM.mini_truck) * surgeMultiplier;
 
   const distanceCharge = distanceKm * ratePerKm;
-  const weightCharge = weight * RATE_PER_KG * surgeMultiplier;
-  const surgeCharge = (distanceKm * ratePerKm + weight * RATE_PER_KG * surgeMultiplier) - 
-                      (distanceKm * (VEHICLE_RATE_PER_KM[vehicleType] ?? VEHICLE_RATE_PER_KM.mini_truck) + weight * RATE_PER_KG);
+  const weightCharge = safeWeight * RATE_PER_KG * surgeMultiplier;
+  const surgeCharge = (distanceKm * ratePerKm + safeWeight * RATE_PER_KG * surgeMultiplier) - 
+                      (distanceKm * (VEHICLE_RATE_PER_KM[vehicleType] ?? VEHICLE_RATE_PER_KM.mini_truck) + safeWeight * RATE_PER_KG);
   const toll = distanceKm * TOLL_PER_KM;
   const isInterstate = pickupState && dropState && pickupState.trim().toLowerCase() !== dropState.trim().toLowerCase();
   const permitCharge = isInterstate ? PERMIT_CHARGE_INTERSTATE : 0;
-  const waitingCharge = waitingHours * WAITING_CHARGE_PER_HOUR;
-  const insuranceCharge = insuranceOpted ? Math.max(150, weight * 0.05) : 0;
+  const waitingCharge = safeWaitingHours * WAITING_CHARGE_PER_HOUR;
+  const insuranceCharge = insuranceOpted ? Math.max(150, safeWeight * 0.05) : 0;
 
   const subtotal =
     distanceCharge + weightCharge + BASE_LOADING_CHARGE + toll + permitCharge + waitingCharge + insuranceCharge;
@@ -76,7 +78,7 @@ const calculatePrice = ({
   const backhaulDiscount = isBackhaulMatch ? total * backhaulDiscountRate : 0;
   total -= backhaulDiscount;
 
-  total -= promoDiscount;
+  total = Math.max(0, total - (Number(promoDiscount) || 0));
 
   return {
     distanceKm: Number(distanceKm.toFixed(1)),

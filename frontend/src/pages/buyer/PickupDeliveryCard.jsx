@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import { ArrowLeftRight, Navigation, Loader2 } from "lucide-react";
-import GoogleAddressInput from "../common/GoogleAddressInput";
+import GoogleAddressInput from "../../components/common/GoogleAddressInput";
 
 export default function PickupDeliveryCard({
   formData,

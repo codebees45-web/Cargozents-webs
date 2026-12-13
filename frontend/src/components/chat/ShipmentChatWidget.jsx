@@ -54,8 +54,10 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
     fetchMessages();
 
     // Setup Socket
+    const token = localStorage.getItem('loadshare_token');
     socketRef.current = io(SOCKET_URL, {
       withCredentials: true,
+      auth: { token },
     });
 
     socketRef.current.on('connect', () => {
