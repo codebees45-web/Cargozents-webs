@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/common/DashboardLayout';
+import QuantityStepper from '../components/common/QuantityStepper';
 import FormInput from '../components/common/FormInput';
 import EmptyState from '../components/common/EmptyState';
 import DeliveryContact from '../components/buyer/DeliveryContact';
@@ -356,24 +357,12 @@ const BuyerCheckout = () => {
                     <p className="truncate font-display text-sm font-semibold text-primary">{item.name}</p>
                     <p className="font-mono-ls text-[11px] text-muted">₹{item.price} / {item.unit}</p>
                   </div>
-                  <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-primary/20 px-1 py-1">
-                    <button
-                      onClick={() => setQuantity(item.product, item.quantity - 1)}
-                      className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold text-primary transition hover:bg-primary/10"
-                    >
-                      −
-                    </button>
-                    <span className="min-w-[1ch] text-center font-mono-ls text-[12px] font-bold text-primary">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => (item.quantity < item.stock ? setQuantity(item.product, item.quantity + 1) : null)}
-                      disabled={item.quantity >= item.stock}
-                      className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold text-primary transition hover:bg-primary/10 disabled:opacity-40"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <QuantityStepper
+                    quantity={item.quantity}
+                    max={item.stock}
+                    onChange={(qty) => setQuantity(item.product, qty)}
+                    variant="outline"
+                  />
                   <p className="w-16 shrink-0 text-right font-display text-sm font-bold text-primary">
                     ₹{item.price * item.quantity}
                   </p>

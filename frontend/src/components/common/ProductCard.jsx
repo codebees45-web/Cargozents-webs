@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useTranslation } from 'react-i18next';
+import QuantityStepper from './QuantityStepper';
 
 // Product tile with a Swiggy-style "ADD" button that morphs into a +/- stepper
 // once the item is in the cart.
 const ProductCard = ({ product }) => {
   const { cart, addItem, setQuantity, replaceWithItem } = useCart();
   const [conflictOpen, setConflictOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const { t } = useTranslation(['dashboard', 'common']);
 
   const cartLine = cart.items.find((i) => i.product === product._id);
@@ -37,11 +39,12 @@ const ProductCard = ({ product }) => {
   return (
     <div className="group relative overflow-hidden rounded-xl border border-primary/10 bg-secondary/20 transition hover:border-primary/25 hover:shadow-card">
       <div className="aspect-[4/3] w-full overflow-hidden bg-secondary/40">
-        {product.images?.[0] ? (
+        {product.images?.[0] && !imgError ? (
           <img
             src={product.images[0]}
             alt={product.name}
             loading="lazy"
+            onError={() => setImgError(true)}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (
@@ -89,22 +92,12 @@ const ProductCard = ({ product }) => {
             {t('dashboard:auto.add', "ADD")}
           </button>
         ) : (
-          <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-primary bg-primary px-1 py-1 text-white">
-            <button
-              onClick={() => setQuantity(product._id, quantity - 1)}
-              className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold transition hover:bg-white/20"
-            >
-              −
-            </button>
-            <span className="min-w-[1ch] text-center font-mono-ls text-[12px] font-bold">{quantity}</span>
-            <button
-              onClick={() => (quantity < product.stock ? setQuantity(product._id, quantity + 1) : null)}
-              disabled={quantity >= product.stock}
-              className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold transition hover:bg-white/20 disabled:opacity-40"
-            >
-              +
-            </button>
-          </div>
+          <QuantityStepper
+            quantity={quantity}
+            max={product.stock}
+            onChange={(qty) => setQuantity(product._id, qty)}
+            variant="solid"
+          />
         )}
       </div>
       </div>
