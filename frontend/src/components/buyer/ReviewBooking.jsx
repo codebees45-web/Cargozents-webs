@@ -161,7 +161,7 @@ export default function ReviewBooking({
         <button
           onClick={onConfirm}
           disabled={loading}
-          className="w-full rounded-lg bg-primary py-4 text-white text-lg font-semibold hover:opacity-90 transition disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full min-h-[48px] rounded-lg bg-primary py-4 text-white text-base sm:text-lg font-semibold hover:opacity-90 transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? "Placing Order..." : "Confirm Booking"}
         </button>

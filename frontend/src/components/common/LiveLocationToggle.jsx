@@ -36,8 +36,8 @@ const LiveLocationToggle = ({ vehicleId, shipmentId }) => {
 
   return (
     <div className="rounded-lg border border-primary/10 bg-secondary/10 px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="min-w-0">
           <p className="font-mono-ls text-[11px] text-[#5B7A70]">LIVE LOCATION</p>
           <p className="mt-1 text-sm text-primary">
             {status === 'requesting' && 'Requesting location permission…'}
@@ -53,7 +53,7 @@ const LiveLocationToggle = ({ vehicleId, shipmentId }) => {
         <button
           type="button"
           onClick={toggle}
-          className={`shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+          className={`min-h-[44px] sm:min-h-0 w-full sm:w-auto shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition ${
             isSharing ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
           }`}
         >

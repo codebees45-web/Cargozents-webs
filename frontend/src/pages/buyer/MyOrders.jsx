@@ -212,7 +212,7 @@ export default function MyOrders() {
                       onClick={() =>
                         navigate(`/buyer/orders/${order.id}/track`)
                       }
-                      className="rounded-lg bg-primary px-5 py-2 text-white"
+                      className="min-h-[44px] rounded-lg bg-primary px-5 py-2 text-white"
                     >
                       Track
                     </button>
@@ -221,7 +221,7 @@ export default function MyOrders() {
                       onClick={() =>
                         navigate(`/buyer/orders/${order.id}`)
                       }
-                      className="rounded-lg border border-primary/20 px-5 py-2 text-primary"
+                      className="min-h-[44px] rounded-lg border border-primary/20 px-5 py-2 text-primary"
                     >
                       Details
                     </button>
@@ -231,7 +231,7 @@ export default function MyOrders() {
 
                         <button
                           onClick={() => handleCancel(order.id)}
-                          className="rounded-lg border border-danger/20 px-5 py-2 text-danger"
+                          className="min-h-[44px] rounded-lg border border-danger/20 px-5 py-2 text-danger"
                         >
                           Cancel
                         </button>

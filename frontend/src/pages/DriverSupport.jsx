@@ -79,7 +79,7 @@ export default function DriverSupport() {
                 <textarea name="message" required rows="4" value={formData.message} onChange={handleInputChange} className="w-full px-4 py-3 text-sm rounded-lg border border-primary/10 focus:outline-none focus:border-accent bg-background text-primary resize-none" placeholder={t('dashboard:auto.providedetailso', "Provide details, order IDs, or vehicle location...")} />
               </div>
 
-              <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-primary hover:bg-primary/95 text-secondary font-bold rounded-lg transition-all text-sm shadow-sm">
+              <button type="submit" disabled={isSubmitting} className="w-full min-h-[44px] py-3 bg-primary hover:bg-primary/95 text-secondary font-bold rounded-lg transition-all text-sm shadow-sm">
                 {isSubmitting ? 'Sending...' : 'Submit to Dispatch'}
               </button>
             </form>
@@ -88,7 +88,7 @@ export default function DriverSupport() {
           <div className="bg-accent/10 border border-accent/20 rounded-xl p-6 h-fit">
             <h3 className="font-bold text-primary text-sm mb-3">24/7 Dispatch Hotline</h3>
             <p className="text-xs text-[#5B7A70] leading-relaxed mb-4">{t('dashboard:auto.foremergencieso', "For emergencies on an active load or immediate breakdown assistance, call operations directly.")}</p>
-            <a href="tel:+918005550000" className="flex items-center justify-center w-full py-2.5 bg-primary text-secondary text-xs font-bold rounded-lg shadow-sm">
+            <a href="tel:+918005550000" className="flex items-center justify-center w-full min-h-[44px] py-2.5 bg-primary text-secondary text-xs font-bold rounded-lg shadow-sm">
               📞 +91 800-555-0000
             </a>
           </div>

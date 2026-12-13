@@ -63,12 +63,12 @@ const DriverLeaderboard = ({ drivers }) => {
                     : (isTop3 && index === 0 ? 'bg-yellow-50 border border-yellow-200' : 'bg-gray-50 hover:bg-gray-100')
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center">
                     {getMedalIcon(index)}
                   </div>
                   
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-full ${isDark ? 'bg-[#0A110E]' : 'bg-white'} border border-primary/10 shadow-sm overflow-hidden`}>
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isDark ? 'bg-[#0A110E]' : 'bg-white'} border border-primary/10 shadow-sm overflow-hidden`}>
                     {driver.profileImage ? (
                       <img src={driver.profileImage} alt={driver.name} className="h-full w-full object-cover" />
                     ) : (
@@ -76,8 +76,8 @@ const DriverLeaderboard = ({ drivers }) => {
                     )}
                   </div>
                   
-                  <div>
-                    <p className={`font-semibold text-sm ${isTop3 && index === 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-primary'}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-semibold text-sm truncate ${isTop3 && index === 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-primary'}`}>
                       {driver.name}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">

@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
-import api from '../../services/api';
+import api, { getSocketUrl } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import { Send, X, MessageSquare, Loader2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-const SOCKET_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace('/api', '');
+const SOCKET_URL = getSocketUrl();
 
 const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
   const { user } = useAuth();
@@ -98,10 +98,10 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
   if (!shipmentId) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end">
       {/* Chat Window */}
       {isOpen && (
-        <div className={`mb-4 w-[350px] overflow-hidden rounded-2xl border shadow-2xl transition-all duration-300 ease-in-out ${isDark ? 'border-primary/20 bg-[#0A110E]' : 'border-gray-200 bg-white'}`}>
+        <div className={`mb-3 sm:mb-4 w-[calc(100vw-2rem)] max-w-[350px] sm:w-[350px] overflow-hidden rounded-2xl border shadow-2xl transition-all duration-300 ease-in-out ${isDark ? 'border-primary/20 bg-[#0A110E]' : 'border-gray-200 bg-white'}`}>
           {/* Header */}
           <div className="flex items-center justify-between border-b border-primary/10 bg-secondary/80 px-4 py-3 backdrop-blur-md">
             <div className="flex items-center space-x-2">
@@ -115,14 +115,15 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
             </div>
             <button 
               onClick={() => setIsOpen(false)}
-              className="rounded-full p-1.5 text-primary/60 transition-colors hover:bg-primary/10 hover:text-primary"
+              className="rounded-full min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 flex items-center justify-center text-primary/60 transition-colors hover:bg-primary/10 hover:text-primary"
+              aria-label="Close chat"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {/* Messages Area */}
-          <div className={`h-[350px] overflow-y-auto p-4 ${isDark ? 'bg-[#0c1411]' : 'bg-gray-50'}`}>
+          <div className={`h-[45dvh] max-h-[350px] overflow-y-auto p-4 ${isDark ? 'bg-[#0c1411]' : 'bg-gray-50'}`}>
             {loading ? (
               <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-6 w-6 animate-spin text-accent" />
@@ -164,12 +165,12 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Type a message..."
-                className={`flex-1 rounded-full border border-primary/15 px-4 py-2 text-sm outline-none transition-colors focus:border-accent ${isDark ? 'bg-secondary/40 text-primary placeholder:text-primary/40' : 'bg-gray-100 text-gray-800'}`}
+                className={`flex-1 min-w-0 rounded-full border border-primary/15 px-4 py-2 text-base sm:text-sm outline-none transition-colors focus:border-accent min-h-[44px] sm:min-h-0 ${isDark ? 'bg-secondary/40 text-primary placeholder:text-primary/40' : 'bg-gray-100 text-gray-800'}`}
               />
               <button
                 type="submit"
                 disabled={!newMessage.trim()}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[#0A110E] transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+                className="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-accent text-[#0A110E] transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
               >
                 <Send className="h-4 w-4" />
               </button>

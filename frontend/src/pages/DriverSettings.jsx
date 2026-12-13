@@ -196,7 +196,7 @@ export default function DriverSettings() {
         <div className="flex justify-end pt-2">
           <button
             onClick={handleSaveSettings}
-            className="rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
           >{t('dashboard:auto.savesettings', "Save Settings")}</button>
         </div>
 

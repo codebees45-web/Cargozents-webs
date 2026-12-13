@@ -1,8 +1,22 @@
-import React from 'react';
-import { MapContainer, GeoJSON, Marker, Polyline } from 'react-leaflet';
+import React, { useEffect } from 'react';
+import { MapContainer, GeoJSON, Marker, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import indiaGeoData from '../../data/india.json';
+
+const ResizeHandler = () => {
+  const map = useMap();
+  useEffect(() => {
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, [map]);
+  return null;
+};
 
 const customPickupIcon = L.divIcon({
   html: `
@@ -86,6 +100,7 @@ const RouteDiagram = () => {
          className="w-full h-full z-10 relative"
          style={{ background: 'transparent' }}
        >
+         <ResizeHandler />
          {indiaGeoData && (
            <GeoJSON 
              data={indiaGeoData} 

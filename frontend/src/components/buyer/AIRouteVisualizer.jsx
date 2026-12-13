@@ -26,7 +26,7 @@ const AIRouteVisualizer = ({ pickup, delivery, distance }) => {
   const estimatedTimeSavings = (numericDistance * 0.15).toFixed(0);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-primary/20 shadow-lg" style={{ height: '350px' }}>
+    <div className="relative overflow-hidden rounded-xl border border-primary/20 shadow-lg h-[300px] sm:h-[350px]">
       <ShipmentRouteMap pickup={pickup} delivery={delivery} />
 
       <AnimatePresence mode="wait">

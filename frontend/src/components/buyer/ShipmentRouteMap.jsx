@@ -37,6 +37,17 @@ const truckIcon = L.divIcon({
 // route stays framed as the driver moves or the addresses change.
 const FitBounds = ({ points }) => {
   const map = useMap();
+  useEffect(() => {
+    const refreshSize = () => map.invalidateSize();
+    const timer = setTimeout(refreshSize, 200);
+    window.addEventListener('resize', refreshSize);
+    window.addEventListener('orientationchange', refreshSize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', refreshSize);
+      window.removeEventListener('orientationchange', refreshSize);
+    };
+  }, [map]);
   useMemo(() => {
     if (!points.length) return;
     if (points.length === 1) {
@@ -70,7 +81,7 @@ export default function ShipmentRouteMap({ pickup, delivery, orderId }) {
   const points = [pickupLatLng, deliveryLatLng, driverLatLng].filter(Boolean);
 
   return (
-    <div className="h-[400px] w-full overflow-hidden rounded-xl border border-primary/10">
+    <div className="h-[55dvh] min-h-[260px] lg:h-[400px] w-full overflow-hidden rounded-xl border border-primary/10">
       <MapContainer center={pickupLatLng} zoom={7} scrollWheelZoom className="h-full w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

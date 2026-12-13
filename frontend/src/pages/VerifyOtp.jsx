@@ -93,7 +93,7 @@ const VerifyOtp = () => {
           value={otp}
           onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
           placeholder={t('dashboard:auto.text', "••••••")}
-          className="w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-3 text-center font-mono-ls text-2xl tracking-[0.5em] text-primary outline-none focus:border-primary/60"
+          className="w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-3 text-center font-mono-ls text-2xl tracking-[0.25em] sm:tracking-[0.5em] text-primary outline-none focus:border-primary/60"
         />
 
         {error && (
@@ -105,7 +105,7 @@ const VerifyOtp = () => {
         <button
           type="submit"
           disabled={loading || otp.length !== 6}
-          className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+          className="w-full min-h-[44px] rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
         >
           {loading ? 'Verifying…' : 'Verify account'}
         </button>
@@ -118,7 +118,7 @@ const VerifyOtp = () => {
           type="button"
           onClick={handleResend}
           disabled={resending}
-          className="w-full text-center text-xs font-semibold text-primary hover:underline disabled:opacity-60"
+          className="w-full min-h-[44px] text-center text-xs font-semibold text-primary hover:underline disabled:opacity-60"
         >
           {resending ? 'Resending…' : "Didn't get a code? Resend"}
         </button>

@@ -307,19 +307,19 @@ const BuyerCheckout = () => {
   return (
     <DashboardLayout title={t('dashboard:auto.checkout', "Checkout")} subtitle={cart.shipperName ? `From ${cart.shipperName}` : ''}>
       {/* Step indicator — completed steps are clickable to jump back */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         {STEPS.map((label, i) => {
           const isDone = i < step;
           const isCurrent = i === step;
           const canJump = i < step;
           return (
-            <div key={label} className="flex flex-1 items-center gap-2">
+            <div key={label} className="flex flex-1 items-center gap-1 sm:gap-2 min-w-0">
               <button
                 type="button"
                 disabled={!canJump}
                 onClick={() => canJump && setStep(i)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono-ls text-[11px] font-bold transition ${
+                className={`flex h-8 w-8 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full font-mono-ls text-[11px] font-bold transition ${
                   i <= step ? 'bg-primary text-white' : 'border border-primary/20 text-muted/60'
                 } ${canJump ? 'cursor-pointer hover:ring-2 hover:ring-primary/30' : 'cursor-default'}`}
               >
@@ -329,7 +329,7 @@ const BuyerCheckout = () => {
                 type="button"
                 disabled={!canJump}
                 onClick={() => canJump && setStep(i)}
-                className={`font-mono-ls text-[10px] tracking-wide ${i <= step ? 'text-primary' : 'text-muted/50'} ${
+                className={`${isCurrent ? 'inline' : 'hidden sm:inline'} truncate font-mono-ls text-[10px] tracking-wide ${i <= step ? 'text-primary' : 'text-muted/50'} ${
                   canJump ? 'cursor-pointer hover:underline' : 'cursor-default'
                 }`}
               >
@@ -351,15 +351,15 @@ const BuyerCheckout = () => {
           <div>
             <ul className="divide-y divide-primary/10 rounded-xl border border-primary/10">
               {cart.items.map((item) => (
-                <li key={item.product} className="flex items-center justify-between gap-4 px-4 py-3">
-                  <div className="min-w-0">
+                <li key={item.product} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 py-3">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-sm font-semibold text-primary">{item.name}</p>
                     <p className="font-mono-ls text-[11px] text-muted">₹{item.price} / {item.unit}</p>
                   </div>
-                  <div className="flex items-center gap-3 rounded-full border border-primary/20 px-1 py-1">
+                  <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-primary/20 px-1 py-1">
                     <button
                       onClick={() => setQuantity(item.product, item.quantity - 1)}
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-primary transition hover:bg-primary/10"
+                      className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold text-primary transition hover:bg-primary/10"
                     >
                       −
                     </button>
@@ -369,7 +369,7 @@ const BuyerCheckout = () => {
                     <button
                       onClick={() => (item.quantity < item.stock ? setQuantity(item.product, item.quantity + 1) : null)}
                       disabled={item.quantity >= item.stock}
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-primary transition hover:bg-primary/10 disabled:opacity-40"
+                      className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold text-primary transition hover:bg-primary/10 disabled:opacity-40"
                     >
                       +
                     </button>
@@ -482,18 +482,18 @@ const BuyerCheckout = () => {
                   >{t('dashboard:auto.remove', "REMOVE")}</button>
                 </div>
               ) : (
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
                     placeholder={t('dashboard:auto.entercode', "Enter code")}
-                    className="w-full rounded-lg border border-primary/15 bg-white px-4 py-2.5 text-sm text-primary outline-none focus:border-primary/40"
+                    className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-white px-4 py-2.5 text-base sm:text-sm text-primary outline-none focus:border-primary/40"
                   />
                   <button
                     type="button"
                     onClick={applyCoupon}
-                    className="shrink-0 rounded-lg border border-primary/20 px-5 py-2.5 font-mono-ls text-[11px] text-primary transition hover:border-primary hover:bg-primary/5"
+                    className="shrink-0 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/20 px-5 py-2.5 font-mono-ls text-[11px] text-primary transition hover:border-primary hover:bg-primary/5"
                   >{t('dashboard:auto.apply', "APPLY")}</button>
                 </div>
               )}
@@ -568,10 +568,10 @@ const BuyerCheckout = () => {
         )}
 
         {/* Navigation */}
-        <div className="mt-6 flex justify-between">
+        <div className="sticky bottom-16 sm:static z-20 mt-6 flex flex-wrap justify-between gap-3 bg-background/95 backdrop-blur-sm py-3 sm:py-0 sm:bg-transparent">
           <button
             onClick={() => (step === 0 ? navigate('/buyer/dashboard') : goBack())}
-            className="rounded-full border border-primary/15 px-5 py-2.5 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
+            className="min-h-[44px] rounded-full border border-primary/15 px-5 py-2.5 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
           >
             {step === 0 ? 'BACK TO SHOP' : 'BACK'}
           </button>
@@ -579,7 +579,7 @@ const BuyerCheckout = () => {
             <button
               onClick={goNext}
               disabled={geocoding}
-              className="rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className="min-h-[44px] flex-1 sm:flex-initial rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90 disabled:opacity-50"
             >
               {geocoding ? 'RESOLVING ADDRESS…' : 'CONTINUE'}
             </button>
@@ -587,7 +587,7 @@ const BuyerCheckout = () => {
             <button
               onClick={placeOrder}
               disabled={placing}
-              className="rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className="min-h-[44px] flex-1 sm:flex-initial rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90 disabled:opacity-50"
             >
               {placing ? 'PLACING ORDER…' : `PLACE ORDER · ₹${payableTotal}`}
             </button>

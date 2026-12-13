@@ -94,7 +94,7 @@ const DriverTrips = () => {
                     <button
                       type="button"
                       onClick={() => setExpandedId((id) => (id === s._id ? null : s._id))}
-                      className="rounded-lg border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40"
+                      className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40"
                     >
                       {expandedId === s._id ? 'Hide route' : 'View route'}
                     </button>

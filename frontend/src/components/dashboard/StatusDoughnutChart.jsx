@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,15 @@ const getStatusKey = (status) => {
 
 const StatusDoughnutChart = ({ data }) => {
   const { t } = useTranslation(['common']);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return null;
@@ -48,10 +57,11 @@ const StatusDoughnutChart = ({ data }) => {
     cutout: '75%',
     plugins: {
       legend: {
-        position: 'right',
+        position: isMobile ? 'bottom' : 'right',
         labels: {
           usePointStyle: true,
-          padding: 20,
+          padding: isMobile ? 10 : 20,
+          boxWidth: isMobile ? 8 : 12,
           font: {
             family: "'Inter', sans-serif",
             size: 11,

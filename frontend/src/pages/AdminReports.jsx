@@ -72,6 +72,14 @@ const StatCard = ({ label, value }) => (
 
 const AdminReports = () => {
   const { t } = useTranslation(['dashboard', 'common', 'shipment']);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   // Version 1 State (Table & Summary)
   const [summary, setSummary] = useState(null);
   const [summaryError, setSummaryError] = useState('');
@@ -227,24 +235,39 @@ const AdminReports = () => {
           <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.topshippersbyre', "Top shippers by revenue")}</h2>
           <div className="mt-4 overflow-hidden rounded-xl border border-primary/10">
             {summary ? (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipments', "SHIPMENTS")}</th>
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-primary/5">
+              <>
+                <div className="md:hidden divide-y divide-primary/5">
                   {summary.topShippers.map((s) => (
-                    <tr key={s.shipperName} className="hover:bg-secondary/10">
-                      <td className="px-4 py-3 text-primary">{s.shipperName}</td>
-                      <td className="px-4 py-3 text-[#5B7A70]">{s.shipmentCount}</td>
-                      <td className="px-4 py-3 text-[#5B7A70]">{currency(s.totalRevenue)}</td>
-                    </tr>
+                    <div key={s.shipperName} className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-sm text-primary truncate">{s.shipperName}</p>
+                        <p className="text-xs text-[#5B7A70]">{s.shipmentCount} shipment{s.shipmentCount !== 1 ? 's' : ''}</p>
+                      </div>
+                      <span className="shrink-0 font-semibold text-sm text-primary">{currency(s.totalRevenue)}</span>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
+                        <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
+                        <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipments', "SHIPMENTS")}</th>
+                        <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-primary/5">
+                      {summary.topShippers.map((s) => (
+                        <tr key={s.shipperName} className="hover:bg-secondary/10">
+                          <td className="px-4 py-3 text-primary">{s.shipperName}</td>
+                          <td className="px-4 py-3 text-[#5B7A70]">{s.shipmentCount}</td>
+                          <td className="px-4 py-3 text-[#5B7A70]">{currency(s.totalRevenue)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <p className="p-4 text-sm text-[#5B7A70]">Loading shippers…</p>
             )}
@@ -266,7 +289,7 @@ const AdminReports = () => {
                   options={{
                     maintainAspectRatio: false,
                     plugins: {
-                      legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
+                      legend: { position: isMobile ? 'bottom' : 'right', labels: { boxWidth: 12, font: { size: 11 } } },
                     },
                   }}
                 />
@@ -335,7 +358,7 @@ const AdminReports = () => {
       {/* Revenue & Delivery Trend (last 14 days) */}
       <section className="mt-8">
         <h2 className="font-display text-lg font-semibold text-primary">Revenue & delivery trend (14 days)</h2>
-        <div className="mt-4 h-[300px] rounded-xl border border-primary/10 bg-secondary/10 p-6">
+        <div className="mt-4 h-[260px] sm:h-[300px] rounded-xl border border-primary/10 bg-secondary/10 p-3 sm:p-6">
           {trendError ? (
             <p className="text-sm text-danger">{trendError}</p>
           ) : trend === null ? (
@@ -374,18 +397,18 @@ const AdminReports = () => {
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.allshipmentreco', "All shipment records")}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:w-auto">
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={t('dashboard:auto.searchtrackings', "Search tracking #, shipper, city…")}
-                className="w-64 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
+                className="flex-1 sm:flex-initial sm:w-64 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
               />
               <button
                 type="submit"
-                className="rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40"
+                className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40"
               >{t('dashboard:auto.search', "Search")}</button>
             </form>
 
@@ -395,7 +418,7 @@ const AdminReports = () => {
                 setPage(1);
                 setStatus(e.target.value);
               }}
-              className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -416,44 +439,69 @@ const AdminReports = () => {
           ) : rows.length === 0 ? (
             <p className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-8 text-center text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentrecor', "No shipment records match this filter.")}</p>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-primary/10">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
-                    <th className="px-4 py-3 font-medium">TRACKING #</th>
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.route', "ROUTE")}</th>
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
-                    <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-primary/5">
-                  {rows.map((r) => (
-                    <tr key={r.id} className="hover:bg-secondary/10">
-                      <td className="px-4 py-3 font-mono-ls text-xs text-primary">{r.tracking_number}</td>
-                      <td className="px-4 py-3 text-[#5B7A70]">{r.shipper_name}</td>
-                      <td className="px-4 py-3 text-[#5B7A70]">
-                        {r.pickup_city} → {r.drop_city}
-                      </td>
-                      <td className="px-4 py-3 font-mono-ls text-xs">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-white ${STATUS_TW_COLORS[r.status] || 'bg-primary'}`}
-                        >
-                          {r.status.replace('_', ' ').toUpperCase()}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-[#5B7A70]">{currency(r.revenue)}</td>
+            <div className="space-y-4">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden space-y-3">
+                {rows.map((r) => (
+                  <div key={r.id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono-ls text-xs font-bold text-primary truncate">{r.tracking_number}</p>
+                        <p className="text-xs text-[#5B7A70] truncate">{r.shipper_name}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono-ls text-[10px] text-white ${STATUS_TW_COLORS[r.status] || 'bg-primary'}`}
+                      >
+                        {r.status.replace('_', ' ').toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#5B7A70]">
+                      <span className="truncate">{r.pickup_city} → {r.drop_city}</span>
+                      <span className="shrink-0 font-semibold text-sm text-primary">{currency(r.revenue)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
+                      <th className="px-4 py-3 font-medium">TRACKING #</th>
+                      <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
+                      <th className="px-4 py-3 font-medium">{t('dashboard:auto.route', "ROUTE")}</th>
+                      <th className="px-4 py-3 font-medium">{t('dashboard:auto.status', "STATUS")}</th>
+                      <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-primary/5">
+                    {rows.map((r) => (
+                      <tr key={r.id} className="hover:bg-secondary/10">
+                        <td className="px-4 py-3 font-mono-ls text-xs text-primary">{r.tracking_number}</td>
+                        <td className="px-4 py-3 text-[#5B7A70]">{r.shipper_name}</td>
+                        <td className="px-4 py-3 text-[#5B7A70]">
+                          {r.pickup_city} → {r.drop_city}
+                        </td>
+                        <td className="px-4 py-3 font-mono-ls text-xs">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-white ${STATUS_TW_COLORS[r.status] || 'bg-primary'}`}
+                          >
+                            {r.status.replace('_', ' ').toUpperCase()}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-[#5B7A70]">{currency(r.revenue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
 
         {/* Pagination Logic */}
         {meta && meta.totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#5B7A70]">
               Page {meta.page} of {meta.totalPages} · {meta.totalItems} total records
             </p>
@@ -461,12 +509,12 @@ const AdminReports = () => {
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={!meta.hasPrevPage}
-                className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-40"
+                className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-40"
               >{t('dashboard:auto.previous', "Previous")}</button>
               <button
                 onClick={() => setPage((p) => p + 1)}
                 disabled={!meta.hasNextPage}
-                className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-40"
+                className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-40"
               >{t('dashboard:auto.next', "Next")}</button>
             </div>
           </div>

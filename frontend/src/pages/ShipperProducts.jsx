@@ -230,7 +230,7 @@ const ShipperProducts = () => {
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="rounded-lg border border-primary/15 bg-transparent px-3 py-2 font-mono-ls text-[11px] tracking-wide text-primary focus:border-primary/40 focus:outline-none"
+          className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-transparent px-3 py-2 font-mono-ls text-base sm:text-[11px] tracking-wide text-primary focus:border-primary/40 focus:outline-none"
         >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value} className="bg-white text-black">
@@ -241,7 +241,7 @@ const ShipperProducts = () => {
         <button
           onClick={handleExport}
           disabled={!filtered.length}
-          className="ml-auto rounded-full border border-primary/15 px-4 py-1.5 font-mono-ls text-[11px] tracking-wide text-primary transition hover:border-primary/40 disabled:opacity-40"
+          className="sm:ml-auto min-h-[44px] sm:min-h-0 rounded-full border border-primary/15 px-4 py-1.5 font-mono-ls text-[11px] tracking-wide text-primary transition hover:border-primary/40 disabled:opacity-40"
         >{t('dashboard:auto.exportcsv', "EXPORT CSV")}</button>
       </div>
 
@@ -262,7 +262,72 @@ const ShipperProducts = () => {
             onAction={search || filter !== 'all' ? undefined : () => setModalTarget({})}
           />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-primary/10">
+          <div className="space-y-4">
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden space-y-3">
+              {filtered.map((p) => {
+                const isLow = p.isActive && p.stock <= LOW_STOCK_THRESHOLD;
+                return (
+                  <div key={p._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-primary truncate">{p.name}</p>
+                        <p className="text-xs text-[#5B7A70]">{p.category} · {p.weightPerUnit} kg</p>
+                      </div>
+                      <span className={`shrink-0 font-mono-ls text-[10px] px-2 py-0.5 rounded-full border ${p.isActive ? 'border-success/30 text-success' : 'border-primary/15 text-[#5B7A70]'}`}>
+                        {p.isActive ? 'ACTIVE' : 'INACTIVE'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm font-bold text-primary">₹{p.price} <span className="text-xs font-normal text-[#5B7A70]">/ {p.unit}</span></p>
+                      <div className="flex items-center gap-2">
+                        {isLow && (
+                          <span className="rounded-full border border-warning/30 px-2 py-0.5 font-mono-ls text-[9px] tracking-wide text-warning">{t('dashboard:auto.lowstock', "LOW STOCK")}</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleStockAdjust(p, -1)}
+                          disabled={busyId === p._id || p.stock <= 0}
+                          className="h-9 w-9 rounded-lg border border-primary/15 text-sm font-bold text-primary transition hover:border-primary/40 disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <span className={`min-w-[2ch] text-center text-sm ${isLow ? 'font-semibold text-warning' : 'text-primary'}`}>
+                          {p.stock}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleStockAdjust(p, 1)}
+                          disabled={busyId === p._id}
+                          className="h-9 w-9 rounded-lg border border-primary/15 text-sm font-bold text-primary transition hover:border-primary/40 disabled:opacity-40"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => setModalTarget(p)}
+                        className="flex-1 min-h-[44px] rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40"
+                      >{t('dashboard:auto.edit', "Edit")}</button>
+                      <button
+                        onClick={() => handleToggle(p)}
+                        disabled={busyId === p._id}
+                        className={`flex-1 min-h-[44px] rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-60 ${
+                          p.isActive
+                            ? 'border-danger/30 text-danger hover:border-danger/60'
+                            : 'border-primary/15 text-primary hover:border-primary/40'
+                        }`}
+                      >
+                        {busyId === p._id ? '…' : p.isActive ? 'Deactivate' : 'Reactivate'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
@@ -341,6 +406,7 @@ const ShipperProducts = () => {
                 })}
               </tbody>
             </table>
+          </div>
           </div>
         )}
       </div>

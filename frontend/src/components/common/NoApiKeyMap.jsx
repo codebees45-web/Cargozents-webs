@@ -94,13 +94,16 @@ const NoApiKeyMap = ({
     routeLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
-    // Handle resize
-    const resizeObserver = new ResizeObserver(() => {
-      map.invalidateSize();
-    });
+    // Handle resize & mobile orientation changes
+    const refreshSize = () => map.invalidateSize();
+    const resizeObserver = new ResizeObserver(refreshSize);
     resizeObserver.observe(containerRef.current);
+    window.addEventListener('resize', refreshSize);
+    window.addEventListener('orientationchange', refreshSize);
 
     return () => {
+      window.removeEventListener('resize', refreshSize);
+      window.removeEventListener('orientationchange', refreshSize);
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;

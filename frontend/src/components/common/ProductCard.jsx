@@ -84,15 +84,15 @@ const ProductCard = ({ product }) => {
         ) : quantity === 0 ? (
           <button
             onClick={handleAdd}
-            className="rounded-full border border-primary bg-white px-5 py-1.5 font-mono-ls text-[11px] font-bold text-primary shadow-sm transition hover:bg-primary hover:text-white"
+            className="min-h-[40px] sm:min-h-0 rounded-full border border-primary bg-white px-5 py-1.5 font-mono-ls text-[11px] font-bold text-primary shadow-sm transition hover:bg-primary hover:text-white"
           >
             {t('dashboard:auto.add', "ADD")}
           </button>
         ) : (
-          <div className="flex items-center gap-3 rounded-full border border-primary bg-primary px-1 py-1 text-white">
+          <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-primary bg-primary px-1 py-1 text-white">
             <button
               onClick={() => setQuantity(product._id, quantity - 1)}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold transition hover:bg-white/20"
+              className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold transition hover:bg-white/20"
             >
               −
             </button>
@@ -100,7 +100,7 @@ const ProductCard = ({ product }) => {
             <button
               onClick={() => (quantity < product.stock ? setQuantity(product._id, quantity + 1) : null)}
               disabled={quantity >= product.stock}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold transition hover:bg-white/20 disabled:opacity-40"
+              className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full text-sm font-bold transition hover:bg-white/20 disabled:opacity-40"
             >
               +
             </button>

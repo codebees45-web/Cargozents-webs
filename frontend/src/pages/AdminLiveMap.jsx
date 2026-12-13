@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -9,6 +9,20 @@ import DashboardLayout from '../components/common/DashboardLayout';
 import api from '../services/api';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import { useFleetTracking } from '../hooks/useLiveTracking';
+
+const MapResizeHandler = () => {
+  const map = useMap();
+  useEffect(() => {
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, [map]);
+  return null;
+};
 
 const defaultIcon = L.icon({
   iconUrl: markerIcon,
@@ -123,7 +137,7 @@ const AdminLiveMap = () => {
           <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#94A3B8]" /> Offline / stale
         </span>
         
-        <div className="ml-auto flex items-center gap-3">
+        <div className="sm:ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
           <label className="flex items-center gap-2 cursor-pointer border border-primary/20 bg-white px-3 py-1.5 rounded-full hover:bg-primary/5 transition">
             <input 
               type="checkbox" 
@@ -141,8 +155,9 @@ const AdminLiveMap = () => {
 
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 
-      <div className="min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
-        <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom className="h-[520px] w-full">
+      <div className="min-h-[300px] lg:min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
+        <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom className="h-[55dvh] min-h-[300px] sm:h-[420px] lg:h-[520px] w-full">
+          <MapResizeHandler />
           <TileLayer
             attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">${t('dashboard:auto.openstreetmap', "OpenStreetMap")}</a> contributors`}
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -40,6 +40,7 @@ const fileToDataUrl = (file, t) =>
 const PhotoUpload = ({ label, value, onChange, round = true }) => {
   const { t } = useTranslation(['auth', 'common']);
   const inputRef = useRef(null);
+  const cameraRef = useRef(null);
   const [error, setError] = useState('');
 
   const handlePick = async (e) => {
@@ -65,7 +66,8 @@ const PhotoUpload = ({ label, value, onChange, round = true }) => {
     <div>
       <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</span>
       <input ref={inputRef} type="file" accept="image/*" onChange={handlePick} className="hidden" />
-      <div className="mt-1.5 flex items-center gap-4">
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handlePick} className="hidden" />
+      <div className="mt-1.5 flex flex-wrap items-center gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
@@ -79,15 +81,24 @@ const PhotoUpload = ({ label, value, onChange, round = true }) => {
             <span className="px-1 text-center">{t('onboarding:labels.upload', 'UPLOAD')}</span>
           )}
         </button>
-        {value && (
+        <div className="flex flex-col gap-1.5">
           <button
             type="button"
-            onClick={() => onChange('')}
-            className="text-xs text-danger hover:underline"
+            onClick={() => cameraRef.current?.click()}
+            className="sm:hidden min-h-[36px] rounded-lg border border-primary/20 bg-secondary/40 px-3 py-1.5 text-xs font-medium text-primary hover:border-primary/50"
           >
-            {t('onboarding:labels.removePhoto', 'Remove photo')}
+            Take Photo
           </button>
-        )}
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="min-h-[36px] sm:min-h-0 text-left text-xs text-danger hover:underline"
+            >
+              {t('onboarding:labels.removePhoto', 'Remove photo')}
+            </button>
+          )}
+        </div>
       </div>
       {error && <p className="mt-1 text-[11px] text-danger">{error}</p>}
     </div>
@@ -108,14 +119,15 @@ const BuyerForm = ({ photo, setPhoto, data, setData, t }) => (
       onChange={(e) => setData({ ...data, address: e.target.value })}
       placeholder={t('onboarding:buyer.addressPlaceholder', 'House / flat, street')}
     />
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <FormInput label={t('common:form.city', 'CITY')} value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} placeholder={t('common:form.city', 'City')} />
       <FormInput label={t('common:form.state', 'STATE')} value={data.state} onChange={(e) => setData({ ...data, state: e.target.value })} placeholder={t('common:form.state', 'State')} />
     </div>
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <FormInput label={t('common:form.pincode', 'PINCODE')} value={data.pincode} onChange={(e) => setData({ ...data, pincode: e.target.value })} placeholder={t('dashboard:auto.600001', "600001")} />
       <FormInput
         label={t('onboarding:buyer.altPhone', 'ALTERNATE PHONE')}
+        type="tel"
         value={data.alternatePhone}
         onChange={(e) => setData({ ...data, alternatePhone: e.target.value })}
         placeholder={t('onboarding:buyer.optional', 'Optional')}
@@ -140,7 +152,7 @@ const ShipperForm = ({ photo, setPhoto, data, setData, t }) => {
         <select
           value={data.shipperMode}
           onChange={(e) => setData({ ...data, shipperMode: e.target.value })}
-          className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary outline-none focus:border-primary/60"
+          className="mt-1.5 w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
         >
           {shipperModes.map((m) => (
             <option key={m.value} value={m.value} className="bg-secondary">
@@ -156,7 +168,7 @@ const ShipperForm = ({ photo, setPhoto, data, setData, t }) => {
         onChange={(e) => setData({ ...data, address: e.target.value })}
         placeholder={t('common:form.address', 'Address')}
       />
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <FormInput label={t('common:form.city', 'CITY')} value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} placeholder={t('common:form.city', 'City')} />
         <FormInput label={t('common:form.state', 'STATE')} value={data.state} onChange={(e) => setData({ ...data, state: e.target.value })} placeholder={t('common:form.state', 'State')} />
         <FormInput label={t('common:form.pincode', 'PINCODE')} value={data.pincode} onChange={(e) => setData({ ...data, pincode: e.target.value })} placeholder={t('dashboard:auto.600001', "600001")} />
@@ -174,7 +186,7 @@ const DriverForm = ({ photo, setPhoto, license, setLicense, idProof, setIdProof,
       onChange={(e) => setData({ ...data, licenseNumber: e.target.value })}
       placeholder={t('dashboard:auto.tn0120230012345', "TN01 20230012345")}
     />
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <PhotoUpload label={t('onboarding:driver.licensePhoto', 'LICENSE PHOTO')} value={license} onChange={setLicense} round={false} />
       <PhotoUpload label={t('onboarding:driver.idProof', 'ID PROOF (AADHAAR/VOTER ID)')} value={idProof} onChange={setIdProof} round={false} />
     </div>
@@ -208,7 +220,7 @@ const AgencyForm = ({ photo, setPhoto, data, setData, t }) => (
       placeholder={t('common:form.address', 'Address')}
       required={false}
     />
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <FormInput label={t('common:form.city', 'CITY')} value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} placeholder={t('common:form.city', 'City')} required={false} />
       <FormInput label={t('common:form.state', 'STATE')} value={data.state} onChange={(e) => setData({ ...data, state: e.target.value })} placeholder={t('common:form.state', 'State')} required={false} />
       <FormInput label={t('common:form.pincode', 'PINCODE')} value={data.pincode} onChange={(e) => setData({ ...data, pincode: e.target.value })} placeholder={t('dashboard:auto.600001', "600001")} required={false} />
@@ -334,7 +346,7 @@ const Onboarding = () => {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+          className="w-full min-h-[44px] rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
         >
           {loading ? t('onboarding:labels.saving', 'Saving…') : t('onboarding:labels.continue', 'Continue to dashboard')}
         </button>

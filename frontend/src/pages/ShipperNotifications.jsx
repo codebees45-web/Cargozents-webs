@@ -52,7 +52,7 @@ export default function ShipperNotifications() {
               <div key={notif.id} className={`p-4 rounded-xl border bg-white shadow-sm flex items-start gap-4 border-l-4 transition-all duration-300 hover:shadow-md ${notif.urgent ? 'border-l-red-500' : 'border-l-purple-600'}`}>
                 <div className="p-2 rounded-lg text-xs font-bold mt-0.5 bg-purple-50 text-purple-700">🏢</div>
                 <div className="flex-1">
-                  <div className="flex items-center justify-between mb-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <h4 className="text-sm font-bold text-[#133C2C] flex items-center gap-2">
                       {notif.title}
                       {notif.urgent && <span className="px-1.5 py-0.5 text-[10px] bg-red-100 text-red-700 font-extrabold rounded animate-pulse">ACTION REQUIRED</span>}
@@ -64,7 +64,7 @@ export default function ShipperNotifications() {
                   <div className="flex justify-end">
                     <button 
                       onClick={() => handleMarkAsRead(notif.id)}
-                      className="text-[11px] font-bold text-emerald-600 hover:text-emerald-800 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 rounded-md transition-colors"
+                      className="min-h-[44px] sm:min-h-0 text-[11px] font-bold text-emerald-600 hover:text-emerald-800 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 rounded-md transition-colors"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />

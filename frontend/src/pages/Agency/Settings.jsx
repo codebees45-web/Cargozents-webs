@@ -121,7 +121,7 @@ export default function AgencySettings() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="px-8 py-3 bg-primary hover:opacity-90 text-[#0A110E] text-xs font-bold rounded-lg transition-all shadow-glow disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-8 py-3 bg-primary hover:opacity-90 text-[#0A110E] text-xs font-bold rounded-lg transition-all shadow-glow disabled:opacity-50"
               >
                 {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
               </button>

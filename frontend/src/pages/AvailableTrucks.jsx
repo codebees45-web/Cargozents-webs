@@ -169,7 +169,7 @@ const AvailableTrucks = () => {
                   <button
                     onClick={() => handleToggleActive(truck)}
                     disabled={busyId === truck._id}
-                    className={`flex-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-60 ${
+                    className={`flex-1 min-h-[44px] sm:min-h-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-60 ${
                       truck.isActive
                         ? 'border-danger/30 text-danger hover:border-danger/60'
                         : 'border-primary/15 text-primary hover:border-primary/40'
@@ -180,7 +180,7 @@ const AvailableTrucks = () => {
                   <button
                     onClick={() => handleDelete(truck._id)}
                     disabled={busyId === truck._id}
-                    className="rounded-full border border-primary/15 px-3 py-1.5 text-[11px] font-semibold text-primary/70 transition hover:border-danger/40 hover:text-danger disabled:opacity-60"
+                    className="min-h-[44px] sm:min-h-0 rounded-full border border-primary/15 px-3 py-1.5 text-[11px] font-semibold text-primary/70 transition hover:border-danger/40 hover:text-danger disabled:opacity-60"
                   >{t('dashboard:auto.remove', "Remove")}</button>
                 </div>
               </div>

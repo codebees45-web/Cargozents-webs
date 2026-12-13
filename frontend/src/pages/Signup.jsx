@@ -117,13 +117,13 @@ const Signup = () => {
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.roleLabel')}</span>
-          <div className="mt-1.5 grid grid-cols-4 gap-2">
+          <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
             {roles.map((r) => (
               <button
                 key={r.value}
                 type="button"
                 onClick={() => setForm({ ...form, role: r.value })}
-                className={`rounded-lg border px-3 py-2 font-mono-ls text-[11px] transition ${
+                className={`min-h-[44px] sm:min-h-0 rounded-lg border px-3 py-2 font-mono-ls text-xs sm:text-[11px] transition ${
                   form.role === r.value
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-primary/15 text-[#5B7A70] hover:border-primary/30'
@@ -144,7 +144,7 @@ const Signup = () => {
               name="shipperMode"
               value={form.shipperMode}
               onChange={handleChange}
-              className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary outline-none focus:border-primary/60"
+              className="mt-1.5 w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
             >
               {shipperModes.map((m) => (
                 <option key={m.value} value={m.value} className="bg-secondary">
@@ -173,7 +173,7 @@ const Signup = () => {
               placeholder={t('signup.gstPlaceholder')}
               required={false}
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <FormInput
                 label={t('signup.addressLine')}
                 name="line1"
@@ -247,7 +247,7 @@ const Signup = () => {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+          className="w-full min-h-[44px] rounded-lg bg-accent py-3 font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
         >
           {loading ? t('signup.creating') : t('signup.createButton')}
         </button>

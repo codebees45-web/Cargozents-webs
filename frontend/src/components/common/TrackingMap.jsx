@@ -51,11 +51,15 @@ const FitBounds = ({ points }) => {
   const map = useMap();
   
   useEffect(() => {
-    // Fix for Leaflet grey tile issue when container is initially hidden or resizing
-    const timer = setTimeout(() => {
-      map.invalidateSize();
-    }, 250);
-    return () => clearTimeout(timer);
+    const refreshSize = () => map.invalidateSize();
+    const timer = setTimeout(refreshSize, 250);
+    window.addEventListener('resize', refreshSize);
+    window.addEventListener('orientationchange', refreshSize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', refreshSize);
+      window.removeEventListener('orientationchange', refreshSize);
+    };
   }, [map]);
 
   useMemo(() => {
@@ -94,7 +98,7 @@ const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
 
   if (points.length === 0) {
     return (
-      <div className={`flex min-h-[400px] items-center justify-center rounded-lg border border-gray-300 bg-gray-100 ${className}`}>
+      <div className={`flex min-h-[260px] h-[50dvh] lg:h-[400px] items-center justify-center rounded-lg border border-gray-300 bg-gray-100 ${className}`}>
         <div className="text-center px-6">
           <p className="font-medium text-gray-500">No location data yet</p>
           <p className="mt-1 text-sm text-gray-400">
@@ -109,7 +113,7 @@ const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
 
 
   return (
-    <div className={`relative h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
+    <div className={`relative h-[55dvh] min-h-[280px] lg:h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
       <MapContainer center={points[0]} zoom={12} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

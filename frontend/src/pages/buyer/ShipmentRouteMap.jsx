@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import useTracking from "../../hooks/useTracking";
@@ -37,6 +37,15 @@ const truckIcon = L.divIcon({
 // route stays framed as the driver moves or the addresses change.
 const FitBounds = ({ points }) => {
   const map = useMap();
+  useEffect(() => {
+    const onResize = () => map.invalidateSize();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, [map]);
   useMemo(() => {
     if (!points.length) return;
     if (points.length === 1) {
@@ -70,7 +79,7 @@ export default function ShipmentRouteMap({ pickup, delivery, orderId }) {
   const points = [pickupLatLng, deliveryLatLng, driverLatLng].filter(Boolean);
 
   return (
-    <div className="h-[400px] w-full overflow-hidden rounded-xl border border-primary/10">
+    <div className="h-[55dvh] min-h-[280px] sm:h-[360px] lg:h-[400px] w-full overflow-hidden rounded-xl border border-primary/10">
       <MapContainer center={pickupLatLng} zoom={7} scrollWheelZoom className="h-full w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

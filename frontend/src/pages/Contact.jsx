@@ -49,12 +49,12 @@ const Contact = () => {
               required
               rows={5}
               placeholder={t('messagePlaceholder')}
-              className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary placeholder:text-[#5B7A70]/50 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40"
+              className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary placeholder:text-[#5B7A70]/50 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40"
             />
           </label>
           <button
             type="submit"
-            className="rounded-lg bg-accent px-6 py-3 font-semibold text-primary transition hover:shadow-glow"
+            className="w-full sm:w-auto min-h-[44px] rounded-lg bg-accent px-6 py-3 font-semibold text-primary transition hover:shadow-glow"
           >
             {t('sendButton')}
           </button>

@@ -81,10 +81,10 @@ const LanguageSelector = () => {
       </button>
 
       {isOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4">
           <div
             ref={modalRef}
-            className={`relative w-full max-w-[480px] rounded-2xl border shadow-2xl transition-all ${
+            className={`relative w-full max-w-[480px] max-h-[88dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border pb-safe shadow-2xl transition-all ${
               isDark ? 'border-primary/20 bg-[#0A1811] text-white shadow-black/50' : 'border-gray-200 bg-white text-gray-900 shadow-gray-200'
             }`}
           >

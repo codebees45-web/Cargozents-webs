@@ -285,7 +285,16 @@ const PostShipment = () => {
         <GeoPointFields label={t('shipment:post.pickup', 'PICKUP')} value={pickup} onChange={setPickup} onUseMyLocation={useMyLocationForPickup} locating={locating} />
         
         {stops.map((stop, index) => (
-          <div key={index} className="relative">
+          <div key={index} className="relative space-y-2 sm:space-y-0">
+            <div className="flex justify-end sm:hidden">
+              <button 
+                type="button"
+                onClick={() => setStops(stops.filter((_, i) => i !== index))}
+                className="min-h-[36px] text-xs font-bold text-danger hover:underline"
+              >
+                {t('shipment:post.removeStop', 'Remove Stop')}
+              </button>
+            </div>
             <GeoPointFields 
               label={`${t('shipment:post.stop', 'STOP')} ${index + 1}`} 
               value={stop} 
@@ -298,7 +307,7 @@ const PostShipment = () => {
             <button 
               type="button"
               onClick={() => setStops(stops.filter((_, i) => i !== index))}
-              className="absolute top-4 right-4 text-xs font-bold text-danger hover:underline"
+              className="hidden sm:block absolute top-4 right-4 text-xs font-bold text-danger hover:underline"
             >
               {t('shipment:post.removeStop', 'Remove Stop')}
             </button>
@@ -369,7 +378,7 @@ const PostShipment = () => {
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-primary transition hover:shadow-glow disabled:cursor-not-allowed disabled:opacity-60"
+          className="sticky bottom-16 sm:static z-20 w-full sm:w-auto min-h-[48px] sm:min-h-0 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-primary transition hover:shadow-glow disabled:cursor-not-allowed disabled:opacity-60 shadow-lg sm:shadow-none"
         >
           {submitting ? t('shipment:post.posting', 'Posting…') : t('shipment:post.submit', 'Get price & post shipment')}
         </button>

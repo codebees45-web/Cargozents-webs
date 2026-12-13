@@ -111,8 +111,8 @@ export default function AIPricePredictor({
   const isML = prediction.method === "ml";
 
   return (
-    <div className="rounded-xl border border-primary/10 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between">
+    <div className="rounded-xl border border-primary/10 bg-white p-4 sm:p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles size={18} className="text-primary" />
           <h3 className="font-semibold text-primary">AI Price Estimate</h3>
@@ -130,7 +130,7 @@ export default function AIPricePredictor({
         )}
       </div>
 
-      <div className="mt-4 flex items-end gap-2">
+      <div className="mt-4 flex flex-wrap items-end gap-2">
         <span className="text-3xl font-bold text-primary">
           ₹{prediction.predictedPrice.toLocaleString("en-IN")}
         </span>

@@ -280,3 +280,44 @@ button.bg-accent:active,
   text-transform: uppercase;
   letter-spacing: 0.05em;   /* tracking-wider */
 }
+
+/* ============================================================
+   📱 MOBILE & TABLET GLOBAL RESPONSIVE GUARDRAILS (<1024px)
+   Desktop >=1024px remains pixel-identical.
+   ============================================================ */
+html,
+body {
+  overflow-x: clip;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@media (max-width: 639px) {
+  /* Prevent iOS Safari automatic zoom when focusing form inputs */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  h1 {
+    font-size: clamp(1.375rem, 5.5vw, 1.875rem);
+  }
+}
+
+@media (max-width: 1023px) {
+  /* Large finger-friendly Leaflet zoom controls on mobile/tablet */
+  .leaflet-control-zoom a,
+  .leaflet-touch .leaflet-control-zoom a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 20px !important;
+  }
+}

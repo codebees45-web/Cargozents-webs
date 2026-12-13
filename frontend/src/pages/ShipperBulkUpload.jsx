@@ -112,7 +112,7 @@ const ShipperBulkUpload = () => {
           <button
             onClick={handleUpload}
             disabled={!file || loading}
-            className="rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-white transition hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-white transition hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap"
           >
             {loading ? 'Processing...' : 'Upload & Process'}
           </button>

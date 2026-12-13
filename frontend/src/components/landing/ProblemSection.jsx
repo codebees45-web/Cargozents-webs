@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 const ProblemSection = () => {
   const { t } = useTranslation('home');
   return (
-    <section className="border-b border-primary/10 px-6 py-24 md:px-16 overflow-hidden">
+    <section className="border-b border-primary/10 px-6 py-16 sm:py-24 md:px-16 overflow-hidden">
       <div className="mx-auto max-w-6xl">
         <motion.div
           initial={{ opacity: 0, y: 30, scale: 0.98 }}
@@ -28,7 +28,7 @@ const ProblemSection = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
-            className="group relative overflow-hidden rounded-2xl bg-secondary p-8 md:p-10 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl border-l-[6px] border-[#FF6B6B]"
+            className="group relative overflow-hidden rounded-2xl bg-secondary p-6 sm:p-8 md:p-10 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl border-l-[6px] border-[#FF6B6B]"
           >
             <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#FF6B6B]/10 text-[#FF6B6B]">
               <Truck className="h-6 w-6" />
@@ -66,7 +66,7 @@ const ProblemSection = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.7, delay: 0.2, ease: "easeOut" }}
-            className="group relative overflow-hidden rounded-2xl bg-secondary p-8 md:p-10 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(0,200,83,0.15)] border-l-[6px] border-success"
+            className="group relative overflow-hidden rounded-2xl bg-secondary p-6 sm:p-8 md:p-10 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(0,200,83,0.15)] border-l-[6px] border-success"
           >
             {/* Subtle glow pulse in background */}
             <motion.div 

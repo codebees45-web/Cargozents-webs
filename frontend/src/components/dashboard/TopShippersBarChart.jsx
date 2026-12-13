@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -27,6 +27,15 @@ const CustomTooltip = ({ active, payload, label, isDark }) => {
 
 const TopShippersBarChart = ({ data }) => {
   const { isDark } = useTheme();
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   
   if (!data || data.length === 0) {
     return (
@@ -48,7 +57,7 @@ const TopShippersBarChart = ({ data }) => {
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={formattedData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+      <BarChart data={formattedData} margin={{ top: 10, right: isMobile ? 6 : 10, left: isMobile ? -12 : -20, bottom: 0 }}>
         <defs>
           <linearGradient id="colorBar" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.8}/>
@@ -79,7 +88,7 @@ const TopShippersBarChart = ({ data }) => {
           dataKey="totalRevenue" 
           fill="url(#colorBar)" 
           radius={[6, 6, 0, 0]}
-          barSize={40}
+          barSize={isMobile ? 24 : 40}
           activeBar={<Rectangle fill="url(#colorBarHover)" />}
         />
       </BarChart>

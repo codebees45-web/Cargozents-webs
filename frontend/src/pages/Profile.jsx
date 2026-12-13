@@ -101,7 +101,7 @@ export default function Profile() {
                   name="fullName"
                   value={profile.fullName}
                   onChange={handleInputChange}
-                  className={`w-full rounded-lg border px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 ${
+                  className={`w-full min-h-[44px] sm:min-h-0 rounded-lg border px-4 py-3 text-base sm:text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 ${
                     isDark 
                       ? "border-primary/10 bg-[#050c08] text-white" 
                       : "border-gray-300 bg-gray-50 text-gray-900"
@@ -119,7 +119,7 @@ export default function Profile() {
                   placeholder="Enter phone number"
                   value={profile.phone}
                   onChange={handleInputChange}
-                  className={`w-full rounded-lg border px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 ${
+                  className={`w-full min-h-[44px] sm:min-h-0 rounded-lg border px-4 py-3 text-base sm:text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 ${
                     isDark 
                       ? "border-primary/10 bg-[#050c08] text-white" 
                       : "border-gray-300 bg-gray-50 text-gray-900"
@@ -148,7 +148,7 @@ export default function Profile() {
             <div className="flex justify-end pt-4">
               <button
                 type="submit"
-                className="rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
               >
                 Save Changes
               </button>

@@ -27,15 +27,15 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
   const markerCenter = hasCoords ? [value.coordinates[1], value.coordinates[0]] : null;
 
   return (
-    <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-      <div className="flex items-center justify-between">
+    <div className="rounded-xl border border-primary/10 bg-secondary/10 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{label}</h3>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           {onUseMyLocation && (
             <button
               type="button"
               onClick={onUseMyLocation}
-              className="font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
+              className="min-h-[36px] font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
             >
               {locating ? 'LOCATING…' : 'USE MY LOCATION'}
             </button>
@@ -43,7 +43,7 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
           <button
             type="button"
             onClick={() => setShowPicker((v) => !v)}
-            className="font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
+            className="min-h-[36px] font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
           >
             {showPicker ? 'HIDE MAP' : 'PICK ON MAP'}
           </button>
@@ -57,7 +57,7 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
         <FormInput label="CITY" name="city" value={value.city} onChange={set('city')} placeholder="Chennai" />
         <FormInput label="STATE" name="state" value={value.state} onChange={set('state')} placeholder="Tamil Nadu" />
         <FormInput label="PINCODE" name="pincode" value={value.pincode} onChange={set('pincode')} placeholder="600001" />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <FormInput label="LATITUDE" type="number" name="lat" value={value.coordinates[1]} onChange={setCoord(1)} placeholder="13.0827" />
           <FormInput label="LONGITUDE" type="number" name="lng" value={value.coordinates[0]} onChange={setCoord(0)} placeholder="80.2707" />
         </div>

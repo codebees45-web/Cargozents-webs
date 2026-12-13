@@ -72,12 +72,12 @@ export default function Notifications() {
             placeholder="Search notifications..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full lg:w-96 rounded-lg border border-primary/10 px-4 py-3"
+            className="w-full lg:w-96 rounded-lg border border-primary/10 px-4 py-3 text-base sm:text-sm min-h-[44px]"
           />
 
           <button
             onClick={markAllAsRead}
-            className="rounded-lg bg-primary px-5 py-3 text-white transition hover:opacity-90"
+            className="w-full lg:w-auto min-h-[44px] rounded-lg bg-primary px-5 py-3 text-white transition hover:opacity-90"
           >
             Mark All as Read
           </button>

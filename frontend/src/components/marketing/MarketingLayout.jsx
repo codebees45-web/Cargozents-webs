@@ -2,9 +2,9 @@ import Navbar from '../landing/Navbar';
 import Logo from '../common/Logo';
 const MarketingLayout = ({ eyebrow, title, subtitle, children }) => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-[100dvh] bg-background">
       <Navbar />
-      <main className="px-6 pt-32 pb-24 md:px-16">
+      <main className="px-4 pt-24 pb-16 sm:px-6 sm:pt-32 sm:pb-24 md:px-16">
         <div className="mx-auto max-w-3xl">
           {eyebrow && (
             <span className="font-mono-ls text-xs tracking-[0.2em] text-primary/70">

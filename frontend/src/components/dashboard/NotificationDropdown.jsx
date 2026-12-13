@@ -49,7 +49,7 @@ const NotificationDropdown = ({ className = '' }) => {
     <div className={`relative ${className}`} ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition-all ${
+        className={`relative flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border transition-all ${
           isDark
             ? 'border-primary/20 text-[#5B7A70] hover:bg-secondary/40 hover:text-primary'
             : 'border-primary/10 text-[#5B7A70] hover:bg-gray-100 hover:text-primary'
@@ -74,7 +74,7 @@ const NotificationDropdown = ({ className = '' }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`absolute right-0 top-full mt-2 w-80 overflow-hidden rounded-xl border shadow-2xl z-50 ${
+            className={`fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-80 overflow-hidden rounded-xl border shadow-2xl z-50 ${
               isDark 
                 ? 'border-primary/20 bg-gradient-to-br from-[#0A110E] to-[#0c1411] shadow-black/50 backdrop-blur-xl' 
                 : 'border-primary/10 bg-white/95 shadow-primary/10 backdrop-blur-xl'

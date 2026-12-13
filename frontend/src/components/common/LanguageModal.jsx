@@ -23,12 +23,12 @@ const LanguageModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4">
       {/* Click outside to close */}
       <div className="absolute inset-0" onClick={onClose}></div>
 
       {/* Modal Content */}
-      <div className="relative w-full max-w-xl overflow-hidden rounded-3xl bg-background border border-primary/10 shadow-2xl">
+      <div className="relative w-full max-w-xl max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-background border border-primary/10 pb-safe shadow-2xl">
         <div className="flex items-center justify-between border-b border-primary/10 px-5 py-3">
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-accent" />
@@ -38,7 +38,7 @@ const LanguageModal = ({ isOpen, onClose }) => {
           </div>
           <button
             onClick={onClose}
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-[13px] font-medium text-muted hover:bg-primary/5 hover:text-primary transition"
+            className="flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-md px-3 py-1 text-[13px] font-medium text-muted hover:bg-primary/5 hover:text-primary transition"
           >
             <X className="h-4 w-4" />
             Close

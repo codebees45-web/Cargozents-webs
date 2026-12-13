@@ -63,7 +63,7 @@ const BuyerShop = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('dashboard:shop.searchPlaceholder', 'Search products or shippers')}
-          className="w-full rounded-xl border border-primary/15 bg-secondary/30 py-3 pl-11 pr-4 text-sm text-primary placeholder:text-muted/50 outline-none transition focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+          className="w-full min-h-[44px] sm:min-h-0 rounded-xl border border-primary/15 bg-secondary/30 py-3 pl-11 pr-4 text-base sm:text-sm text-primary placeholder:text-muted/50 outline-none transition focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
         />
       </div>
 
@@ -72,7 +72,7 @@ const BuyerShop = () => {
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveCategory('all')}
-            className={`shrink-0 rounded-full px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
+            className={`shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
               activeCategory === 'all'
                 ? 'bg-primary text-white'
                 : 'border border-primary/15 text-primary/70 hover:border-primary/40'
@@ -84,7 +84,7 @@ const BuyerShop = () => {
             <button
               key={c}
               onClick={() => setActiveCategory(c)}
-              className={`shrink-0 rounded-full px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
+              className={`shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
                 activeCategory === c
                   ? 'bg-primary text-white'
                   : 'border border-primary/15 text-primary/70 hover:border-primary/40'
@@ -109,7 +109,7 @@ const BuyerShop = () => {
             }
           />
         ) : (
-          <div className="grid gap-4 pb-28 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 pb-36 sm:pb-28 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((p) => (
               <ProductCard key={p._id} product={p} />
             ))}

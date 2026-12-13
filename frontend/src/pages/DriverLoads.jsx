@@ -76,7 +76,7 @@ const DriverLoads = () => {
 
   return (
     <DashboardLayout title={t('dashboard:auto.availableloads', "Available loads")} subtitle={t('dashboard:auto.loadsassignedto', "Loads assigned to you, awaiting response or in progress.")}>
-      <div className="mb-8 flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
         <div>
           <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t('dashboard:auto.availability', "AVAILABILITY")}</p>
           <p className="mt-1 text-sm text-primary">
@@ -85,7 +85,7 @@ const DriverLoads = () => {
         </div>
         <button
           onClick={toggleAvailability}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+          className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg px-4 py-2 text-sm font-semibold transition ${
             isAvailable ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
           }`}
         >

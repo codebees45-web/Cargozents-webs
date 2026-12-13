@@ -175,7 +175,7 @@ const DocumentCenter = () => {
               onChange={(e) => setVehicleForm({ ...vehicleForm, type: e.target.value })}
               options={VEHICLE_OPTIONS}
             />
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormInput
                 label={t('dashboard:auto.capacitykg', "CAPACITY (KG)")}
                 type="number"
@@ -197,7 +197,7 @@ const DocumentCenter = () => {
             <button
               type="submit"
               disabled={vehicleSubmitting}
-              className="w-full rounded-lg bg-accent py-2.5 text-sm font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+              className="w-full min-h-[44px] rounded-lg bg-accent py-2.5 text-sm font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
             >
               {vehicleSubmitting ? 'Registering…' : 'Register vehicle'}
             </button>
@@ -211,7 +211,7 @@ const DocumentCenter = () => {
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {vehicles.map((v) => (
-                  <li key={v._id} className="flex items-center justify-between px-4 py-3">
+                  <li key={v._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <span className="font-mono-ls text-xs text-primary">
                       {v.registrationNumber} · {v.type.replace('_', ' ')}
                     </span>
@@ -249,7 +249,7 @@ const DocumentCenter = () => {
                 placeholder={vehicles?.length ? 'Select a vehicle' : 'Register a vehicle first'}
               />
             )}
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label className="font-mono-ls text-[10px] font-bold tracking-wider text-muted">DOCUMENT FILE (IMAGE/PDF)</label>
               <input
                 id="document-upload-input"
@@ -260,9 +260,24 @@ const DocumentCenter = () => {
                   setDocForm({ ...docForm, file });
                   if (file) setIsScanning(true);
                 }}
-                className="w-full rounded-lg border border-primary/20 bg-secondary/30 px-4 py-2.5 text-sm text-primary transition focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                className="w-full min-h-[44px] rounded-lg border border-primary/20 bg-secondary/30 px-4 py-2.5 text-base sm:text-sm text-primary transition focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 required
               />
+              <label className="sm:hidden inline-flex items-center justify-center min-h-[44px] w-full rounded-lg border border-primary/25 bg-primary/10 px-4 py-2 text-xs font-semibold text-primary cursor-pointer">
+                Scan / Capture with Camera
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    setDocForm({ ...docForm, file });
+                    setIsScanning(true);
+                  }}
+                  className="hidden"
+                />
+              </label>
               {isScanning && (
                 <AIDocumentScanner 
                   file={docForm.file} 
@@ -313,7 +328,7 @@ const DocumentCenter = () => {
                   const askingDob = verifyDobFor === d._id;
                   return (
                     <li key={d._id} className="px-4 py-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <span className="font-mono-ls text-xs text-primary">
                           {DOC_TYPES[d.type]?.label || d.type}
                           {d.vehicle?.registrationNumber && ` · ${d.vehicle.registrationNumber}`}
@@ -343,18 +358,18 @@ const DocumentCenter = () => {
                       </div>
                       {badge && <p className={`mt-1 text-[11px] ${badge.cls}`}>{badge.text}</p>}
                       {askingDob && (
-                        <div className="mt-2 flex gap-2">
+                        <div className="mt-2 flex flex-col sm:flex-row gap-2">
                           <input
                             type="date"
                             value={dobInput}
                             onChange={(e) => setDobInput(e.target.value)}
-                            className="rounded-lg border border-primary/15 bg-secondary/10 px-3 py-1.5 text-xs text-primary outline-none focus:border-primary/60"
+                            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/10 px-3 py-1.5 text-base sm:text-xs text-primary outline-none focus:border-primary/60"
                           />
                           <button
                             type="button"
                             disabled={!dobInput || verifyingId === d._id}
                             onClick={() => runParivahanCheck(d, dobInput)}
-                            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary disabled:opacity-60"
+                            className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary disabled:opacity-60"
                           >
                             Confirm DOB &amp; verify
                           </button>

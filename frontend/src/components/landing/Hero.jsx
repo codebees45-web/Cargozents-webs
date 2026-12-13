@@ -20,7 +20,7 @@ const Hero = () => {
   return (
     <section 
       ref={containerRef} 
-      className="relative overflow-hidden pt-32 pb-24 md:px-16 min-h-[90vh] flex items-center bg-transparent text-primary"
+      className="relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-24 md:px-16 min-h-[90dvh] flex items-center bg-transparent text-primary"
     >
       {/* SVG Clip Path Definition for the swooping curve */}
       <svg className="absolute w-0 h-0" aria-hidden="true">
@@ -45,6 +45,8 @@ const Hero = () => {
           />
           {/* Subtle green tint overlay */}
           <div className="absolute inset-0 bg-gradient-to-tr from-[#0A261D]/50 to-[#00C853]/20 mix-blend-overlay" />
+          {/* Mobile readability scrim (<768px only) */}
+          <div className="absolute inset-0 bg-background/75 md:hidden" />
         </div>
       </div>
 
@@ -72,17 +74,17 @@ const Hero = () => {
           <p className="mt-8 max-w-md text-sm font-medium leading-relaxed text-muted md:text-base">
             {t('hero.subtitle')}
           </p>
-          <div className="mt-6 flex flex-wrap gap-4">
+          <div className="mt-6 flex flex-wrap gap-3 sm:gap-4">
             <a
               href="/signup?role=shipper"
-              className="group flex items-center gap-2 rounded-lg bg-accent px-6 py-3 font-semibold text-background shadow-lg shadow-accent/30 transition-all duration-200 hover:scale-105 hover:shadow-[0_0_20px_rgba(var(--color-accent),0.5)]"
+              className="group flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 sm:px-6 min-h-[44px] text-sm sm:text-base font-semibold text-background shadow-lg shadow-accent/30 transition-all duration-200 hover:scale-105 hover:shadow-[0_0_20px_rgba(var(--color-accent),0.5)] w-full sm:w-auto"
             >
               {t('hero.postShipment')}
               <Truck className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
             </a>
             <a
               href="/signup?role=driver"
-              className="rounded-lg border-2 border-accent bg-transparent px-6 py-3 font-semibold text-accent backdrop-blur-sm transition-all duration-200 hover:bg-accent hover:text-background"
+              className="flex items-center justify-center rounded-lg border-2 border-accent bg-transparent px-5 py-3 sm:px-6 min-h-[44px] text-sm sm:text-base font-semibold text-accent backdrop-blur-sm transition-all duration-200 hover:bg-accent hover:text-background w-full sm:w-auto"
             >
               {t('hero.drive')}
             </a>

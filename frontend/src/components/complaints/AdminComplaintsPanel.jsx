@@ -49,18 +49,18 @@ export default function AdminComplaintsPanel() {
   return (
     <div className="space-y-3">
       {complaints.map((c) => (
-        <div key={c._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-primary">{c.subject}</h3>
-              <p className="mt-1 text-xs text-[#5B7A70]">
+        <div key={c._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-primary break-words">{c.subject}</h3>
+              <p className="mt-1 text-xs text-[#5B7A70] break-words">
                 {c.user?.name} — {c.user?.email}
               </p>
             </div>
             <select
               value={c.status}
               onChange={(e) => handleStatusChange(c._id, e.target.value)}
-              className={`rounded-lg border border-primary/15 bg-secondary/40 px-2 py-1 font-mono-ls text-[11px] tracking-wide outline-none focus:border-primary/60 ${STATUS_STYLES[c.status] || 'text-primary'}`}
+              className={`self-start min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-2 py-1 font-mono-ls text-base sm:text-[11px] tracking-wide outline-none focus:border-primary/60 ${STATUS_STYLES[c.status] || 'text-primary'}`}
             >
               <option value="open">Open</option>
               <option value="in_progress">In progress</option>
@@ -75,7 +75,7 @@ export default function AdminComplaintsPanel() {
             defaultValue={c.adminResponse}
             placeholder="Write a response…"
             onBlur={(e) => handleReplySave(c._id, e.target.value)}
-            className="mt-4 w-full rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-[#00E676]"
+            className="mt-4 w-full rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-[#00E676] min-h-[44px] sm:min-h-0"
           />
         </div>
       ))}

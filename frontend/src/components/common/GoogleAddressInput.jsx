@@ -98,7 +98,7 @@ export default function GoogleAddressInput({
           onChange={handleInputChange}
           onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
           placeholder={placeholder}
-          className="w-full rounded-lg border border-primary/10 bg-white px-4 py-3 outline-none transition focus:border-primary"
+          className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/10 bg-white px-4 py-3 text-base sm:text-sm outline-none transition focus:border-primary"
         />
 
         {loading && (
@@ -114,7 +114,7 @@ export default function GoogleAddressInput({
                 <button
                   type="button"
                   onClick={() => handleSelect(place)}
-                  className="block w-full px-4 py-2 text-left text-sm text-primary hover:bg-secondary/40"
+                  className="block min-h-[44px] w-full px-4 py-2.5 text-left text-sm text-primary hover:bg-secondary/40"
                 >
                   {place.display_name}
                 </button>

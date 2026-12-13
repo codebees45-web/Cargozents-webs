@@ -65,10 +65,10 @@ const PrebookingAvailability = ({ pickupCity, pickupCoordinates, vehicleType, we
         {matches.map((m, idx) => (
           <div
             key={idx}
-            className="flex items-center justify-between rounded-lg border border-warning/15 bg-background px-4 py-3"
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-warning/15 bg-background px-4 py-3"
           >
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono-ls text-[10px] text-warning">
                   IN TRANSIT
                 </span>

@@ -114,8 +114,8 @@ const TruckTracking = () => {
         )}
       </div>
 
-      <div className="flex flex-col md:flex-row gap-6">
-        <div className="w-full md:w-1/3 bg-secondary/20 p-6 rounded-lg shadow border border-primary/10">
+      <div className="flex flex-col-reverse md:flex-row gap-6">
+        <div className="w-full md:w-1/3 bg-secondary/20 p-4 sm:p-6 rounded-lg shadow border border-primary/10 max-h-[45dvh] md:max-h-none overflow-y-auto">
           <h2 className="font-semibold text-[#5B7A70] mb-4">
             {user?.role === 'driver' ? 'Your Trips' : 'Your Shipments'}
           </h2>
@@ -162,13 +162,13 @@ const TruckTracking = () => {
           )}
 
           {loadingTracking && !tracking && (
-            <div className="flex min-h-[400px] items-center justify-center rounded-lg border border-primary/10 bg-secondary/20">
+            <div className="flex min-h-[280px] sm:min-h-[400px] items-center justify-center rounded-lg border border-primary/10 bg-secondary/20">
               <p className="text-[#5B7A70]">Loading map…</p>
             </div>
           )}
 
           {!selectedId && !loadingTracking && (
-            <div className="flex min-h-[400px] items-center justify-center rounded-lg border border-primary/10 bg-secondary/20">
+            <div className="flex min-h-[280px] sm:min-h-[400px] items-center justify-center rounded-lg border border-primary/10 bg-secondary/20 p-4 text-center">
               <p className="text-[#5B7A70]">{t('dashboard:auto.selectashipment', "Select a shipment to view its live location.")}</p>
             </div>
           )}

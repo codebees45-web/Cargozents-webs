@@ -29,7 +29,7 @@ const FaqItem = ({ faq, isOpen, onToggle }) => (
   <div className="border-b border-primary/10 py-5">
     <button
       onClick={onToggle}
-      className="flex w-full items-center justify-between text-left"
+      className="flex w-full items-center justify-between text-left min-h-[44px] py-1"
     >
       <span className="font-display text-base font-semibold text-primary">{faq.q}</span>
       <span className="ml-4 shrink-0 font-mono-ls text-lg text-primary/50">

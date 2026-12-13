@@ -76,7 +76,7 @@ const ShipperShipmentTracking = () => {
       title={t('dashboard:auto.trackshipment', "Track shipment")}
       subtitle={tracking ? `${tracking.pickup?.city || '—'} → ${tracking.drop?.city || '—'}` : ''}
     >
-      <Link to="/shipper/shipments" className="text-sm text-primary underline">
+      <Link to="/shipper/shipments" className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm text-primary underline">
         &larr; Back to shipments
       </Link>
 
@@ -90,7 +90,7 @@ const ShipperShipmentTracking = () => {
               {formatStatus(tracking.status)}
             </span>
             {freshness && <span className={`text-xs ${freshness.tone}`}>{freshness.text}</span>}
-            <span className="ml-auto text-xs text-[#5B7A70]">Live position · refreshes every {POLL_INTERVAL_MS / 1000}s</span>
+            <span className="sm:ml-auto text-xs text-[#5B7A70]">Live position · refreshes every {POLL_INTERVAL_MS / 1000}s</span>
           </div>
 
           <TrackingMap tracking={tracking} className="shadow border border-primary/10" />
@@ -107,7 +107,7 @@ const ShipperShipmentTracking = () => {
               {tracking.driver && (
                 <button
                   onClick={() => setCallModalOpen(true)}
-                  className="mt-3 rounded border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/20"
+                  className="mt-3 min-h-[44px] sm:min-h-0 w-full sm:w-auto rounded border border-primary/20 bg-primary/10 px-3 py-1.5 sm:py-1 text-xs font-semibold text-primary hover:bg-primary/20"
                 >
                   Call Driver (WebRTC)
                 </button>

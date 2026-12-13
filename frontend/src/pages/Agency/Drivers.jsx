@@ -145,7 +145,7 @@ function DriverCard({ driver, busy, onRemove }) {
         <button
           onClick={onRemove}
           disabled={busy}
-          className="w-full text-center py-2 text-[11px] font-bold text-red-500 hover:bg-red-50 rounded-lg transition duration-150 border border-red-100 disabled:opacity-60"
+          className="w-full min-h-[44px] sm:min-h-0 text-center py-2 text-[11px] font-bold text-red-500 hover:bg-red-50 rounded-lg transition duration-150 border border-red-100 disabled:opacity-60"
         >
           {busy ? 'Removing…' : 'Remove from fleet'}
         </button>
@@ -220,8 +220,8 @@ function OnboardDriverModal({ onClose, onAdded }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm transition-all">
-      <div className="bg-secondary/10 rounded-2xl max-w-md w-full shadow-xl border border-primary/10 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-sm transition-all">
+      <div className="bg-secondary/10 rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-xl border border-primary/10 pb-safe">
         <div className="flex items-center justify-between px-6 py-4 border-b border-primary/10 bg-secondary/10">
           <h2 className="text-base font-bold text-primary">Onboard Driver</h2>
           <button onClick={onClose} className="text-[#5B7A70] hover:text-[#5B7A70] transition">
@@ -242,7 +242,7 @@ function OnboardDriverModal({ onClose, onAdded }) {
             <label className="block text-xs font-bold tracking-wider text-[#5B7A70] uppercase mb-2">
               Driver's Phone Number
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="tel"
                 required
@@ -250,13 +250,13 @@ function OnboardDriverModal({ onClose, onAdded }) {
                 placeholder="10-digit mobile number"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className="flex-1 px-3 py-2 text-sm rounded-lg border border-primary/15 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition disabled:bg-secondary/20 disabled:text-[#5B7A70]"
+                className="flex-1 min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm rounded-lg border border-primary/15 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition disabled:bg-secondary/20 disabled:text-[#5B7A70]"
               />
               {preview ? (
                 <button
                   type="button"
                   onClick={resetSearch}
-                  className="px-4 py-2 text-xs font-bold border border-primary/15 text-[#5B7A70] rounded-lg hover:bg-secondary/20 transition"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-bold border border-primary/15 text-[#5B7A70] rounded-lg hover:bg-secondary/20 transition"
                 >
                   Change
                 </button>
@@ -264,7 +264,7 @@ function OnboardDriverModal({ onClose, onAdded }) {
                 <button
                   type="submit"
                   disabled={searching}
-                  className="px-4 py-2 text-xs font-bold bg-primary text-[#0A110E] rounded-lg hover:opacity-90 transition disabled:opacity-60"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-bold bg-primary text-[#0A110E] rounded-lg hover:opacity-90 transition disabled:opacity-60"
                 >
                   {searching ? 'Searching…' : 'Search'}
                 </button>

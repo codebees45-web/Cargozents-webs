@@ -167,12 +167,12 @@ const ShipperOrders = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('dashboard:auto.searchorderbuye', "Search order, buyer, status…")}
-            className="rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-base sm:text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
           />
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-xs text-primary focus:border-accent focus:outline-none"
+            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-base sm:text-xs text-primary focus:border-accent focus:outline-none"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value} className="bg-background text-primary">
@@ -184,7 +184,7 @@ const ShipperOrders = () => {
             type="button"
             onClick={handleExport}
             disabled={!filtered.length}
-            className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
+            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
           >{t('dashboard:auto.exportcsv', "Export CSV")}</button>
         </div>
       </div>
@@ -206,7 +206,80 @@ const ShipperOrders = () => {
           />
           )
         ) : (
-          <div className="overflow-hidden rounded-xl border border-primary/10">
+          <div className="space-y-4">
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden space-y-3">
+              {filtered.map((o) => {
+                const isExpanded = expandedId === o._id;
+                return (
+                  <div key={o._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4 space-y-3">
+                    <div
+                      className="flex items-start justify-between gap-2 cursor-pointer"
+                      onClick={() => setExpandedId(isExpanded ? null : o._id)}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono-ls text-xs font-bold text-primary">
+                          #{o._id.slice(-8).toUpperCase()}
+                          <span className="ml-2 font-normal text-[10px] text-[#5B7A70]">{new Date(o.createdAt).toLocaleDateString()}</span>
+                        </p>
+                        <p className="text-xs text-[#5B7A70] mt-0.5 truncate">{o.buyer?.name || '—'} · {o.items.length} item{o.items.length !== 1 ? 's' : ''}</p>
+                      </div>
+                      <span className={`shrink-0 font-mono-ls text-[10px] font-bold ${STATUS_STYLES[o.status] || 'text-[#5B7A70]'}`}>
+                        {(STATUS_LABELS[o.status] || o.status).toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={`font-mono-ls ${PAYMENT_STYLES[o.productPaymentStatus] || 'text-[#5B7A70]'}`}>
+                        {o.productPaymentStatus?.toUpperCase()}
+                      </span>
+                      <span className="text-sm font-bold text-primary">₹{o.productTotal}</span>
+                    </div>
+                    {isExpanded && (
+                      <div className="border-t border-primary/10 pt-3 space-y-2 text-xs">
+                        <ul className="space-y-1">
+                          {o.items.map((item, idx) => (
+                            <li key={idx} className="flex justify-between">
+                              <span className="text-primary">{item.product?.name || 'Product'} × {item.quantity}</span>
+                              <span className="text-[#5B7A70]">₹{item.priceAtPurchase * item.quantity}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-[#5B7A70]">
+                          {o.deliveryAddress?.line1}, {o.deliveryAddress?.city}, {o.deliveryAddress?.state} — {o.deliveryAddress?.pincode}
+                        </p>
+                        {o.buyer?.phone && <p className="text-[#5B7A70]">Phone: {o.buyer.phone}</p>}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : o._id)}
+                        className="min-h-[44px] rounded-lg border border-primary/15 px-3 py-2 text-xs font-medium text-[#5B7A70]"
+                      >
+                        {isExpanded ? 'Hide Details' : 'View Details'}
+                      </button>
+                      {o.status === 'placed' && (
+                        <button
+                          onClick={() => handleConfirm(o)}
+                          disabled={busyId === o._id}
+                          className="min-h-[44px] flex-1 rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40 disabled:opacity-60"
+                        >
+                          {busyId === o._id ? '…' : 'Confirm'}
+                        </button>
+                      )}
+                      {o.status === 'confirmed_by_shipper' && (
+                        <a
+                          href={`/shipper/post-shipment?orderId=${o._id}`}
+                          className="min-h-[44px] flex-1 flex items-center justify-center rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-primary transition hover:shadow-glow"
+                        >{t('dashboard:auto.postshipment', "Post shipment")}</a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
@@ -298,6 +371,7 @@ const ShipperOrders = () => {
                 })}
               </tbody>
             </table>
+          </div>
           </div>
         )}
       </div>

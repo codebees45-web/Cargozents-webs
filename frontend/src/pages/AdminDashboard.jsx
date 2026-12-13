@@ -118,7 +118,7 @@ const AdminDashboard = () => {
             title="Top Shippers" 
             subtitle="By revenue volume" 
             icon={BarChart} 
-            className="lg:col-span-3 h-[350px]"
+            className="lg:col-span-3 h-[300px] sm:h-[350px]"
           >
             {shipmentAnalytics?.topShippers ? (
               <TopShippersBarChart data={shipmentAnalytics.topShippers} />
@@ -144,11 +144,11 @@ const AdminDashboard = () => {
           ) : (
             <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
               {pendingShipments.map((s) => (
-                <li key={s._id} className="flex items-center justify-between px-4 py-3">
+                <li key={s._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                   <span className="font-mono-ls text-xs text-[#5B7A70]">
                     {s.pickup?.city} → {s.drop?.city} · {s.vehicleRequired}
                   </span>
-                  <a href="/admin/shipments" className="rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-primary">
+                  <a href="/admin/shipments" className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-primary">
                     {t('dashboard:admin.assignDriver')}
                   </a>
                 </li>
@@ -171,9 +171,9 @@ const AdminDashboard = () => {
           ) : (
             <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
               {pendingDrivers.map((d) => (
-                <li key={d._id} className="flex items-center justify-between px-4 py-3">
+                <li key={d._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                   <span className="font-mono-ls text-xs text-[#5B7A70]">{d.name}</span>
-                  <a href="/admin/drivers" className="rounded-lg border border-primary/20 px-3 py-1 text-xs text-primary">
+                  <a href="/admin/drivers" className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-lg border border-primary/20 px-3 py-1 text-xs text-primary">
                     {t('dashboard:admin.reviewDocuments')}
                   </a>
                 </li>
@@ -187,7 +187,7 @@ const AdminDashboard = () => {
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.liveFleetDensity')}</h2>
         </div>
-        <div className="h-96 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
+        <div className="h-[55dvh] min-h-[280px] sm:h-80 lg:h-96 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
           {fleetDensity ? (
             <MapView 
               markers={[

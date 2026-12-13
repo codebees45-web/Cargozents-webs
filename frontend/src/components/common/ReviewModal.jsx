@@ -31,9 +31,9 @@ const ReviewModal = ({ title, subtitle, onSubmit, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 px-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-primary/40 p-0 sm:px-4" onClick={onClose}>
       <div
-        className="w-full max-w-sm rounded-2xl border border-primary/10 bg-background p-6 shadow-glow"
+        className="w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-primary/10 bg-background p-6 pb-safe shadow-glow"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="font-display text-base font-semibold text-primary">{title}</h3>
@@ -49,22 +49,22 @@ const ReviewModal = ({ title, subtitle, onSubmit, onClose }) => {
           placeholder="Add a comment (optional)"
           maxLength={500}
           rows={3}
-          className="mt-4 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-sm text-primary placeholder:text-[#5B7A70]/60 focus:border-primary/40 focus:outline-none"
+          className="mt-4 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-base sm:text-sm text-primary placeholder:text-[#5B7A70]/60 focus:border-primary/40 focus:outline-none"
         />
 
         {error && <p className="mt-2 text-xs text-danger">{error}</p>}
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <button
             onClick={onClose}
-            className="rounded-lg border border-primary/15 px-4 py-2 text-xs text-primary/70 transition hover:border-primary/40"
+            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-4 py-2 text-xs text-primary/70 transition hover:border-primary/40"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+            className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
           >
             {submitting ? 'Submitting…' : 'Submit review'}
           </button>

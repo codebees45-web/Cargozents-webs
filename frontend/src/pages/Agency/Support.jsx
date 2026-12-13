@@ -101,7 +101,7 @@ export default function AgencySupport() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className={`px-8 py-3 bg-accent hover:opacity-90 text-[#0A110E] text-sm font-bold rounded-lg transition-all shadow-sm flex items-center gap-2 ${
+                className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 px-8 py-3 bg-accent hover:opacity-90 text-[#0A110E] text-sm font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 ${
                   isSubmitting ? 'opacity-75 cursor-not-allowed' : ''
                 }`}
               >

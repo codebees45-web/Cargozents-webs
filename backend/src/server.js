@@ -53,7 +53,7 @@ const isAllowedOrigin = (origin) => {
 
   return (
     process.env.NODE_ENV !== "production" &&
-    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+    /^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d+$/.test(origin)
   );
 };
 
@@ -85,10 +85,10 @@ const listenOnPort = (port) =>
 
       const io = new Server(srv, {
         cors: {
-          origin: (process.env.CLIENT_URL || "")
-            .split(",")
-            .map((item) => item.trim())
-            .filter(Boolean),
+          origin(origin, callback) {
+            if (isAllowedOrigin(origin)) return callback(null, true);
+            return callback(new Error(`Socket CORS origin not allowed: ${origin}`));
+          },
           credentials: true,
         },
       });

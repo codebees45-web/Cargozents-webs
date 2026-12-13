@@ -179,9 +179,9 @@ const AgencyOrders = () => {
   };
 
   return (
-    <div className="space-y-6 p-6 w-full ">
+    <div className="space-y-6 sm:p-2 lg:p-6 w-full ">
       {/* HEADER */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold text-primary tracking-tight">{t('dashboard:auto.ordersreceived', "Orders Received")}</h2>
           <p className="mt-1 text-xs text-[#5B7A70]">{t('dashboard:auto.reviewandconfir', "Review and confirm client shipment requests.")}</p>
@@ -200,8 +200,81 @@ const AgencyOrders = () => {
         </div>
       )}
 
+      {/* ORDERS MOBILE CARDS */}
+      <div className="md:hidden space-y-3">
+        {isLoadingOrders ? (
+          <div className="rounded-xl border border-primary/10 bg-secondary/10 p-8 text-center text-xs text-[#5B7A70]">Loading incoming orders…</div>
+        ) : error ? (
+          <div className="rounded-xl border border-danger/20 bg-danger/5 p-6 text-center text-xs font-semibold text-danger">⚠️ {error}</div>
+        ) : orders.length === 0 ? (
+          <div className="rounded-xl border border-primary/10 bg-secondary/10 p-8 text-center">
+            <h3 className="mb-1 font-display text-base font-bold text-primary">{t('dashboard:auto.noordersyet', "No orders yet")}</h3>
+            <p className="text-xs text-[#5B7A70]">{t('dashboard:auto.waitingforshipp', "Waiting for shippers to place backhaul requests. When a new order comes in, it will appear here.")}</p>
+          </div>
+        ) : (
+          orders.map((order) => {
+            const orderId = order._id || order.id || 'N/A';
+            const clientName = order.buyer?.name || order.client?.name || 'Unknown Client';
+            const routeInfo = order.route || `${order.pickup?.city || 'Origin'} to ${order.delivery?.city || order.dropoff?.city || 'Destination'}`;
+            const isPending = pendingActionId === orderId;
+            const canRespond = order.status === 'placed';
+            return (
+              <div key={orderId} className="rounded-xl border border-primary/10 bg-secondary/10 p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-accent font-mono">#{orderId.slice(-8).toUpperCase()}</p>
+                    <p className="text-xs text-primary/80 truncate">{clientName}</p>
+                  </div>
+                  <span className="shrink-0 text-xs font-semibold text-[#5B7A70] capitalize">
+                    {(order.status || '').replace(/_/g, ' ')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-[#5B7A70]">
+                  <span className="truncate">{routeInfo}</span>
+                  <span className="shrink-0 text-sm font-bold text-primary">₹{order.productTotal || '—'}</span>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {canRespond ? (
+                    <>
+                      <button
+                        disabled={isPending}
+                        onClick={() => handleAccept(order)}
+                        className="flex-1 min-h-[44px] bg-accent text-[#0A110E] text-xs font-bold px-4 py-2 rounded-md hover:opacity-90 transition-all disabled:opacity-50"
+                      >
+                        {isPending ? 'Accepting…' : 'Accept'}
+                      </button>
+                      <button
+                        disabled={isPending}
+                        onClick={() => handleDecline(orderId)}
+                        className="flex-1 min-h-[44px] bg-transparent border border-danger/30 text-danger text-xs font-bold px-4 py-2 rounded-md hover:bg-danger/10 transition-all disabled:opacity-50"
+                      >
+                        {isPending ? 'Declining…' : 'Decline'}
+                      </button>
+                    </>
+                  ) : order.status === 'confirmed_by_shipper' || order.status === 'accepted' ? (
+                    <button
+                      onClick={() => {
+                        setSelectedOrder(order);
+                        setIsModalOpen(true);
+                        fetchAvailableTrucks();
+                      }}
+                      className="w-full min-h-[44px] bg-secondary/20 text-accent border border-accent/20 text-xs font-bold px-4 py-2 rounded-md hover:bg-secondary/30 transition-all"
+                    >{t('dashboard:auto.assigntruck', "Assign Truck")}</button>
+                  ) : (
+                    <button
+                      onClick={() => openTimeline(orderId)}
+                      className="w-full min-h-[44px] bg-transparent border border-primary/10 text-primary/80 text-xs font-bold px-4 py-2 rounded-md hover:border-accent/40 hover:text-accent transition-all"
+                    >{t('dashboard:auto.viewtimeline', "View Timeline")}</button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
       {/* ORDERS TABLE CONTAINER */}
-      <div className="overflow-hidden rounded-xl border border-primary/10 bg-secondary/10 shadow-sm">
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10 bg-secondary/10 shadow-sm">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-primary/10 bg-background font-mono text-[11px] uppercase tracking-wider text-[#5B7A70]">
@@ -299,8 +372,8 @@ const AgencyOrders = () => {
 
       {/* TRUCK ASSIGNMENT MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-primary/10 bg-secondary/10 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90dvh] w-full sm:max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-xl border border-primary/10 bg-secondary/10 shadow-xl pb-safe">
             <div className="flex items-center justify-between border-b border-primary/10 bg-background px-6 py-4">
               <div>
                 <h3 className="font-display text-lg font-bold text-primary">{t('dashboard:auto.assigntruck', "Assign Truck")}</h3>
@@ -358,8 +431,8 @@ const AgencyOrders = () => {
 
       {/* TIMELINE MODAL */}
       {timelineOrderId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-primary/10 bg-secondary/10 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90dvh] w-full sm:max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-xl border border-primary/10 bg-secondary/10 shadow-xl pb-safe">
             <div className="flex items-center justify-between border-b border-primary/10 bg-background px-6 py-4">
               <div>
                 <h3 className="font-display text-lg font-bold text-primary">{t('dashboard:auto.ordertimeline', "Order Timeline")}</h3>

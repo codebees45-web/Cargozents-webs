@@ -53,7 +53,7 @@ const DriverDashboard = () => {
       title={t('dashboard:driver.welcome', { name: user?.name?.split(' ')[0] || '', defaultValue: `Welcome back, ${user?.name?.split(' ')[0] || ''}` })} 
       subtitle={t('dashboard:driver.subtitle', 'Manage your loads and earnings.')}
     >
-      <div className="mb-8 flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
         <div>
           <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t('dashboard:driver.availability', 'AVAILABILITY')}</p>
           <p className="mt-1 text-sm text-primary">
@@ -64,7 +64,7 @@ const DriverDashboard = () => {
         </div>
         <button
           onClick={toggleAvailability}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+          className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg px-4 py-2 text-sm font-semibold transition ${
             isAvailable ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
           }`}
         >
@@ -72,7 +72,7 @@ const DriverDashboard = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         <StatField label={t('dashboard:driver.awaitingResponse', 'AWAITING RESPONSE')} value={assignedLoads === null ? '—' : pendingResponse} />
         <StatField label={t('dashboard:driver.activeLoads', 'ACTIVE LOADS')} value={assignedLoads === null ? '—' : activeLoads} />
         <StatField label={t('dashboard:driver.delivered', 'DELIVERED')} value={assignedLoads === null ? '—' : deliveredLoads} />

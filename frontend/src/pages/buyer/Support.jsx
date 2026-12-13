@@ -173,7 +173,7 @@ export default function Support() {
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-primary px-6 py-3 text-white hover:bg-primary/90 transition-all font-bold shadow-sm"
+                className="w-full sm:w-auto min-h-[44px] rounded-lg bg-primary px-6 py-3 text-white hover:bg-primary/90 transition-all font-bold shadow-sm"
               >{t('dashboard:auto.submitticket', "Submit Ticket")}</button>
             </form>
           </div>

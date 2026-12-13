@@ -79,7 +79,7 @@ export default function VehicleSelection() {
     >
       <div className="max-w-7xl mx-auto">
 
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
           {vehicles.map((vehicle) => (
 
@@ -174,7 +174,7 @@ export default function VehicleSelection() {
           <button
             disabled={!selectedVehicle}
             onClick={handleContinue}
-            className="rounded-lg bg-primary text-white px-8 py-3 disabled:opacity-50 disabled:cursor-not-allowed transition"
+            className="w-full sm:w-auto min-h-[44px] rounded-lg bg-primary text-white px-8 py-3 disabled:opacity-50 disabled:cursor-not-allowed transition"
           >
             Continue
           </button>

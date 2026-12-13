@@ -6,31 +6,46 @@ let client = null;
 let isReady = false;
 let initPromise = null;
 let messageQueue = [];
+let reconnectAttempts = 0;
+const MAX_RECONNECT_ATTEMPTS = 5;
+const MAX_INIT_RETRIES = 3;
 
-const initWhatsApp = () => {
-  if (client) return client;
+// These flags reduce the frequency of "Navigating frame was detached" crashes
+// by disabling aggressive site isolation that conflicts with WhatsApp Web's
+// internal frame reloads.
+const PUPPETEER_ARGS = [
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  '--disable-dev-shm-usage',
+  '--disable-gpu',
+  '--disable-extensions',
+  // Critical: these three flags fix frame-detach by disabling Chromium's
+  // site-isolation that causes the frame to be considered "detached"
+  // when WhatsApp Web reloads its internal components.
+  '--disable-features=IsolateOrigins,site-per-process',
+  '--disable-site-isolation-trials',
+  '--disable-web-security',
+  // Memory management
+  '--js-flags=--max-old-space-size=512',
+  '--renderer-process-limit=2',
+];
 
-  // Return cached initialization promise
-  if (initPromise) return initPromise;
-
-  initPromise = new Promise((resolve) => {
+/**
+ * Attempts a single initialization of the WhatsApp client.
+ * Returns a promise that resolves to the client or null on failure.
+ */
+const attemptInit = () => {
+  return new Promise((resolve) => {
     client = new Client({
-      authStrategy: new LocalAuth({ dataPath: '.wwebjs_auth' }), // persists login, avoids re-scanning QR every restart
+      authStrategy: new LocalAuth({ dataPath: '.wwebjs_auth' }),
+      webVersionCache: {
+        type: 'remote',
+        remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/{version}.html',
+        strict: false,
+      },
       puppeteer: {
         headless: true,
-        args: [
-
-          '--no-sandbox', 
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',           // 👈 Prevents Chromium memory crashes
-          '--disable-features=site-per-process', // 👈 Crucial: Fixes the 'detached Frame' issue
-
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',            // 👈 Prevents Chromium memory crashes
-          '--disable-features=site-per-process', // 👈 Crucial: Fixes the 'detached Frame' issue
-
-        ],
+        args: PUPPETEER_ARGS,
       },
     });
 
@@ -41,9 +56,14 @@ const initWhatsApp = () => {
 
     client.on('ready', () => {
       isReady = true;
+      reconnectAttempts = 0;
       logger.info('[WHATSAPP] Client is ready');
       resolve(client);
       processMessageQueue();
+    });
+
+    client.on('authenticated', () => {
+      logger.info('[WHATSAPP] Client authenticated successfully');
     });
 
     client.on('auth_failure', (msg) => {
@@ -53,35 +73,68 @@ const initWhatsApp = () => {
 
     client.on('disconnected', async (reason) => {
       isReady = false;
+      logger.warn(`[WHATSAPP] Client disconnected: ${reason}. Attempting recovery...`);
 
-      logger.error(`[WHATSAPP] Client disconnected: ${reason}. Attempting recovery re-initialization...`);
-      
-
-      logger.warn(`[WHATSAPP] Client disconnected: ${reason}. Attempting recovery re-initialization...`);
-
-      // 👈 Gracefully wipe out the broken browser session and restart a clean client
       try {
         await client.destroy();
-        client = null; // Clear out current reference
-        initPromise = null;
-        initWhatsApp(); // Spin up a fresh client instance automatically
       } catch (err) {
-        logger.error(`[WHATSAPP] Critical failure during automatic recovery: ${err.message}`);
+        logger.error(`[WHATSAPP] Error destroying client: ${err.message}`);
+      }
+
+      client = null;
+      initPromise = null;
+
+      // Exponential backoff reconnect
+      if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+        reconnectAttempts++;
+        const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 60000);
+        logger.info(`[WHATSAPP] Reconnect attempt ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} in ${delay / 1000}s`);
+        setTimeout(() => initWhatsApp(), delay);
+      } else {
+        logger.error(`[WHATSAPP] Max reconnect attempts (${MAX_RECONNECT_ATTEMPTS}) reached. WhatsApp notifications disabled.`);
       }
     });
 
-    // `initialize()` launches Puppeteer asynchronously. If Chromium is not
-    // available or an existing WhatsApp session cannot be restored, do not let
-    // that rejected promise terminate the API process (and make nodemon loop).
     client.initialize().catch((err) => {
       isReady = false;
-      logger.error(
-        `[WHATSAPP] Initialization failed: ${err?.message || err}. ` +
-          'WhatsApp notifications are disabled, but the API will keep running.'
-      );
-      resolve(null); // Resolve so API doesn't crash
+      logger.error(`[WHATSAPP] Initialization attempt failed: ${err?.message || err}`);
+      // Clean up the broken client
+      try { client.destroy(); } catch (_) { /* ignore */ }
+      client = null;
+      resolve(null);
     });
   });
+};
+
+/**
+ * Initialize WhatsApp with retry logic.
+ * The "Navigating frame was detached" error is often transient —
+ * retrying after a brief delay usually succeeds.
+ */
+const initWhatsApp = () => {
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    for (let attempt = 1; attempt <= MAX_INIT_RETRIES; attempt++) {
+      logger.info(`[WHATSAPP] Initialization attempt ${attempt}/${MAX_INIT_RETRIES}...`);
+      const result = await attemptInit();
+      if (result) return result;
+
+      if (attempt < MAX_INIT_RETRIES) {
+        const delay = 3000 * attempt; // 3s, 6s, 9s
+        logger.info(`[WHATSAPP] Retrying in ${delay / 1000}s...`);
+        await new Promise((r) => setTimeout(r, delay));
+        // Reset for next attempt
+        initPromise = null;
+      }
+    }
+
+    logger.error(
+      `[WHATSAPP] All ${MAX_INIT_RETRIES} initialization attempts failed. ` +
+        'WhatsApp notifications are disabled, but the API will keep running.'
+    );
+    return null;
+  })();
 
   return initPromise;
 };
@@ -108,14 +161,20 @@ const processMessageQueue = async () => {
  * Sends a WhatsApp message.
  * @param {string} phone - Number in international format WITHOUT + or leading zeros, e.g. "919876543210"
  * @param {string} message
+ * @returns {Promise<boolean>} true if sent, false if failed/queued
  */
 const sendWhatsApp = async (phone, message) => {
+  // Quick no-op when WhatsApp is disabled
+  if (process.env.WHATSAPP_ENABLED !== 'true') {
+    logger.info(`[WHATSAPP] Disabled. Skipping message to ${phone}`);
+    return false;
+  }
+
   try {
-    // Wait for client to be ready (with timeout)
     await Promise.race([
       initPromise || initWhatsApp(),
       new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('[WHATSAPP] Initialization timeout')), 15000)
+        setTimeout(() => reject(new Error('[WHATSAPP] Initialization timeout')), 30000)
       ),
     ]);
 
@@ -132,8 +191,31 @@ const sendWhatsApp = async (phone, message) => {
     return true;
   } catch (err) {
     logger.error(`[WHATSAPP] Failed to send to ${phone}: ${err.message}`);
-    return false;
+
+    // If the browser frame is dead, wipe the client so it re-initializes next time
+    if (err.message && err.message.toLowerCase().includes('detached')) {
+      logger.warn('[WHATSAPP] Detected detached frame — resetting client for next call.');
+      isReady = false;
+      try { await client?.destroy(); } catch (_) { /* ignore */ }
+      client = null;
+      initPromise = null;
+    }
+
+    // Queue the message for retry when client reconnects
+    return new Promise((resolve) => {
+      messageQueue.push({ phone, message, callback: resolve });
+    });
   }
 };
 
-module.exports = { initWhatsApp, sendWhatsApp };
+/**
+ * Returns the current WhatsApp client status for debugging / health checks.
+ */
+const getWhatsAppStatus = () => ({
+  isReady,
+  isInitialized: !!client,
+  queuedMessages: messageQueue.length,
+  reconnectAttempts,
+});
+
+module.exports = { initWhatsApp, sendWhatsApp, getWhatsAppStatus };

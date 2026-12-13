@@ -226,8 +226,8 @@ export default function SavedAddresses() {
 
       {/* Modal View Box */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs px-4">
-          <div className="w-full max-w-md rounded-xl border border-primary/10 bg-[#121E1A] p-6 shadow-2xl shadow-black/50">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:px-4">
+          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-primary/10 bg-[#121E1A] p-5 sm:p-6 pb-safe shadow-2xl shadow-black/50">
 
             <h2 className="text-lg font-bold text-primary">
               {editingId ? "Edit Address" : "Add Address"}
@@ -263,7 +263,7 @@ export default function SavedAddresses() {
               />
 
               {/* Modal Buttons Grid */}
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={closeModal}

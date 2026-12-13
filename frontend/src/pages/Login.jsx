@@ -29,7 +29,7 @@ const Login = () => {
   setLoading(true);
   
   try {
-    const responseData = await login(form.email, form.password);
+    const responseData = await login(form.email.trim(), form.password);
     
     // Extract the raw role string
     const extractedRole = responseData?.role || responseData?.user?.role || responseData?.data?.user?.role;
@@ -63,6 +63,10 @@ const Login = () => {
       navigate('/verify-otp', {
         state: { userId: data.userId, email: data.email, phone: data.phone },
       });
+      return;
+    }
+    if (!err.response) {
+      setError('Unable to reach server. Please check your connection.');
       return;
     }
     setError(data?.message || t('login.loginFailed'));

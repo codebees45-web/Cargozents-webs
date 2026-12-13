@@ -1,7 +1,22 @@
 import axios from 'axios';
 
+const isNonLocalhostDev =
+  import.meta.env.DEV &&
+  typeof window !== 'undefined' &&
+  !['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+export const getApiBaseUrl = () => {
+  if (isNonLocalhostDev) return '/api';
+  return import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+};
+
+export const getSocketUrl = () => {
+  if (isNonLocalhostDev && typeof window !== 'undefined') return window.location.origin;
+  return (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/api$/, '');
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: getApiBaseUrl(),
   headers: { 'Content-Type': 'application/json' },
 });
 

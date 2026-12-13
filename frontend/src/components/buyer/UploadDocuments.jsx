@@ -12,6 +12,7 @@ export default function UploadDocuments({
   setFormData,
 }) {
   const inputRef = useRef(null);
+  const cameraRef = useRef(null);
 
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -100,7 +101,7 @@ export default function UploadDocuments({
 
       <div
         onClick={() => !uploading && inputRef.current.click()}
-        className={`mt-8 rounded-xl border-2 border-dashed border-primary/20 p-10 text-center transition ${
+        className={`mt-6 sm:mt-8 rounded-xl border-2 border-dashed border-primary/20 p-6 sm:p-10 text-center transition ${
           uploading ? "cursor-wait opacity-70" : "cursor-pointer hover:bg-primary/5"
         }`}
       >
@@ -115,8 +116,33 @@ export default function UploadDocuments({
         </h3>
 
         <p className="mt-2 text-sm text-[#5B7A70]">
-          or click to browse
+          or tap to browse files
         </p>
+
+        <div className="mt-4 flex flex-wrap justify-center gap-2 sm:hidden">
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={(e) => {
+              e.stopPropagation();
+              cameraRef.current?.click();
+            }}
+            className="min-h-[44px] rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white"
+          >
+            Take Photo
+          </button>
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={(e) => {
+              e.stopPropagation();
+              inputRef.current?.click();
+            }}
+            className="min-h-[44px] rounded-lg border border-primary/20 px-4 py-2 text-xs font-semibold text-primary"
+          >
+            Choose File
+          </button>
+        </div>
 
         <p className="mt-4 text-xs text-[#5B7A70]">
           PDF, JPG, PNG
@@ -127,7 +153,17 @@ export default function UploadDocuments({
         <input
           ref={inputRef}
           type="file"
+          accept="image/*,.pdf,application/pdf"
           multiple
+          hidden
+          disabled={uploading}
+          onChange={handleUpload}
+        />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
           hidden
           disabled={uploading}
           onChange={handleUpload}
@@ -145,20 +181,20 @@ export default function UploadDocuments({
 
             <div
               key={index}
-              className="flex items-center justify-between rounded-lg border border-primary/10 p-4"
+              className="flex items-center justify-between gap-3 rounded-lg border border-primary/10 p-3 sm:p-4"
             >
 
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
 
-                <div className="rounded-lg bg-primary/10 p-3 text-primary">
+                <div className="rounded-lg bg-primary/10 p-3 text-primary shrink-0">
 
                   {getIcon(file)}
 
                 </div>
 
-                <div>
+                <div className="min-w-0">
 
-                  <h4 className="font-medium">
+                  <h4 className="font-medium truncate">
                     {file.name}
                   </h4>
 
@@ -172,7 +208,7 @@ export default function UploadDocuments({
 
               <button
                 onClick={() => removeFile(index)}
-                className="rounded-lg border border-danger/20 p-2 text-danger hover:bg-danger/5"
+                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-lg border border-danger/20 p-2 text-danger hover:bg-danger/5 shrink-0"
               >
 
                 <Trash2 size={18} />

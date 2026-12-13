@@ -192,7 +192,7 @@ const ShipperDashboard = () => {
               key={action.href}
               type="button"
               onClick={() => navigate(action.href)}
-              className="rounded-lg border border-primary/15 bg-secondary/10 px-4 py-2 text-xs font-medium text-primary transition hover:border-accent hover:bg-accent/10"
+              className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/10 px-4 py-2 text-xs font-medium text-primary transition hover:border-accent hover:bg-accent/10"
             >
               {action.label}
             </button>
@@ -241,7 +241,7 @@ const ShipperDashboard = () => {
               value={shipmentSearch}
               onChange={(e) => setShipmentSearch(e.target.value)}
               placeholder={t('dashboard:shipper.searchShipments', 'Search by city or status…')}
-              className="mt-3 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
+              className="mt-3 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-base sm:text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none min-h-[44px] sm:min-h-0"
             />
           )}
           <div className="mt-4">
@@ -259,7 +259,7 @@ const ShipperDashboard = () => {
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {filteredShipments.map((s) => (
-                  <li key={s._id} className="flex items-center justify-between px-4 py-3">
+                  <li key={s._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <span className="font-mono-ls text-xs text-[#5B7A70]">
                       {s.pickup?.city} → {s.drop?.city}
                     </span>
@@ -288,7 +288,7 @@ const ShipperDashboard = () => {
               value={orderSearch}
               onChange={(e) => setOrderSearch(e.target.value)}
               placeholder={t('dashboard:shipper.searchOrders', 'Search by status or amount…')}
-              className="mt-3 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none"
+              className="mt-3 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-base sm:text-xs text-primary placeholder:text-[#5B7A70] focus:border-accent focus:outline-none min-h-[44px] sm:min-h-0"
             />
           )}
           <div className="mt-4">
@@ -306,7 +306,7 @@ const ShipperDashboard = () => {
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {filteredOrders.map((o) => (
-                  <li key={o._id} className="flex items-center justify-between px-4 py-3">
+                  <li key={o._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <span className="font-mono-ls text-xs text-[#5B7A70]">₹{o.productTotal}</span>
                     <span className="font-mono-ls text-xs text-primary">{t(`common:status.${getStatusKey(o.status)}`, o.status).toUpperCase()}</span>
                   </li>

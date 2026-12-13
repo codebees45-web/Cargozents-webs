@@ -143,21 +143,21 @@ export default function OrderConfirmation() {
 
               <button
                 onClick={() => navigate(`/buyer/orders/${order._id}/track`)}
-                className="rounded-lg bg-primary px-6 py-3 text-white transition hover:opacity-90"
+                className="w-full sm:w-auto min-h-[44px] rounded-lg bg-primary px-6 py-3 text-white transition hover:opacity-90"
               >
                 Track Shipment
               </button>
 
               <button
                 onClick={() => navigate("/buyer/orders")}
-                className="rounded-lg border border-primary/20 px-6 py-3 text-primary transition hover:bg-primary/5"
+                className="w-full sm:w-auto min-h-[44px] rounded-lg border border-primary/20 px-6 py-3 text-primary transition hover:bg-primary/5"
               >
                 View My Orders
               </button>
 
               <button
                 onClick={() => navigate("/buyer/dashboard")}
-                className="rounded-lg border border-primary/20 px-6 py-3 text-primary transition hover:bg-primary/5"
+                className="w-full sm:w-auto min-h-[44px] rounded-lg border border-primary/20 px-6 py-3 text-primary transition hover:bg-primary/5"
               >
                 Back to Dashboard
               </button>

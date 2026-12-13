@@ -73,9 +73,9 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
   const nextActionLabel = NEXT_ACTION_LABEL[shipment.status];
 
   return (
-    <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-      <div className="flex items-start justify-between">
-        <div>
+    <div className="rounded-xl border border-primary/10 bg-secondary/10 p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <p className="font-mono-ls text-[11px] text-[#5B7A70]">
             {shipment.pickup?.city} → {shipment.drop?.city}
           </p>
@@ -88,20 +88,20 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
           {shipment.shipper?.name && <p className="mt-1 text-xs text-[#5B7A70]">Shipper: {shipment.shipper.name} · {shipment.shipper.phone}</p>}
         </div>
 
-        <div className="flex shrink-0 gap-2">
+        <div className="flex flex-wrap shrink-0 gap-2">
           {shipment.status === 'assigned' && (
             <>
               <button
                 disabled={busy}
                 onClick={() => respond(true)}
-                className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+                className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
               >
                 Accept
               </button>
               <button
                 disabled={busy}
                 onClick={() => respond(false)}
-                className="rounded-lg border border-danger/40 px-3 py-1.5 text-xs text-danger transition hover:bg-danger/10 disabled:opacity-60"
+                className="min-h-[44px] sm:min-h-0 rounded-lg border border-danger/40 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs text-danger transition hover:bg-danger/10 disabled:opacity-60"
               >
                 Reject
               </button>
@@ -112,7 +112,7 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
             <button
               disabled={busy}
               onClick={advance}
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+              className="min-h-[44px] sm:min-h-0 rounded-lg bg-primary px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
             >
               {busy ? 'Updating…' : nextActionLabel}
             </button>
@@ -127,14 +127,14 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
               <button
                 type="button"
                 onClick={() => setShowMap((v) => !v)}
-                className="rounded-lg border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40"
+                className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/20 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-primary transition hover:border-primary/40"
               >
                 {showMap ? 'Hide map' : 'Route & GPS'}
               </button>
               <button
                 type="button"
                 onClick={() => onOpenChat(shipment._id)}
-                className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
+                className="min-h-[44px] sm:min-h-0 rounded-lg bg-primary/10 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
               >
                 💬 Chat
               </button>

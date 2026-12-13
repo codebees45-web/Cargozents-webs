@@ -7,7 +7,7 @@ const FormSelect = ({ label, value, onChange, name, options, required = true, pl
         value={value}
         onChange={onChange}
         required={required}
-        className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-sm text-primary outline-none transition focus:border-primary/60 focus:ring-1 focus:ring-primary/40"
+        className="mt-1.5 w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary outline-none transition focus:border-primary/60 focus:ring-1 focus:ring-primary/40"
       >
         <option value="" disabled>
           {placeholder}

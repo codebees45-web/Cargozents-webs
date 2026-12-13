@@ -175,7 +175,7 @@ export default function ShipmentOptions({
 
           </label>
 
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
 
             <input
               type="text"
@@ -186,14 +186,14 @@ export default function ShipmentOptions({
                 handleChange(e);
                 setCouponStatus(null);
               }}
-              className="flex-1 rounded-lg border border-primary/10 px-4 py-3"
+              className="flex-1 rounded-lg border border-primary/10 px-4 py-3 text-base sm:text-sm"
             />
 
             <button
               type="button"
               onClick={applyCoupon}
               disabled={applying}
-              className="rounded-lg bg-primary px-6 text-white disabled:opacity-60"
+              className="min-h-[44px] sm:min-h-0 rounded-lg bg-primary px-6 py-3 sm:py-0 text-white disabled:opacity-60"
             >
               {applying ? "Applying..." : "Apply"}
             </button>

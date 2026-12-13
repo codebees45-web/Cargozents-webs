@@ -114,8 +114,8 @@ const AgencyOverview = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden flex flex-col h-[350px]">
-          <div className="flex items-center justify-between border-b border-primary/10 px-6 py-5">
+        <div className="lg:col-span-2 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden flex flex-col h-auto lg:h-[350px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 px-4 sm:px-6 py-4 sm:py-5">
             <div>
               <h3 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.fleetperformanc', "Fleet Performance")}</h3>
               <p className="mt-0.5 text-xs text-[#5B7A70]">{t('dashboard:auto.tripsandearning', "Trips and earnings per truck, plus utilization relative to your busiest vehicle.")}</p>
@@ -127,7 +127,37 @@ const AgencyOverview = () => {
             )}
           </div>
 
-          <div className="overflow-x-auto flex-1">
+          {/* Mobile Cards: Fleet Performance */}
+          <div className="md:hidden divide-y divide-white/5">
+            {fleetError ? (
+              <div className="bg-danger/5 px-4 py-8 text-center text-xs font-semibold text-danger">⚠️ {fleetError}</div>
+            ) : fleetSummary === null ? (
+              <div className="px-4 py-10 text-center text-xs text-[#5B7A70]">Loading fleet stats…</div>
+            ) : trucks.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-[#5B7A70]">No active trucks this month.</div>
+            ) : (
+              trucks.map((t) => (
+                <div key={t.truckId} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono-ls text-sm font-bold text-primary">{t.registrationNumber}</p>
+                      {t.driverName && <p className="text-[10px] uppercase tracking-wide text-accent">{t.driverName}</p>}
+                    </div>
+                    <span className="text-sm font-bold text-primary">{currency(t.revenue)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-[#5B7A70]">
+                    <span>{t.type?.replace('_', ' ')} · {t.trips} trips</span>
+                    <span>{t.utilization}% util</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-primary/10">
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${t.utilization}%` }} />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse">
               <thead className="border-b border-primary/10 font-mono-ls text-[11px] uppercase tracking-wider text-[#5B7A70]">
                 <tr>
@@ -212,7 +242,39 @@ const AgencyOverview = () => {
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Cards: Recent Orders */}
+        <div className="md:hidden divide-y divide-white/5">
+          {isLoading ? (
+            <div className="px-4 py-10 text-center text-xs text-[#5B7A70]">Loading recent activity…</div>
+          ) : error ? (
+            <div className="bg-danger/5 px-4 py-8 text-center text-xs font-semibold text-danger">⚠️ {error}</div>
+          ) : recentOrders.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-[#5B7A70]">{t('dashboard:auto.noordersreceive', "No orders received yet.")}</div>
+          ) : (
+            recentOrders.map((order) => {
+              const orderId = order._id || order.id || 'N/A';
+              const clientName = order.client?.name || order.client || 'Unknown Client';
+              const routeInfo = order.route || `${order.pickup || 'Origin'} to ${order.dropoff || 'Destination'}`;
+              const currentStatus = order.status || 'Pending';
+              return (
+                <div key={orderId} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-primary">
+                      {orderId.length > 8 ? `${orderId.substring(0, 8).toUpperCase()}...` : orderId.toUpperCase()}
+                    </span>
+                    <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusStyle(currentStatus)}`}>
+                      {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-primary/80">{clientName}</p>
+                  <p className="text-xs text-[#5B7A70]">{routeInfo}</p>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead className="border-b border-primary/10 font-mono-ls text-[11px] uppercase tracking-wider text-[#5B7A70]">
               <tr>

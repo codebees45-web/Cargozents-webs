@@ -112,10 +112,10 @@ const ProductModal = ({ product, onSubmit, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-primary/40 px-4 py-8" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-y-auto bg-primary/40 p-0 sm:px-4 sm:py-8" onClick={onClose}>
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg rounded-2xl border border-primary/10 bg-background p-6 shadow-glow"
+        className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-primary/10 bg-background p-5 sm:p-6 pb-safe shadow-glow"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="font-display text-base font-semibold text-primary">
@@ -185,11 +185,11 @@ const ProductModal = ({ product, onSubmit, onClose }) => {
             required
             rows={3}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormInput label="Category" name="category" value={form.category} onChange={handleChange} placeholder="e.g. Grains" />
             <FormSelect label="Unit" name="unit" value={form.unit} onChange={handleChange} options={UNIT_OPTIONS} />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <FormInput label="Price (₹)" name="price" type="number" value={form.price} onChange={handleChange} placeholder="0" />
             <FormInput label="Stock" name="stock" type="number" value={form.stock} onChange={handleChange} placeholder="0" required={false} />
             <FormInput label="Weight/unit (kg)" name="weightPerUnit" type="number" value={form.weightPerUnit} onChange={handleChange} placeholder="0" />
@@ -198,18 +198,18 @@ const ProductModal = ({ product, onSubmit, onClose }) => {
 
         {error && <p className="mt-3 text-xs text-danger">{error}</p>}
 
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-primary/15 px-4 py-2 text-xs text-primary/70 transition hover:border-primary/40"
+            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-4 py-2 text-xs text-primary/70 transition hover:border-primary/40"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+            className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
           >
             {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Add product'}
           </button>

@@ -38,6 +38,17 @@ const RecenterMap = ({ center }) => {
 const FitToMarkers = ({ points }) => {
   const map = useMap();
   useEffect(() => {
+    const refreshSize = () => map.invalidateSize();
+    const timer = setTimeout(refreshSize, 200);
+    window.addEventListener('resize', refreshSize);
+    window.addEventListener('orientationchange', refreshSize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', refreshSize);
+      window.removeEventListener('orientationchange', refreshSize);
+    };
+  }, [map]);
+  useEffect(() => {
     if (points.length < 2) return;
     map.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
   }, [JSON.stringify(points), map]);

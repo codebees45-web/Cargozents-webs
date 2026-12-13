@@ -26,7 +26,7 @@ const SearchBox = ({ value, onChange, placeholder }) => (
     value={value}
     onChange={(e) => onChange(e.target.value)}
     placeholder={placeholder}
-    className="w-64 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-xs text-primary outline-none focus:border-primary/60"
+    className="w-full sm:w-64 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-xs text-primary outline-none focus:border-primary/60"
   />
 );
 
@@ -71,7 +71,7 @@ const DocumentRow = ({ doc, selected, onToggle, onReviewed }) => {
 
   return (
     <div className="rounded-lg border border-primary/10 bg-background px-4 py-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3">
           <input
             type="checkbox"
@@ -278,7 +278,7 @@ const AdminDrivers = () => {
 
   return (
     <DashboardLayout title="Driver verification" subtitle="Review documents and approve drivers and vehicles for the network.">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -297,7 +297,7 @@ const AdminDrivers = () => {
       <div className="mt-6">
         {tab === 'documents' && (
           <>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <SearchBox value={docSearch} onChange={setDocSearch} placeholder="Search name, phone, reg #…" />
               {documents && documents.length > 0 && (
                 <label className="flex items-center gap-2 text-xs text-[#5B7A70]">
@@ -359,7 +359,7 @@ const AdminDrivers = () => {
 
         {tab === 'vehicles' && (
           <>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <SearchBox value={vehicleSearch} onChange={setVehicleSearch} placeholder="Search reg #, type, driver…" />
               {vehicles && vehicles.length > 0 && (
                 <label className="flex items-center gap-2 text-xs text-[#5B7A70]">
@@ -402,7 +402,7 @@ const AdminDrivers = () => {
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {filteredVehicles.map((v) => (
-                  <li key={v._id} className="flex items-center justify-between px-4 py-3">
+                  <li key={v._id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">
                       <input
                         type="checkbox"
@@ -431,7 +431,7 @@ const AdminDrivers = () => {
 
         {tab === 'drivers' && (
           <>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <SearchBox value={driverSearch} onChange={setDriverSearch} placeholder="Search name or phone…" />
               {drivers && drivers.length > 0 && (
                 <label className="flex items-center gap-2 text-xs text-[#5B7A70]">
@@ -467,7 +467,7 @@ const AdminDrivers = () => {
             ) : (
               <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
                 {filteredDrivers.map((d) => (
-                  <li key={d._id} className="flex items-center justify-between px-4 py-3">
+                  <li key={d._id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">
                       <input
                         type="checkbox"
@@ -485,7 +485,7 @@ const AdminDrivers = () => {
                         </div>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => setDriverVerified(d._id, !d.isApproved)}
                         className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${

@@ -187,19 +187,19 @@ const BuyerDashboard = () => {
                           </span>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between">
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                           <p className="font-display text-sm font-bold text-primary">₹{view.amount}</p>
                           <div className="flex flex-wrap justify-end gap-2">
                             <Link
                               to={`/buyer/orders/${o._id}`}
-                              className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
+                              className="inline-flex items-center min-h-[38px] sm:min-h-0 rounded-full border border-primary/15 px-3 py-1.5 sm:py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
                             >
                               {t('dashboard:buyer.details', 'Details')}
                             </Link>
                             {view.isActive && (
                               <Link
                                 to={`/buyer/orders/${o._id}/track`}
-                                className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
+                                className="inline-flex items-center min-h-[38px] sm:min-h-0 rounded-full border border-primary/15 px-3 py-1.5 sm:py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
                               >
                                 {t('dashboard:buyer.track', 'Track')}
                               </Link>
@@ -210,7 +210,7 @@ const BuyerDashboard = () => {
                               ) : (
                                 <button
                                   onClick={() => setReviewTarget(o)}
-                                  className="rounded-full border border-primary/15 px-3 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
+                                  className="inline-flex items-center min-h-[38px] sm:min-h-0 rounded-full border border-primary/15 px-3 py-1.5 sm:py-1 text-[11px] font-semibold text-primary transition hover:border-primary/40"
                                 >
                                   {t('dashboard:buyer.rateShipper', 'Rate shipper')}
                                 </button>

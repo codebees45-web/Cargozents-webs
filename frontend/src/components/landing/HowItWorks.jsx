@@ -12,7 +12,7 @@ const HowItWorks = () => {
   ];
 
   return (
-    <section className="border-b border-primary/10 px-6 py-28 md:px-16 overflow-hidden relative">
+    <section className="border-b border-primary/10 px-6 py-16 sm:py-24 md:py-28 md:px-16 overflow-hidden relative">
       <div className="mx-auto max-w-6xl relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -73,7 +73,7 @@ const HowItWorks = () => {
             >
               <div className="relative mb-8">
                 {/* Large Background Number */}
-                <div className="absolute -left-6 -top-10 font-display text-[90px] font-black leading-none text-primary/5 select-none z-0">
+                <div className="absolute -left-2 sm:-left-6 -top-8 sm:-top-10 font-display text-[64px] sm:text-[90px] font-black leading-none text-primary/5 select-none z-0">
                   {step.num}
                 </div>
                 {/* Circular Badge */}

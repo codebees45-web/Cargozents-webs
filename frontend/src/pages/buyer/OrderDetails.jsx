@@ -92,6 +92,7 @@ export default function OrderDetails() {
   return (
     <DashboardLayout title="Shipment Details" subtitle={`Order ID: ${order.orderId || order._id}`}>
       <div className="mx-auto max-w-7xl space-y-6">
+        <Link to="/buyer/orders" className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm text-primary underline">&larr; Back to orders</Link>
         {/* Status */}
         <div className="rounded-xl border border-primary/10 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-primary">Status</h2>
@@ -119,27 +120,27 @@ export default function OrderDetails() {
             <div className="rounded-xl border border-primary/10 bg-white p-6">
               <h3 className="text-lg font-semibold text-primary">Shipment Information</h3>
               <div className="mt-6 space-y-4">
-                <div className="flex justify-between">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                   <span>Pickup</span>
                   <strong>{order.pickup?.address}</strong>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                   <span>Destination</span>
                   <strong>{order.delivery?.address}</strong>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                   <span>Goods</span>
                   <strong>{order.goods?.name}</strong>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                   <span>Weight</span>
                   <strong>{order.goods?.weight} KG</strong>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                   <span>Delivery type</span>
                   <strong>{order.shipment?.deliveryType || "Standard"}</strong>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                   <span>Booked on</span>
                   <strong>{new Date(order.createdAt).toLocaleDateString()}</strong>
                 </div>
@@ -163,11 +164,11 @@ export default function OrderDetails() {
                 )
               ) : order.driver ? (
                 <>
-                  <div className="flex justify-between">
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                     <span>Name</span>
                     <strong>{order.driver.name}</strong>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
                     <span>Phone</span>
                     <strong>{order.driver.phone}</strong>
                   </div>

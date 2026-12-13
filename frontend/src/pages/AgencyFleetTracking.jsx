@@ -65,7 +65,7 @@ const AgencyFleetTracking = () => {
         {vehicles?.map((v) => {
           const freshness = formatLocationFreshness(v);
           return (
-            <div key={v._id} className="flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/10 p-4 transition-all hover:border-primary/20">
+            <div key={v._id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/10 p-4 transition-all hover:border-primary/20">
               <div>
                 <p className="font-bold text-primary">{v.registrationNumber} · <span className="capitalize text-primary/70 text-xs font-mono">{v.type}</span></p>
                 <p className="text-xs text-[#5B7A70] mt-0.5">{v.driver?.name} · {v.driver?.phone}</p>
@@ -74,7 +74,7 @@ const AgencyFleetTracking = () => {
               <button
                 type="button"
                 onClick={() => openPicker(v)}
-                className="rounded-lg bg-accent px-4 py-2 text-xs font-bold text-primary transition hover:shadow-glow"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-4 py-2 text-xs font-bold text-primary transition hover:shadow-glow"
               >{t('dashboard:auto.setlocation', "Set location")}</button>
             </div>
           );
@@ -82,8 +82,8 @@ const AgencyFleetTracking = () => {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-xl border border-primary/10 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-sm">
+          <div className="w-full sm:max-w-2xl max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-primary/10 bg-white p-4 sm:p-6 pb-safe shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-primary/10 pb-3">
               <h2 className="font-bold text-primary text-lg">{t('dashboard:auto.setlocationfor', "Set location for")}<span className="text-primary/70">{selected.registrationNumber}</span>
               </h2>
@@ -107,13 +107,13 @@ const AgencyFleetTracking = () => {
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="rounded-lg border border-primary/15 px-4 py-2 text-xs font-semibold text-primary/70 hover:text-primary transition-colors"
+                className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-4 py-2 text-xs font-semibold text-primary/70 hover:text-primary transition-colors"
               >{t('dashboard:auto.cancel', "Cancel")}</button>
               <button
                 type="button"
                 onClick={save}
                 disabled={!pickedLatLng || saving}
-                className="rounded-lg bg-accent px-5 py-2 text-xs font-bold text-primary transition hover:shadow-glow disabled:opacity-40"
+                className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-5 py-2 text-xs font-bold text-primary transition hover:shadow-glow disabled:opacity-40"
               >
                 {saving ? 'Saving…' : 'Save position'}
               </button>

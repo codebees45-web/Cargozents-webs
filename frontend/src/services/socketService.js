@@ -1,9 +1,7 @@
 import { io } from "socket.io-client";
+import { getSocketUrl } from "./api";
 
-const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const socketUrl = apiUrl.replace(/\/api$/, "");
-
-const socket = io(socketUrl, {
+const socket = io(getSocketUrl(), {
   transports: ["websocket"],
   autoConnect: false,
 });

@@ -369,19 +369,19 @@ export default function BookShipment() {
             )}
 
             {step < TOTAL_STEPS && (
-              <div className="flex justify-between">
+              <div className="sticky bottom-16 sm:static z-20 flex justify-between gap-3 bg-background/95 backdrop-blur-sm py-3 sm:py-0 sm:bg-transparent">
 
                 <button
                   disabled={step === 1}
                   onClick={previousStep}
-                  className="rounded-lg border border-primary/20 px-6 py-3 disabled:opacity-50"
+                  className="min-h-[44px] rounded-lg border border-primary/20 bg-white dark:bg-secondary px-5 sm:px-6 py-3 text-sm font-medium disabled:opacity-50"
                 >
                   Previous
                 </button>
 
                 <button
                   onClick={nextStep}
-                  className="rounded-lg bg-primary px-8 py-3 text-white disabled:opacity-50"
+                  className="min-h-[44px] flex-1 sm:flex-initial rounded-lg bg-primary px-6 sm:px-8 py-3 text-sm font-medium text-white disabled:opacity-50"
                 >
                   {step === 4 ? "Review Booking" : "Next"}
                 </button>
@@ -395,7 +395,7 @@ export default function BookShipment() {
                 <button
                   disabled={loading}
                   onClick={previousStep}
-                  className="rounded-lg border border-primary/20 px-6 py-3 disabled:opacity-50"
+                  className="min-h-[44px] rounded-lg border border-primary/20 px-6 py-3 disabled:opacity-50"
                 >
                   Previous
                 </button>
@@ -407,7 +407,7 @@ export default function BookShipment() {
 
           {/* Right Side */}
 
-          <div className="sticky top-8 max-h-[calc(100vh-4rem)] space-y-8 overflow-y-auto pb-4">
+          <div className="lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] space-y-6 sm:space-y-8 lg:overflow-y-auto pb-4">
 
             <ShipmentSummary
               formData={formData}

@@ -155,7 +155,7 @@ const AdminPrebookings = () => {
                       {s.prebookMatches.map((m, idx) => (
                         <div
                           key={m.vehicleId}
-                          className="flex items-center justify-between rounded-lg border border-warning/20 bg-background px-4 py-3"
+                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-warning/20 bg-background px-4 py-3"
                         >
                           <div>
                             <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ const AdminPrebookings = () => {
                           <button
                             disabled={assigningKey === `${s.shipment._id}-${m.vehicleId}`}
                             onClick={() => assign(s.shipment._id, m.vehicleId)}
-                            className="shrink-0 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-[#0A261D] shadow-sm transition hover:shadow-md disabled:opacity-50"
+                            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-[#0A261D] shadow-sm transition hover:shadow-md disabled:opacity-50"
                           >
                             {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : 'Pre-Book Now'}
                           </button>
@@ -204,7 +204,7 @@ const AdminPrebookings = () => {
                       {s.idleMatches.map((m) => (
                         <div
                           key={m.vehicleId}
-                          className="flex items-center justify-between rounded-lg border border-primary/10 bg-background px-4 py-3"
+                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-primary/10 bg-background px-4 py-3"
                         >
                           <div>
                             <div className="flex items-center gap-2">
@@ -224,7 +224,7 @@ const AdminPrebookings = () => {
                           <button
                             disabled={assigningKey === `${s.shipment._id}-${m.vehicleId}`}
                             onClick={() => assign(s.shipment._id, m.vehicleId)}
-                            className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-50"
+                            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-50"
                           >
                             {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : 'Assign'}
                           </button>

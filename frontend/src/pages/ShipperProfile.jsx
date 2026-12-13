@@ -519,6 +519,20 @@ const ShipperProfile = () => {
             grid-column: span 1;
           }
         }
+        @media (max-width: 768px) {
+          .profile-container { padding: 16px 12px; }
+          .profile-hero-card { padding: 18px; }
+          .profile-hero-main { flex-direction: column; align-items: flex-start; }
+          .profile-stats-grid { flex-wrap: wrap; }
+          .stat-card { flex: 1 1 calc(50% - 8px); min-width: 120px; }
+          .profile-tabs-nav { overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+          .tab-btn { padding: 12px 14px; min-height: 44px; flex-shrink: 0; }
+          .tab-content-wrapper { padding: 18px 14px; }
+          .form-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+          .form-grid { grid-template-columns: 1fr; }
+          .form-group input, .form-group select { font-size: 16px; min-height: 44px; }
+          .toggle-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+        }
       `}</style>
 
       <div className="profile-hero-card">

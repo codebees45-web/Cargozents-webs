@@ -52,7 +52,7 @@ export default function DeliveryContact({
             />
 
             <input
-              type="text"
+              type="tel"
               name="receiverPhone"
               value={formData.receiverPhone}
               onChange={handleChange}

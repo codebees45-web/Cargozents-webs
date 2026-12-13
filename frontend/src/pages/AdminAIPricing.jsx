@@ -158,7 +158,7 @@ const AdminAIPricing = () => {
             <button
               onClick={handleRetrain}
               disabled={retraining}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`} />
               {retraining ? "Retraining…" : "Retrain model now"}

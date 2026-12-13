@@ -99,6 +99,7 @@ export default function BuyerProfile() {
               </label>
 
               <input
+                type="tel"
                 name="phone"
                 value={profile.phone}
                 onChange={handleChange}
@@ -155,7 +156,7 @@ export default function BuyerProfile() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-primary px-8 py-3 text-white transition hover:opacity-90 disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[44px] rounded-lg bg-primary px-8 py-3 text-white transition hover:opacity-90 disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

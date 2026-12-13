@@ -173,7 +173,7 @@ export default function AdminSettings() {
                 name="timezone"
                 value={preferences.timezone}
                 onChange={handlePreferenceChange}
-                className={`w-full rounded-lg border border-primary/10 px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
+                className={`w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/10 px-4 py-3 text-base sm:text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
               >
                 <option value="IST">India Standard Time (IST - UTC +5:30)</option>
                 <option value="EST">Eastern Standard Time (EST - UTC -5:00)</option>
@@ -188,7 +188,7 @@ export default function AdminSettings() {
                 name="currency"
                 value={preferences.currency}
                 onChange={handlePreferenceChange}
-                className={`w-full rounded-lg border border-primary/10 px-4 py-3 text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
+                className={`w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/10 px-4 py-3 text-base sm:text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 text-primary cursor-pointer ${isDark ? "bg-[#0c1411]" : "bg-white"}`}
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
@@ -208,7 +208,7 @@ export default function AdminSettings() {
         <div className="flex justify-end pt-2">
           <button
             onClick={handleSaveSettings}
-            className="rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
           >
             Save Admin Settings
           </button>

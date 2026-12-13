@@ -218,6 +218,14 @@ const resendOtp = async (req, res, next) => {
       subject: 'Your CargoZent OTP',
       text: `Your CargoZent OTP for account verification is ${otp.code}. It expires in 10 minutes.`,
     });
+
+    // Also send via WhatsApp (fire-and-forget — don't block the response)
+    const whatsappPhone = user.phone.length === 10 ? `91${user.phone}` : user.phone;
+    sendWhatsApp(
+      whatsappPhone,
+      `Your CargoZent OTP for account verification is *${otp.code}*. It expires in 10 minutes.`
+    );
+
     res.status(200).json({ success: true, message: 'OTP resent successfully' });
   } catch (err) {
     next(err);
@@ -310,6 +318,16 @@ const forgotPassword = async (req, res, next) => {
       subject: 'Your CargoZent Password Reset OTP',
       text: `Your CargoZent OTP for password reset is ${otp.code}. It expires in 10 minutes.`,
     });
+
+    // Also send via WhatsApp (fire-and-forget — don't block the response)
+    if (user.phone) {
+      const whatsappPhone = user.phone.length === 10 ? `91${user.phone}` : user.phone;
+      sendWhatsApp(
+        whatsappPhone,
+        `Your CargoZent OTP for password reset is *${otp.code}*. It expires in 10 minutes.`
+      );
+    }
+
     res.status(200).json({ success: true, message: 'If that email exists, an OTP has been sent.' });
   } catch (err) {
     next(err);

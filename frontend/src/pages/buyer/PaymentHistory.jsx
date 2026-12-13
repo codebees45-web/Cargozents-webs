@@ -97,7 +97,50 @@ export default function PaymentHistory() {
 
         {/* Main Dark-Matte Card Table Container */}
         <div className="overflow-hidden rounded-xl border border-primary/10 bg-secondary/20 shadow-sm">
-          <div className="overflow-x-auto">
+          {/* Mobile Stacked Cards */}
+          <div className="md:hidden divide-y divide-primary/10">
+            {filteredPayments.map((payment) => {
+              const styleConfig = statusConfig[payment.status] || {
+                bg: "#4B5563",
+                text: "#FFFFFF",
+                shadow: "rgba(0, 0, 0, 0.1)",
+              };
+              return (
+                <div key={payment.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-primary truncate">{payment.id}</p>
+                      <p className="text-xs text-[#8AA399] truncate">Order {payment.orderId} · {payment.date}</p>
+                    </div>
+                    <span
+                      className="inline-flex shrink-0 items-center justify-center rounded-md px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider select-none"
+                      style={{
+                        backgroundColor: styleConfig.bg,
+                        color: styleConfig.text,
+                        boxShadow: `0 4px 10px ${styleConfig.shadow}`,
+                      }}
+                    >
+                      {payment.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-[#8AA399]">{payment.method}</p>
+                      <p className="text-base font-bold text-primary">₹{payment.amount}</p>
+                    </div>
+                    <button
+                      onClick={() => downloadReceipt(payment)}
+                      className="min-h-[44px] rounded-lg border border-[#00E676]/30 bg-[#00E676]/5 px-4 py-2 text-xs font-bold text-[#00E676] transition-all duration-200 hover:bg-[#00E676]/10 hover:border-[#00E676]"
+                    >
+                      Invoice
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               
               <thead className="border-b border-primary/10 text-xs font-bold uppercase tracking-wider text-[#8AA399]">

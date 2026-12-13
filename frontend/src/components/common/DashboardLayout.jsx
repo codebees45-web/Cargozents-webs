@@ -1,9 +1,30 @@
+import { useState, useEffect } from 'react';
 import Logo from './Logo';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../context/CartContext';
-import { NavLink, Link, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import {
+  Menu,
+  X,
+  ArrowLeft,
+  User,
+  LayoutDashboard,
+  Package,
+  Truck,
+  MapPin,
+  Wallet,
+  FileText,
+  Users,
+  BarChart3,
+  MessageSquare,
+  Bell,
+  ShoppingBag,
+  PlusCircle,
+  MoreHorizontal,
+  LogOut,
+} from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import NotificationDropdown from '../dashboard/NotificationDropdown';
 
@@ -73,20 +94,68 @@ const navByRole = {
   ],
 };
 
-const DashboardLayout = ({ title, subtitle, children }) => {
+// Primary 4 bottom-tab routes per role (+ 5th "More" button opens full drawer)
+const mobileTabsByRole = {
+  buyer: [
+    { label: 'Shop', href: '/buyer/dashboard', icon: ShoppingBag },
+    { label: 'Book', href: '/buyer/book-shipment', icon: PlusCircle },
+    { label: 'Orders', href: '/buyer/orders', icon: Package },
+    { label: 'Alerts', href: '/buyer/notifications', icon: Bell },
+  ],
+  shipper: [
+    { label: 'Home', href: '/shipper/dashboard', icon: LayoutDashboard },
+    { label: 'Post', href: '/shipper/post-shipment', icon: PlusCircle },
+    { label: 'Shipments', href: '/shipper/shipments', icon: Truck },
+    { label: 'Orders', href: '/shipper/orders', icon: Package },
+  ],
+  driver: [
+    { label: 'Home', href: '/driver/dashboard', icon: LayoutDashboard },
+    { label: 'Loads', href: '/driver/loads', icon: Truck },
+    { label: 'Trips', href: '/driver/trips', icon: MapPin },
+    { label: 'Wallet', href: '/driver/wallet', icon: Wallet },
+  ],
+  agency: [
+    { label: 'Home', href: '/agency/overview', icon: LayoutDashboard },
+    { label: 'Orders', href: '/agency/orders-received', icon: Package },
+    { label: 'Fleet', href: '/agency/available-trucks', icon: Truck },
+    { label: 'Track', href: '/agency/truck-tracking', icon: MapPin },
+  ],
+  admin: [
+    { label: 'Home', href: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Shipments', href: '/admin/shipments', icon: Truck },
+    { label: 'Drivers', href: '/admin/drivers', icon: Users },
+    { label: 'Reports', href: '/admin/reports', icon: BarChart3 },
+  ],
+};
+
+const isDetailPath = (pathname) =>
+  /\/(track|book-shipment|post-shipment|checkout|vehicle-selection|order-confirmation)/.test(pathname) ||
+  /\/buyer\/orders\/[^/]+$/.test(pathname) ||
+  /\/shipper\/shipments\/[^/]+/.test(pathname);
+
+const DashboardLayout = ({ title, subtitle, backTo, children }) => {
   const { user, logout } = useAuth();
   const { t } = useTranslation(['dashboard', 'common']);
-  
-  // Provide a safe fallback if user role isn't recognized immediately
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const normalizedRole = user?.role ? String(user.role).toLowerCase().trim() : '';
-  const nav = navByRole[normalizedRole] || navByRole.driver; 
+  const nav = navByRole[normalizedRole] || navByRole.driver;
+  const mobileTabs = mobileTabsByRole[normalizedRole] || mobileTabsByRole.driver;
   const { totalItems } = useCart();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Close drawer automatically on route change
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  const showMobileBack = Boolean(backTo) || isDetailPath(location.pathname);
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-primary/10 bg-secondary/20 px-5 py-8 md:block">
+    <div className="flex min-h-[100dvh] bg-background">
+      {/* Desktop Sidebar (>=1024px) — pixel-identical to original */}
+      <aside className="sticky top-0 hidden h-[100dvh] w-60 shrink-0 overflow-y-auto border-r border-primary/10 bg-secondary/20 px-5 py-8 lg:block">
         <a href="/" className="block transition hover:opacity-80">
           <Logo />
         </a>
@@ -116,9 +185,169 @@ const DashboardLayout = ({ title, subtitle, children }) => {
         </nav>
       </aside>
 
+      {/* Mobile & Tablet Slide-Out Navigation Drawer (<1024px) */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <div className="fixed inset-0 z-[70] lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setDrawerOpen(false)}
+              className="absolute inset-0 bg-black/50 backdrop-blur-xs"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'tween', duration: 0.24 }}
+              className="relative z-10 flex h-[100dvh] w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-primary/15 bg-background px-5 py-6 pt-safe pb-safe shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-primary/10 pb-4">
+                <a href="/" className="transition hover:opacity-80">
+                  <Logo size="sm" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-primary/10 text-primary hover:bg-secondary/40"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* User Summary */}
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-primary">{user?.name || 'User'}</p>
+                  <p className="font-mono-ls text-[10px] uppercase tracking-wider text-[#5B7A70]">
+                    {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }) : ''}
+                  </p>
+                </div>
+                <ThemeToggle className="scale-[0.85] shrink-0" />
+              </div>
+
+              <nav className="mt-5 flex-1 space-y-1">
+                {nav.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    to={item.href}
+                    className={({ isActive }) =>
+                      `flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition ${
+                        isActive
+                          ? 'border border-primary/20 bg-primary/15 font-semibold text-primary'
+                          : 'text-[#5B7A70] hover:bg-secondary/40 hover:text-primary'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
+                        <span className="truncate">{t(item.labelKey, { ns: 'dashboard' }).toUpperCase()}</span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </nav>
+
+              <div className="mt-6 border-t border-primary/10 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    logout();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-danger/25 px-4 py-2.5 text-xs font-semibold text-danger transition hover:bg-danger/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  {t('dashboard:sidebar.logout')}
+                </button>
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Main Content Area */}
-      <div className="flex-1">
-        <header className="flex items-center justify-between border-b border-primary/10 px-6 py-5 md:px-10">
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile & Tablet Sticky Header (<1024px) */}
+        <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-primary/10 bg-background/95 px-3 py-2.5 pt-safe backdrop-blur-md sm:px-5 lg:hidden">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {showMobileBack ? (
+              <button
+                type="button"
+                onClick={() => (backTo ? navigate(backTo) : navigate(-1))}
+                aria-label="Go back"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-primary transition hover:bg-secondary/40"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label="Open navigation menu"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-primary transition hover:bg-secondary/40"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+            <a href="/" className="truncate transition hover:opacity-80">
+              <Logo size="sm" />
+            </a>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {user?.role === 'buyer' && (
+              <Link
+                to="/buyer/checkout"
+                aria-label="View cart"
+                className="relative flex h-11 w-11 items-center justify-center rounded-lg text-primary/80 transition hover:bg-primary/5 hover:text-primary"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {totalItems > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent font-mono-ls text-[9px] font-bold text-primary">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            )}
+            <NotificationDropdown />
+            <Link
+              to="/driver/profile"
+              aria-label="Profile"
+              className={`${showMobileBack ? 'hidden min-[380px]:flex' : 'flex'} h-11 w-11 items-center justify-center rounded-lg border border-primary/10 text-primary transition hover:bg-secondary/40`}
+            >
+              <User className="h-4 w-4" />
+            </Link>
+            {showMobileBack && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label="Open navigation menu"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-primary transition hover:bg-secondary/40"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Mobile/Tablet Page Title Banner (<1024px) */}
+        {(title || subtitle) && (
+          <div className="border-b border-primary/10 px-4 py-4 sm:px-6 lg:hidden">
+            <h1 className="font-display text-lg font-bold text-primary sm:text-xl">{title}</h1>
+            {subtitle && <p className="mt-1 text-xs text-[#5B7A70] sm:text-sm">{subtitle}</p>}
+          </div>
+        )}
+
+        {/* Desktop Header (>=1024px) — pixel-identical to original */}
+        <header className="hidden items-center justify-between border-b border-primary/10 px-6 py-5 md:px-10 lg:flex">
           <div>
             <h1 className="font-display text-xl font-bold text-primary">{title}</h1>
             {subtitle && <p className="mt-1 text-sm text-[#5B7A70]">{subtitle}</p>}
@@ -151,7 +380,8 @@ const DashboardLayout = ({ title, subtitle, children }) => {
             </button>
           </div>
         </header>
-        <main className="px-6 py-8 md:px-10 overflow-hidden">
+
+        <main className="min-w-0 flex-1 px-4 pt-5 pb-24 sm:px-6 sm:py-8 lg:px-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -165,6 +395,38 @@ const DashboardLayout = ({ title, subtitle, children }) => {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Mobile Bottom Tab Bar (<640px, max 5 items per role) */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden"
+      >
+        {mobileTabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <NavLink
+              key={tab.href}
+              to={tab.href}
+              className={({ isActive }) =>
+                `flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium transition ${
+                  isActive ? 'text-accent font-bold' : 'text-[#5B7A70]'
+                }`
+              }
+            >
+              <Icon className="h-4 w-4" />
+              <span className="truncate max-w-full">{tab.label}</span>
+            </NavLink>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium text-[#5B7A70] transition hover:text-primary"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 };

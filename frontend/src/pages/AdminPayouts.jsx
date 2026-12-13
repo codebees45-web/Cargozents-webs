@@ -46,7 +46,51 @@ const AdminPayouts = () => {
       ) : payouts.length === 0 ? (
         <EmptyState title={t('dashboard:auto.nopayouts', "No payouts")} body={t('dashboard:auto.therearenopayou', "There are no payout requests yet.")} />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-primary/10 bg-white">
+        <div className="space-y-4">
+          {/* Mobile Stacked Cards */}
+          <div className="md:hidden space-y-3">
+            {payouts.map((p) => (
+              <div key={p._id} className="rounded-xl border border-primary/10 bg-white p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-primary truncate">{p.driver?.name || 'Unknown'}</p>
+                    <p className="text-xs text-[#5B7A70]">{p.driver?.phone || '—'} · {new Date(p.createdAt).toLocaleDateString()}</p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                      p.status === 'completed'
+                        ? 'bg-success/10 text-success'
+                        : p.status === 'rejected'
+                        ? 'bg-danger/10 text-danger'
+                        : 'bg-warning/10 text-warning'
+                    }`}
+                  >
+                    {p.status.toUpperCase()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-[#5B7A70]">
+                  <span className="truncate">{p.bankDetails?.upiId ? `UPI: ${p.bankDetails.upiId}` : '—'}</span>
+                  <span className="font-display text-base font-bold text-success shrink-0">₹{p.amount.toLocaleString()}</span>
+                </div>
+                {p.status === 'pending' && (
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      disabled={busy}
+                      onClick={() => handleProcess(p._id, 'completed')}
+                      className="flex-1 min-h-[44px] rounded-lg bg-success px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                    >{t('dashboard:auto.markpaid', "Mark Paid")}</button>
+                    <button
+                      disabled={busy}
+                      onClick={() => handleProcess(p._id, 'rejected')}
+                      className="flex-1 min-h-[44px] rounded-lg bg-danger/10 px-3 py-2 text-xs font-semibold text-danger transition hover:bg-danger/20 disabled:opacity-50"
+                    >{t('dashboard:auto.reject', "Reject")}</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-secondary/10 font-mono-ls text-[11px] text-[#5B7A70]">
               <tr>
@@ -107,6 +151,7 @@ const AdminPayouts = () => {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       )}
     </DashboardLayout>

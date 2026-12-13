@@ -39,7 +39,7 @@ export default function ComplaintForm({ onCreated }) {
           value={order}
           onChange={(e) => setOrder(e.target.value)}
           placeholder="ORD-4821"
-          className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-[#00E676]"
+          className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-[#00E676] min-h-[44px] sm:min-h-0"
         />
       </div>
 
@@ -49,7 +49,7 @@ export default function ComplaintForm({ onCreated }) {
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           maxLength={120}
-          className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-[#00E676]"
+          className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-[#00E676] min-h-[44px] sm:min-h-0"
         />
       </div>
 
@@ -59,7 +59,7 @@ export default function ComplaintForm({ onCreated }) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={5}
-          className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-[#00E676]"
+          className="rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-[#00E676]"
         />
       </div>
 
@@ -68,7 +68,7 @@ export default function ComplaintForm({ onCreated }) {
       <button
         type="submit"
         disabled={loading}
-        className="rounded-lg bg-[#00E676] px-6 py-2.5 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200 disabled:opacity-60"
+        className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-[#00E676] px-6 py-2.5 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200 disabled:opacity-60"
       >
         {loading ? 'Submitting…' : 'File complaint'}
       </button>

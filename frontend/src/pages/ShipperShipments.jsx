@@ -168,7 +168,7 @@ const ShipperShipments = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-xs text-primary focus:border-accent focus:outline-none"
+            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-transparent px-3 py-1.5 text-base sm:text-xs text-primary focus:border-accent focus:outline-none"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value} className="bg-background text-primary">
@@ -180,12 +180,12 @@ const ShipperShipments = () => {
             type="button"
             onClick={handleExport}
             disabled={!filtered.length}
-            className="rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
+            className="min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 px-3 py-1.5 text-xs font-medium text-primary/70 transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
           >{t('dashboard:auto.exportcsv', "Export CSV")}</button>
           <button
             type="button"
             onClick={() => navigate('/shipper/post-shipment')}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-primary transition hover:shadow-glow"
+            className="min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-primary transition hover:shadow-glow"
           >
             + Post a shipment
           </button>
@@ -209,7 +209,64 @@ const ShipperShipments = () => {
           />
           )
         ) : (
-          <div className="overflow-hidden rounded-xl border border-primary/10">
+          <div className="space-y-4">
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden space-y-3">
+              {filtered.map((s) => (
+                <div key={s._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-primary break-words">{s.pickup?.city} → {s.drop?.city}</p>
+                      <p className="text-xs text-[#5B7A70] mt-0.5">
+                        {s.vehicleRequired?.replace('_', ' ')} · {s.scheduledDate ? new Date(s.scheduledDate).toLocaleDateString() : '—'}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 font-mono-ls text-[10px] font-bold ${STATUS_STYLES[s.status] || 'text-[#5B7A70]'}`}>
+                      {s.status?.replace('_', ' ').toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B7A70]">
+                    <span>Driver: {s.assignedDriver?.name || '—'}</span>
+                    <span className="font-bold text-sm text-primary">₹{s.finalPrice || s.estimatedPrice}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {s.isPrebooking && (
+                      <span className="rounded-full bg-warning/10 px-2.5 py-1 text-[10px] font-semibold text-warning">{t('dashboard:auto.prebooked', "PRE-BOOKED")}</span>
+                    )}
+                    {isActiveStatus(s.status) && (
+                      <button
+                        onClick={() => navigate(`/shipper/shipments/${s._id}/track`)}
+                        className="min-h-[44px] flex-1 rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40"
+                      >{t('dashboard:auto.track', "Track")}</button>
+                    )}
+                    {s.assignedDriver && s.status !== 'delivered' && (
+                      <button
+                        onClick={() => setActiveChat(s._id)}
+                        className="min-h-[44px] flex-1 rounded-lg border border-primary/15 px-3 py-2 text-xs font-bold text-primary transition hover:border-primary/40"
+                      >💬 Chat</button>
+                    )}
+                    {s.status === 'delivered' && (
+                      <>
+                        {s.hasReview ? (
+                          <span className="self-center font-mono-ls text-[11px] text-success">{t('dashboard:auto.rated', "RATED")}</span>
+                        ) : (
+                          <button
+                            onClick={() => setReviewTarget(s)}
+                            className="min-h-[44px] flex-1 rounded-lg border border-primary/15 px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary/40"
+                          >{t('dashboard:auto.ratedriver', "Rate driver")}</button>
+                        )}
+                        <button
+                          onClick={() => handleDownloadInvoice(s._id)}
+                          className="min-h-[44px] flex-1 rounded-lg border border-accent/30 px-3 py-2 text-xs font-semibold text-accent"
+                        >📄 Invoice</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
@@ -271,7 +328,7 @@ const ShipperShipments = () => {
                       {s.assignedDriver && s.status !== 'delivered' && (
                         <button
                           onClick={() => setActiveChat(s._id)}
-                          className="text-[10px] text-primary/80 font-bold underline whitespace-nowrap mt-2 block"
+                          className="min-h-[36px] sm:min-h-0 rounded border border-primary/15 px-3 py-1 text-xs font-medium text-primary transition hover:border-primary/40"
                         >
                           💬 Chat with Driver
                         </button>
@@ -281,6 +338,7 @@ const ShipperShipments = () => {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         )}
       </div>

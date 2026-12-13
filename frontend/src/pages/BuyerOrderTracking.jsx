@@ -25,6 +25,7 @@ const BuyerOrderTracking = () => {
   const [tracking, setTracking] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const pollRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -51,7 +52,7 @@ const BuyerOrderTracking = () => {
 
   return (
     <DashboardLayout title={t('dashboard:auto.trackorder', "Track order")} subtitle={order ? `Order #${order._id.slice(-6).toUpperCase()}` : ''}>
-      <Link to="/buyer/dashboard" className="text-sm text-primary underline">
+      <Link to="/buyer/dashboard" className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm text-primary underline">
         &larr; Back to orders
       </Link>
 
@@ -59,26 +60,17 @@ const BuyerOrderTracking = () => {
       {error && <p className="mt-6 text-sm text-danger">{error}</p>}
 
       {!loading && !error && order && (
-        <div className="mt-6">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="mt-4 sm:mt-6">
+          <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
             <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold capitalize text-primary">
               {formatStatus(order.status)}
             </span>
             {freshness && <span className={`text-xs ${freshness.tone}`}>{freshness.text}</span>}
-            <span className="ml-auto text-xs text-gray-400">Auto-refreshes every {POLL_INTERVAL_MS / 1000}s</span>
-            {order.shipment && (
-              <button
-                type="button"
-                onClick={() => setShowChat(true)}
-                className="ml-2 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
-              >
-                💬 Message Support / Driver
-              </button>
-            )}
+            <span className="sm:ml-auto text-xs text-gray-400">Auto-refreshes every {POLL_INTERVAL_MS / 1000}s</span>
           </div>
 
           {!tracking?.vehicle && (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-sm text-gray-500">{t('dashboard:auto.theshipperhasnt', `The Shipper hasn't requested a truck for this order yet, or the driver hasn't started sharing
+            <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:p-6 text-sm text-gray-500">{t('dashboard:auto.theshipperhasnt', `The Shipper hasn't requested a truck for this order yet, or the driver hasn't started sharing
               location. The map will populate automatically once live tracking begins.`)}</div>
           )}
 
@@ -89,25 +81,41 @@ const BuyerOrderTracking = () => {
                 className="shadow border border-gray-200"
                 emptyMessage="No live tracking yet — this will appear once a driver is assigned and starts sharing their location."
               />
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-gray-200 bg-white p-3">
-                  <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.shipmentstatus', "Shipment status")}</p>
-                  <p className="text-sm font-semibold capitalize text-gray-800">
-                    {tracking ? formatStatus(tracking.status) : 'Waiting for live tracking'}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-gray-200 bg-white p-3">
-                  <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.driver', "Driver")}</p>
-                  <p className="text-sm font-semibold text-gray-800">
-                    {tracking?.driver?.name || 'Not yet assigned'}
-                  </p>
-                  {tracking?.driver?.phone && <p className="text-xs text-gray-400">{tracking.driver.phone}</p>}
-                </div>
-                <div className="rounded-lg border border-gray-200 bg-white p-3">
-                  <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.vehicle', "Vehicle")}</p>
-                  <p className="text-sm font-semibold text-gray-800">
-                    {tracking?.vehicle ? `${tracking.vehicle.registrationNumber} (${tracking.vehicle.type})` : 'Not yet assigned'}
-                  </p>
+
+              {/* Stacked collapsible details panel below map */}
+              <div className="mt-4 rounded-xl border border-primary/15 bg-white shadow-sm overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen((v) => !v)}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left min-h-[44px] sm:pointer-events-none"
+                >
+                  <span className="font-mono-ls text-xs font-bold uppercase tracking-wider text-primary">
+                    Shipment Details
+                  </span>
+                  <span className="text-xs font-medium text-[#5B7A70] sm:hidden">
+                    {detailsOpen ? 'Hide' : 'Show'}
+                  </span>
+                </button>
+                <div className={`${detailsOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 gap-3 p-4 pt-0 sm:grid-cols-3`}>
+                  <div className="rounded-lg border border-gray-200 bg-white p-3">
+                    <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.shipmentstatus', "Shipment status")}</p>
+                    <p className="text-sm font-semibold capitalize text-gray-800">
+                      {tracking ? formatStatus(tracking.status) : 'Waiting for live tracking'}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-gray-200 bg-white p-3">
+                    <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.driver', "Driver")}</p>
+                    <p className="text-sm font-semibold text-gray-800">
+                      {tracking?.driver?.name || 'Not yet assigned'}
+                    </p>
+                    {tracking?.driver?.phone && <p className="text-xs text-gray-400">{tracking.driver.phone}</p>}
+                  </div>
+                  <div className="rounded-lg border border-gray-200 bg-white p-3">
+                    <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.vehicle', "Vehicle")}</p>
+                    <p className="text-sm font-semibold text-gray-800 break-words">
+                      {tracking?.vehicle ? `${tracking.vehicle.registrationNumber} (${tracking.vehicle.type})` : 'Not yet assigned'}
+                    </p>
+                  </div>
                 </div>
               </div>
             </>
@@ -115,10 +123,9 @@ const BuyerOrderTracking = () => {
         </div>
       )}
 
-      {showChat && order?.shipment && (
-        <ChatPanel 
-          shipmentId={typeof order.shipment === 'object' ? order.shipment._id : order.shipment} 
-          onClose={() => setShowChat(false)} 
+      {order?.shipment && (
+        <ShipmentChatWidget
+          shipmentId={typeof order.shipment === 'object' ? order.shipment._id : order.shipment}
         />
       )}
     </DashboardLayout>

@@ -241,7 +241,7 @@ const AgencyPrebooking = () => {
                           {check.matches.map((m, idx) => (
                             <div
                               key={idx}
-                              className="flex items-center justify-between rounded-lg border border-warning/15 bg-background px-4 py-3"
+                              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-warning/15 bg-background px-4 py-3"
                             >
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
@@ -291,7 +291,7 @@ const AgencyPrebooking = () => {
             {idleVehicles.map((v) => (
               <div
                 key={v._id}
-                className="flex items-center justify-between rounded-xl border border-success/15 bg-success/5 px-5 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success/15 bg-success/5 px-5 py-3"
               >
                 <div>
                   <p className="font-mono-ls text-sm font-bold text-primary">

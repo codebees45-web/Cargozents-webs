@@ -102,7 +102,7 @@ const AdminShipments = () => {
           {s.status !== 'requested' && s.status !== 'rejected' && s.status !== 'cancelled' && (
             <button
               onClick={(e) => { e.stopPropagation(); setChatShipmentId(s._id); }}
-              className="rounded-lg border border-primary/20 px-2 py-1 text-xs text-primary transition hover:border-primary/40"
+              className="min-h-[40px] sm:min-h-0 rounded-lg border border-primary/20 px-2.5 py-1 text-xs text-primary transition hover:border-primary/40"
             >
               💬 Chat
             </button>
@@ -110,7 +110,7 @@ const AdminShipments = () => {
           {s.status === 'requested' && (
             <button
               onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === s._id ? null : s._id); }}
-              className="rounded-lg bg-accent px-2 py-1 text-xs font-semibold text-primary transition hover:shadow-glow"
+              className="min-h-[40px] sm:min-h-0 rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold text-primary transition hover:shadow-glow"
             >
               {expandedId === s._id ? 'Hide matches' : 'Find matches'}
             </button>
@@ -150,7 +150,7 @@ const AdminShipments = () => {
       {/* Pre-Booking Banner */}
       <a
         href="/admin/prebookings"
-        className="mb-5 flex items-center justify-between rounded-xl border border-warning/20 bg-warning/5 px-5 py-3 transition hover:border-warning/40"
+        className="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-warning/20 bg-warning/5 px-4 sm:px-5 py-3 transition hover:border-warning/40"
       >
         <div className="flex items-center gap-3">
           <span className="text-lg"></span>
@@ -165,7 +165,7 @@ const AdminShipments = () => {
       </a>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f.value}
@@ -182,7 +182,7 @@ const AdminShipments = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('dashboard:auto.searchshipperci', "Search shipper, city, driver, goods…")}
-          className="w-72 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
+          className="w-full sm:w-72 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
         />
       </div>
 

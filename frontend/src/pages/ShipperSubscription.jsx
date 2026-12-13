@@ -175,7 +175,7 @@ const ShipperSubscription = () => {
       )}
 
       {subscription?.status === 'active' && subscription.plan !== 'free' && (
-        <div className="mb-8 flex items-center justify-between rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
           <div>
             <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.currentplan', "CURRENT PLAN")}</p>
             <p className="mt-1 font-display text-lg font-bold text-primary">
@@ -189,7 +189,7 @@ const ShipperSubscription = () => {
           </div>
           <button
             onClick={handleCancel}
-            className="rounded-lg border border-danger/30 px-3 py-1.5 text-xs text-danger transition hover:bg-danger/5"
+            className="self-start sm:self-auto min-h-[44px] sm:min-h-0 rounded-lg border border-danger/30 px-3 py-1.5 text-xs text-danger transition hover:bg-danger/5"
           >{t('dashboard:auto.cancelsubscript', "Cancel subscription")}</button>
         </div>
       )}

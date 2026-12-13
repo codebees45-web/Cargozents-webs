@@ -78,7 +78,7 @@ const AdminUsers = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('dashboard:auto.searchnameemail', "Search name, email, phone…")}
-          className="w-72 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-sm text-primary outline-none focus:border-primary/60"
+          className="w-full sm:w-72 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
         />
       </div>
 
@@ -95,7 +95,7 @@ const AdminUsers = () => {
         ) : (
           <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
             {filtered.map((u) => (
-              <li key={u._id} className="flex items-center justify-between gap-4 px-4 py-3">
+              <li key={u._id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 px-4 py-3">
                 <div>
                   <p className="text-sm font-medium text-primary">
                     {u.name}
@@ -108,7 +108,7 @@ const AdminUsers = () => {
                 <button
                   disabled={busyId === u._id}
                   onClick={() => toggleSuspend(u)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
+                  className={`self-start sm:self-auto min-h-[44px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
                     u.isSuspended
                       ? 'bg-accent text-primary hover:shadow-glow'
                       : 'border border-danger/40 text-danger hover:bg-danger/10'

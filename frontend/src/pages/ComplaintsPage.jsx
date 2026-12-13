@@ -15,7 +15,7 @@ export default function ComplaintsPage() {
         <div className="mb-6 flex gap-2 border-b border-primary/10">
           <button
             onClick={() => setTab('submit')}
-            className={`px-4 py-2 text-sm font-semibold transition ${
+            className={`min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-semibold transition ${
               tab === 'submit' ? 'border-b-2 border-[#00E676] text-primary' : 'text-[#5B7A70] hover:text-primary'
             }`}
           >
@@ -23,7 +23,7 @@ export default function ComplaintsPage() {
           </button>
           <button
             onClick={() => setTab('mine')}
-            className={`px-4 py-2 text-sm font-semibold transition ${
+            className={`min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-semibold transition ${
               tab === 'mine' ? 'border-b-2 border-[#00E676] text-primary' : 'text-[#5B7A70] hover:text-primary'
             }`}
           >

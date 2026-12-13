@@ -10,10 +10,10 @@ const FloatingCartBar = () => {
   if (totalItems === 0) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 sm:px-6 md:pl-64 md:pr-10">
+    <div className="fixed inset-x-0 bottom-16 z-40 px-4 pb-3 sm:bottom-0 sm:px-6 sm:pb-4 lg:pl-64 lg:pr-10">
       <button
         onClick={() => navigate('/buyer/checkout')}
-        className="mx-auto flex w-full max-w-2xl items-center justify-between rounded-2xl bg-primary px-5 py-4 text-white shadow-card transition hover:shadow-glow"
+        className="mx-auto flex min-h-[52px] w-full max-w-2xl items-center justify-between rounded-2xl bg-primary px-4 py-3 text-white shadow-card transition hover:shadow-glow sm:px-5 sm:py-4"
       >
         <div className="flex items-center gap-3 text-left">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent font-mono-ls text-[12px] font-bold text-primary">
