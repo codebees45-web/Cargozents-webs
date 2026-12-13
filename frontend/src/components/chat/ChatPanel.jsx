@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
-import api from '../../services/api';
+import api, { getSocketUrl } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 
 const ChatPanel = ({ shipmentId, onClose }) => {
@@ -27,7 +27,7 @@ const ChatPanel = ({ shipmentId, onClose }) => {
     fetchMessages();
 
     // Initialize Socket
-    const socket = io(import.meta.env.VITE_API_URL.replace('/api', ''), {
+    const socket = io(getSocketUrl(), {
       auth: { token },
     });
     socketRef.current = socket;

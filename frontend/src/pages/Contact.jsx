@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import MarketingLayout from '../components/marketing/MarketingLayout';
 import FormInput from '../components/common/FormInput';
+import api from '../services/api';
 import { useTranslation } from 'react-i18next';
 
 const Contact = () => {
   const { t } = useTranslation('contact');
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // TODO: wire to POST /api/support/contact once the endpoint exists
-    setSent(true);
+    setSending(true);
+    setError('');
+    try {
+      await api.post('/support/contact', form);
+      setSent(true);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not send your message. Please try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -52,8 +63,10 @@ const Contact = () => {
               className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary placeholder:text-[#5B7A70]/50 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40"
             />
           </label>
+          {error && <p className="text-sm text-danger">{error}</p>}
           <button
             type="submit"
+            disabled={sending}
             className="w-full sm:w-auto min-h-[44px] rounded-lg bg-accent px-6 py-3 font-semibold text-primary transition hover:shadow-glow"
           >
             {t('sendButton')}

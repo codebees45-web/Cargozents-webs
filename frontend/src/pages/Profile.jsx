@@ -1,12 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from "react";
 import { useTheme } from "../context/ThemeContext";
-import { useAuth } from "../context/AuthContext"; // Pulling live user context[cite: 2]
+import { useAuth } from "../context/AuthContext";
+import { getProfile, updateProfile } from "../services/authService";
 
 export default function Profile() {
   const { t } = useTranslation(['dashboard', 'common']);
   const { isDark } = useTheme();
-  const { user } = useAuth(); // Live logged-in user context object[cite: 2]
+  const { user, updateUser } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState(null);
+
+  // The login response has no phone number, so load the full profile once.
+  useEffect(() => {
+    getProfile()
+      .then(({ data }) => updateUser({ ...user, ...data.user }))
+      .catch(() => setStatus({ ok: false, text: "Could not load your profile." }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Initialize with empty strings so it stays clean before the context loads
   const [profile, setProfile] = useState({
@@ -34,9 +45,22 @@ export default function Profile() {
     setProfile((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSaveChanges = (e) => {
+  const handleSaveChanges = async (e) => {
     e.preventDefault();
-    alert("Profile changes saved successfully!");
+    const name = profile.fullName.trim();
+    if (!name) return setStatus({ ok: false, text: "Name cannot be empty." });
+
+    setSaving(true);
+    setStatus(null);
+    try {
+      const { data } = await updateProfile({ name });
+      updateUser({ ...user, ...data.user });
+      setStatus({ ok: true, text: "Profile saved." });
+    } catch (err) {
+      setStatus({ ok: false, text: err.response?.data?.message || "Could not save your profile." });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -116,9 +140,9 @@ export default function Profile() {
                 <input
                   type="tel"
                   name="phone"
-                  placeholder="Enter phone number"
+                  placeholder="Not provided"
                   value={profile.phone}
-                  onChange={handleInputChange}
+                  readOnly
                   className={`w-full min-h-[44px] sm:min-h-0 rounded-lg border px-4 py-3 text-base sm:text-sm focus:border-[#00E676] focus:outline-none transition-colors duration-200 ${
                     isDark 
                       ? "border-primary/10 bg-[#050c08] text-white" 
@@ -145,12 +169,17 @@ export default function Profile() {
               />
             </div>
 
+            {status && (
+              <p className={`text-sm ${status.ok ? "text-success" : "text-danger"}`}>{status.text}</p>
+            )}
+
             <div className="flex justify-end pt-4">
               <button
                 type="submit"
+                disabled={saving}
                 className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
               >
-                Save Changes
+                {saving ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </form>

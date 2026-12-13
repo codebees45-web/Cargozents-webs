@@ -188,7 +188,7 @@ const updateLocation = async (req, res, next) => {
       const payload = { vehicleId, shipmentId: shipmentId || null, coordinates, accuracy: accuracy ?? null, locationUpdatedAt: now };
       io.to(`vehicle:${vehicleId}`).emit('location-update', payload);
       io.to('fleet').emit('location-update', payload);
-      if (shipmentId) io.to(`shipment:${shipmentId}`).emit('location-update', payload);
+      if (shipmentId) io.to(`shipment_${shipmentId}`).emit('location-update', payload);
     }
 
     res.status(200).json({ success: true, locationUpdatedAt: now });

@@ -1,3 +1,4 @@
+const escapeRegex = require('../utils/escapeRegex');
 const Shipment = require('../models/Shipment');
 
 // Revenue for a shipment: prefer the agreed finalPrice, fall back to the
@@ -43,11 +44,11 @@ const getShipmentList = async (req, res, next) => {
 
     const match = {};
     if (status) match.status = status;
-    if (pickup_city) match['pickup.city'] = new RegExp(pickup_city, 'i');
-    if (drop_city) match['drop.city'] = new RegExp(drop_city, 'i');
-    if (shipper_name) match.shipperName = new RegExp(shipper_name, 'i');
+    if (pickup_city) match['pickup.city'] = new RegExp(escapeRegex(pickup_city), 'i');
+    if (drop_city) match['drop.city'] = new RegExp(escapeRegex(drop_city), 'i');
+    if (shipper_name) match.shipperName = new RegExp(escapeRegex(shipper_name), 'i');
     if (search) {
-      const re = new RegExp(search, 'i');
+      const re = new RegExp(escapeRegex(search), 'i');
       match.$or = [
         { shipperName: re },
         { trackingNumber: re },

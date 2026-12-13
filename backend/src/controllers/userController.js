@@ -20,12 +20,15 @@ const updateMyProfile = async (req, res) => {
     try {
         const userId = req.user._id;
         
-        // Extract everything sent in the form body
-        const updates = { ...req.body };
+        // Whitelist only: role, isVerified, isApproved, isSuspended etc.
+        // must never be settable by the user.
+        const updates = {};
+        const { name } = req.body || {};
+        if (typeof name === 'string' && name.trim()) updates.name = name.trim();
 
         // If Multer caught a new uploaded file, save the path
         if (req.file) {
-            updates.profilePhotoUrl = `/uploads/${req.file.filename}`;
+            updates.profileImage = `/uploads/${req.file.filename}`;
         }
 
         // Update the user in MongoDB

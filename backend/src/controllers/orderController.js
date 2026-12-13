@@ -1,5 +1,6 @@
 const Order = require("../models/Order");
 const Product = require("../models/Product");
+const mongoose = require("mongoose");
 const path = require("path");
 const fs = require("fs");
 const { resolveCoupon } = require("../config/coupons");
@@ -775,7 +776,28 @@ exports.assignDriver = async (req, res) => {
       });
     }
 
-    order.driver = driverId;
+    // Admins can assign any order; shippers/agencies only their own.
+    const isAdmin = req.user.role === "admin";
+    const ownsOrder = order.shipper && order.shipper.equals(req.user._id);
+    if (!isAdmin && !ownsOrder) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to assign a driver to this order",
+      });
+    }
+
+    const User = require("../models/User");
+    const driver = mongoose.isValidObjectId(driverId)
+      ? await User.findOne({ _id: driverId, role: "driver" })
+      : null;
+    if (!driver) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid driverId is required",
+      });
+    }
+
+    order.driver = driver._id;
 
     order.tracking.currentStatus = "Driver Assigned";
 
@@ -814,7 +836,16 @@ exports.generateOTP = async (req, res) => {
       });
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // The delivery OTP is the buyer's proof of receipt.
+    const isBuyer = order.buyer && order.buyer.equals(req.user._id);
+    if (!isBuyer && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to generate an OTP for this order",
+      });
+    }
+
+    const otp = require("crypto").randomInt(100000, 1000000).toString();
 
     order.deliveryOTP = {
       code: otp,

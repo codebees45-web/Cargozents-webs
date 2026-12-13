@@ -1,29 +1,27 @@
+const ContactMessage = require("../models/ContactMessage");
 const logger = require("../utils/logger");
 
 exports.submitContact = async (req, res) => {
   try {
     const { name, email, message } = req.body;
+    const valid = [name, email, message].every((v) => typeof v === "string" && v.trim());
 
-    if (!name || !email || !message) {
+    if (!valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return res.status(400).json({
         success: false,
-        message: "Please provide all required fields",
+        message: "Please provide your name, a valid email and a message",
       });
     }
 
-    // Since this is just a contact form, we'll log it for now
-    // In a real app, this would save to DB or send an email
-    logger.info(`Contact Form Submission from ${name} (${email}): ${message}`);
+    if (name.length > 100 || email.length > 200 || message.length > 2000) {
+      return res.status(400).json({ success: false, message: "Message is too long" });
+    }
 
-    return res.status(200).json({
-      success: true,
-      message: "Message received",
-    });
+    await ContactMessage.create({ name, email, message });
+
+    return res.status(201).json({ success: true, message: "Message received" });
   } catch (err) {
-    logger.error("Error in contact form submission: ", err);
-    return res.status(500).json({
-      success: false,
-      message: "Server error",
-    });
+    logger.error(`Error in contact form submission: ${err.message}`);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };

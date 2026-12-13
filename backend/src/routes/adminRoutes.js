@@ -23,9 +23,14 @@ const {
   processPayout,
 } = require('../controllers/adminController');
 
+const { getSettings, updateSettings } = require('../controllers/settingsController');
+
 const router = express.Router();
 
 router.use(protect, authorize('admin'));
+
+router.get('/settings', getSettings);
+router.put('/settings', updateSettings);
 
 router.get('/users', getUsers);
 router.patch('/users/:id/suspend', suspendUser);

@@ -735,7 +735,7 @@ const PDFDocument = require('pdfkit');
 const generateInvoice = async (req, res, next) => {
   try {
     const shipment = await Shipment.findById(req.params.id)
-      .populate('shipper', 'name email phone companyName address')
+      .populate('shipper', 'name email phone agencyProfile.companyName')
       .populate('assignedDriver', 'name phone')
       .populate('assignedVehicle', 'registrationNumber type');
 
@@ -774,7 +774,7 @@ const generateInvoice = async (req, res, next) => {
 
     // Parties
     doc.font('Helvetica-Bold').text('Billed To:');
-    doc.font('Helvetica').text(shipment.shipper.companyName || shipment.shipper.name);
+    doc.font('Helvetica').text(shipment.shipper.agencyProfile?.companyName || shipment.shipper.name);
     doc.text(`Phone: ${shipment.shipper.phone}`);
     if (shipment.shipper.email) doc.text(`Email: ${shipment.shipper.email}`);
     doc.moveDown();

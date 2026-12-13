@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
+import DashboardRedirect from './components/common/DashboardRedirect';
 import 'leaflet/dist/leaflet.css';
 
 import Landing from './pages/Landing';
@@ -48,6 +49,7 @@ import DriverNotifications from './pages/DriverNotifications';
 // --- SHIPPER IMPORTS ---
 import ShipperDashboard from './pages/ShipperDashboard';
 import ShipperShipments from './pages/ShipperShipments';
+import ShipperShipmentTracking from './pages/ShipperShipmentTracking';
 import ShipperProducts from './pages/ShipperProducts';
 import ShipperOrders from './pages/ShipperOrders';
 import ShipperBulkUpload from './pages/ShipperBulkUpload';
@@ -115,6 +117,8 @@ function App() {
               <Route path="/verify-otp" element={<VerifyOtp />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+
+              <Route path="/dashboard" element={<DashboardRedirect />} />
 
               {/* Buyer Routes */}
               <Route
@@ -275,6 +279,14 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['shipper']}>
                     <ShipperShipments />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/shipper/shipments/:shipmentId/track"
+                element={
+                  <ProtectedRoute allowedRoles={['shipper']}>
+                    <ShipperShipmentTracking />
                   </ProtectedRoute>
                 }
               />

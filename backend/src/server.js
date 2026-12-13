@@ -35,6 +35,8 @@ const mapsRoutes = require("./routes/mapsRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const promoCodeRoutes = require("./routes/promoCodeRoutes");
 
+const supportRoutes = require("./routes/supportRoutes");
+
 const logger = require("./utils/logger");
 
 const app = express();
@@ -253,6 +255,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/maps", mapsRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/promo-codes", promoCodeRoutes);
+app.use("/api/support", supportRoutes);
 
 // Static Uploads Serving (Handles absolute or nested setup paths cleanly)
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));

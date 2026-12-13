@@ -2,7 +2,7 @@ const express = require("express");
 
 const router = express.Router();
 
-const { protect } = require("../middleware/auth");
+const { protect, authorize } = require("../middleware/auth");
 
 const orderController = require("../controllers/orderController");
 const validateOrder = require("../middleware/validateOrder");
@@ -80,6 +80,13 @@ router.get(
   orderController.getOrderTracking
 );
 
+// Download Invoice (ownership is checked in the controller)
+router.get(
+  "/:id/invoice",
+  protect,
+  orderController.getOrderInvoice
+);
+
 // Get Single Order
 router.get(
   "/:id",
@@ -104,6 +111,7 @@ router.patch(
 router.patch(
   "/:id/assign-driver",
   protect,
+  authorize("admin", "shipper", "agency"),
   orderController.assignDriver
 );
 
@@ -118,6 +126,7 @@ router.patch(
 router.post(
   "/:id/generate-otp",
   protect,
+  authorize("buyer", "admin"),
   orderController.generateOTP
 );
 

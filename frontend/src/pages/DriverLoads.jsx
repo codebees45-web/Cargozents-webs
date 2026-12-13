@@ -26,6 +26,12 @@ const DriverLoads = () => {
 
   useEffect(() => {
     let cancelled = false;
+    let roomIds = [];
+    // Re-run on every (re)connect: the server forgets rooms on disconnect.
+    const joinRooms = () => roomIds.forEach((id) => socket.emit('join-chat', id));
+    socket.on('connect', joinRooms);
+    socket.connect();
+
     api
       .get('/shipments/assigned-to-me')
       .then((res) => {
@@ -35,9 +41,8 @@ const DriverLoads = () => {
         setLoads(activeLoads);
 
         // Join socket rooms to receive calls for all active loads
-        activeLoads.forEach(s => {
-          socket.emit("join-chat", s._id); // "join-chat" joins the shipment room
-        });
+        roomIds = activeLoads.map((s) => s._id);
+        if (socket.connected) joinRooms();
       })
       .catch(() => !cancelled && setError('Could not load your assignments.'));
       
@@ -50,6 +55,7 @@ const DriverLoads = () => {
     return () => {
       cancelled = true;
       socket.off('incoming-call', handleIncomingCall);
+      socket.off('connect', joinRooms);
     };
   }, []);
 

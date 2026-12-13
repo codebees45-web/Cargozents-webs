@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import api from "../services/api";
 import DashboardLayout from "../components/common/DashboardLayout";
 import { useTheme } from "../context/ThemeContext";
 
@@ -25,6 +26,24 @@ export default function AdminSettings() {
     currency: "INR",
   });
 
+  const [status, setStatus] = useState(null);
+  const [saving, setSaving] = useState(false);
+  // Saving stays disabled until the stored values load, so defaults never overwrite them.
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    api
+      .get("/admin/settings")
+      .then(({ data }) => {
+        setPlatform(data.settings.platform);
+        setModeration(data.settings.moderation);
+        setSecurity(data.settings.security);
+        setPreferences(data.settings.preferences);
+        setReady(true);
+      })
+      .catch(() => setStatus({ ok: false, text: "Could not load settings." }));
+  }, []);
+
   const handlePlatformToggle = (key) => {
     setPlatform((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -41,8 +60,17 @@ export default function AdminSettings() {
     setPreferences((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSaveSettings = () => {
-    alert("Platform configurations saved successfully!");
+  const handleSaveSettings = async () => {
+    setSaving(true);
+    setStatus(null);
+    try {
+      await api.put("/admin/settings", { platform, moderation, security, preferences });
+      setStatus({ ok: true, text: "Settings saved." });
+    } catch (err) {
+      setStatus({ ok: false, text: err.response?.data?.message || "Could not save settings." });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const ToggleSwitch = ({ checked, onChange, ariaLabel }) => {
@@ -205,12 +233,20 @@ export default function AdminSettings() {
           </div>
         </div>
 
+        <p className="text-xs text-[#8AA399]">
+          Only "New Registrations" takes effect today. Other switches are saved but not yet enforced.
+        </p>
+        {status && (
+          <p className={`text-sm ${status.ok ? "text-success" : "text-danger"}`}>{status.text}</p>
+        )}
+
         <div className="flex justify-end pt-2">
           <button
             onClick={handleSaveSettings}
+            disabled={!ready || saving}
             className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-[#00E676] px-8 py-3 text-xs font-bold text-[#0A110E] shadow-lg shadow-[#00E676]/10 hover:bg-[#34D399] hover:shadow-[0_0_15px_rgba(0,230,118,0.4)] transition-all duration-200"
           >
-            Save Admin Settings
+            {saving ? "Saving..." : "Save Admin Settings"}
           </button>
         </div>
       </div>

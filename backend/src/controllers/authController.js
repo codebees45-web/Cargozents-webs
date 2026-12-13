@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const User = require('../models/User');
+const PlatformSettings = require('../models/PlatformSettings');
 const generateToken = require('../utils/generateToken');
 const logger = require('../utils/logger');
 const sendEmail = require('../utils/sendEmail');
@@ -28,6 +29,11 @@ const createOtp = () => ({
 const register = async (req, res, next) => {
   try {
     const { name, email, phone, password, role, shipperMode, agencyProfile } = req.body;
+
+    const settings = await PlatformSettings.findOne({ key: 'platform' });
+    if (settings?.platform?.newRegistrations === false) {
+      return res.status(403).json({ success: false, message: 'New registrations are currently closed' });
+    }
 
     if (!name || !email || !phone || !password || !role) {
       return res.status(400).json({ success: false, message: 'All fields are required' });

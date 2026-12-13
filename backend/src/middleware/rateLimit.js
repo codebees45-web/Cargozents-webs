@@ -114,7 +114,17 @@ const orderCreateLimiter = rateLimit({
   handler: jsonHandler('Too many orders created in a short time. Please try again shortly.'),
 });
 
+// Public contact form: unauthenticated, so limit per IP.
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: jsonHandler('Too many messages sent. Please try again later.'),
+});
+
 module.exports = {
+  contactLimiter,
   loginLimiter,
   registerLimiter,
   otpLimiter,

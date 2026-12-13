@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const escapeRegex = require('../utils/escapeRegex');
 const Vehicle = require('../models/Vehicle');
 const Document = require('../models/Document');
 const Shipment = require('../models/Shipment');
@@ -456,7 +457,7 @@ const getUsers = async (req, res, next) => {
     if (role) filter.role = role;
     if (suspended !== undefined) filter.isSuspended = suspended === 'true';
     if (search) {
-      const re = new RegExp(search, 'i');
+      const re = new RegExp(escapeRegex(search), 'i');
       filter.$or = [{ name: re }, { email: re }, { phone: re }];
     }
 

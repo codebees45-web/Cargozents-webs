@@ -7,7 +7,7 @@ const generateInvoice = (order) => {
 
     const invoiceNo = "CZ-" + Date.now();
 
-    const folder = path.join(__dirname, "../../uploads/invoices");
+    const folder = path.join(__dirname, "../../private/invoices"); // not publicly served
 
     if (!fs.existsSync(folder)) {
       fs.mkdirSync(folder, { recursive: true });
