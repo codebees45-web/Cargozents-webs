@@ -100,19 +100,20 @@ const register = async (req, res, next) => {
     if (process.env.NODE_ENV !== 'production') {
       logger.info(`OTP for ${phone}: ${otp.code}`); // keep for dev visibility
     }
-    await sendEmail({
+    sendEmail({
       to: email,
       subject: 'Your CargoZent OTP',
       text: `Your CargoZent OTP for account verification is ${otp.code}. It expires in 10 minutes.`,
-    });
+    }).catch((err) => logger.error(`Email OTP failed for ${email}: ${err.message}`));
 
     // WhatsApp expects international format without '+' or leading zeros.
     // Assumes 10-digit Indian numbers; prefixes 91 if no country code present.
-    const whatsappPhone = phone.length === 10 ? `91${phone}` : phone;
+    const cleanPhone = String(phone).replace(/\D/g, '').replace(/^0+/, '');
+    const whatsappPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     sendWhatsApp(
       whatsappPhone,
       `Your CargoZent OTP for account verification is *${otp.code}*. It expires in 10 minutes.`
-    ); // not awaited on purpose — don't block registration response if WhatsApp is slow/not ready
+    ).catch((err) => logger.error(`WhatsApp OTP failed for ${whatsappPhone}: ${err.message}`));
 
     res.status(201).json({
       success: true,
@@ -226,18 +227,19 @@ const resendOtp = async (req, res, next) => {
     if (process.env.NODE_ENV !== 'production') {
       logger.info(`Resent OTP for ${user.phone}: ${otp.code}`);
     }
-    await sendEmail({
+    sendEmail({
       to: user.email,
       subject: 'Your CargoZent OTP',
       text: `Your CargoZent OTP for account verification is ${otp.code}. It expires in 10 minutes.`,
-    });
+    }).catch((err) => logger.error(`Email OTP resend failed for ${user.email}: ${err.message}`));
 
     // Also send via WhatsApp (fire-and-forget — don't block the response)
-    const whatsappPhone = user.phone.length === 10 ? `91${user.phone}` : user.phone;
+    const cleanResendPhone = String(user.phone || '').replace(/\D/g, '').replace(/^0+/, '');
+    const whatsappPhone = cleanResendPhone.length === 10 ? `91${cleanResendPhone}` : cleanResendPhone;
     sendWhatsApp(
       whatsappPhone,
       `Your CargoZent OTP for account verification is *${otp.code}*. It expires in 10 minutes.`
-    );
+    ).catch((err) => logger.error(`WhatsApp OTP resend failed for ${whatsappPhone}: ${err.message}`));
 
     res.status(200).json({ success: true, message: 'OTP resent successfully' });
   } catch (err) {
@@ -332,15 +334,16 @@ const forgotPassword = async (req, res, next) => {
     if (process.env.NODE_ENV !== 'production') {
       logger.info(`Password reset OTP for ${email}: ${otp.code}`);
     }
-    await sendEmail({
+    sendEmail({
       to: email,
       subject: 'Your CargoZent Password Reset OTP',
       text: `Your CargoZent OTP for password reset is ${otp.code}. It expires in 10 minutes.`,
-    });
+    }).catch((err) => logger.error(`Password reset email failed for ${email}: ${err.message}`));
 
     // Also send via WhatsApp (fire-and-forget — don't block the response)
     if (user.phone) {
-      const whatsappPhone = user.phone.length === 10 ? `91${user.phone}` : user.phone;
+      const cleanResetPhone = String(user.phone).replace(/\D/g, '').replace(/^0+/, '');
+      const whatsappPhone = cleanResetPhone.length === 10 ? `91${cleanResetPhone}` : cleanResetPhone;
       sendWhatsApp(
         whatsappPhone,
         `Your CargoZent OTP for password reset is *${otp.code}*. It expires in 10 minutes.`

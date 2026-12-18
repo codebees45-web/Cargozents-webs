@@ -9,6 +9,8 @@ const MONGO_OPTIONS = {
   serverSelectionTimeoutMS: 60000,
   connectTimeoutMS: 60000,
   socketTimeoutMS: 45000,
+  maxPoolSize: 10,
+  minPoolSize: 2,
   family: 4,
 };
 

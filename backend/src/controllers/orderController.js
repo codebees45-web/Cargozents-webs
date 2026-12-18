@@ -565,7 +565,35 @@ exports.getOrderTracking = async (req, res) => {
     // the real Vehicle doc up by registration number to get its current
     // currentLocation/locationUpdatedAt/isSharingLocation for the map.
     let vehicle = null;
-    if (order.vehicle?.registrationNumber) {
+    let pickup = null;
+    let drop = null;
+    let driver = order.driver ? { name: order.driver.name, phone: order.driver.phone } : null;
+
+    if (order.shipment) {
+      const Shipment = require("../models/Shipment");
+      const linkedShipment = await Shipment.findById(order.shipment)
+        .populate("assignedDriver", "name phone")
+        .populate("assignedVehicle", "registrationNumber type currentLocation locationUpdatedAt isSharingLocation");
+      if (linkedShipment) {
+        pickup = linkedShipment.pickup || null;
+        drop = linkedShipment.drop || null;
+        if (!driver && linkedShipment.assignedDriver) {
+          driver = { name: linkedShipment.assignedDriver.name, phone: linkedShipment.assignedDriver.phone };
+        }
+        if (linkedShipment.assignedVehicle) {
+          vehicle = {
+            id: linkedShipment.assignedVehicle._id,
+            registrationNumber: linkedShipment.assignedVehicle.registrationNumber,
+            type: linkedShipment.assignedVehicle.type,
+            currentLocation: linkedShipment.assignedVehicle.currentLocation || null,
+            locationUpdatedAt: linkedShipment.assignedVehicle.locationUpdatedAt || null,
+            isSharingLocation: linkedShipment.assignedVehicle.isSharingLocation || false,
+          };
+        }
+      }
+    }
+
+    if (!vehicle && order.vehicle?.registrationNumber) {
       const Vehicle = require("../models/Vehicle");
       const liveVehicle = await Vehicle.findOne({
         registrationNumber: order.vehicle.registrationNumber,
@@ -587,7 +615,9 @@ exports.getOrderTracking = async (req, res) => {
       order,
       tracking: {
         status: currentStatus,
-        driver: order.driver ? { name: order.driver.name, phone: order.driver.phone } : null,
+        pickup,
+        drop,
+        driver,
         vehicle,
         timeline: order.tracking?.timeline || [],
       },

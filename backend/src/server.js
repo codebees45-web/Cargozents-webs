@@ -257,16 +257,19 @@ const listenOnPort = (port) =>
 const startServer = async () => {
   try {
     await connectDB();
-    if (process.env.WHATSAPP_ENABLED === 'true') {
-      initWhatsApp();
-    } else {
-      logger.info('WhatsApp client is disabled (set WHATSAPP_ENABLED=true to enable)');
-    }
 
     const PORT = process.env.PORT || 5000;
     server = await listenOnPort(PORT);
     logger.info(`Server running on port ${PORT}`);
     console.log(`Server running on port ${PORT}`);
+
+    // Start WhatsApp in the background after HTTP is listening so first-time
+    // login/signup requests are never delayed by Puppeteer startup.
+    if (process.env.WHATSAPP_ENABLED === 'true') {
+      setTimeout(() => initWhatsApp(), 2000).unref();
+    } else {
+      logger.info('WhatsApp client is disabled (set WHATSAPP_ENABLED=true to enable)');
+    }
   } catch (err) {
     if (err.code === 'EADDRINUSE') {
       logger.error(`Port ${process.env.PORT || 5000} is still in use. Close other backend terminals and run npm run dev again.`);

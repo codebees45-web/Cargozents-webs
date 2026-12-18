@@ -1,0 +1,11 @@
+{
+  "name": "cargozents-workspace",
+  "private": true,
+  "scripts": {
+    "screenshots": "node scripts/capture-screens.js"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "playwright": "^1.66.0"
+  }
+}

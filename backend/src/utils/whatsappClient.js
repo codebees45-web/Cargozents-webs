@@ -143,12 +143,14 @@ const initWhatsApp = () => {
  * Process queued messages
  */
 const processMessageQueue = async () => {
-  while (messageQueue.length > 0) {
+  while (messageQueue.length > 0 && client && isReady) {
     const { phone, message, callback } = messageQueue.shift();
     try {
-      const chatId = `${phone}@c.us`;
+      const digits = String(phone).replace(/\D/g, '');
+      const numberId = typeof client.getNumberId === 'function' ? await client.getNumberId(digits) : null;
+      const chatId = numberId?._serialized || `${digits}@c.us`;
       await client.sendMessage(chatId, message);
-      logger.info(`[WHATSAPP] Queued message sent to ${phone}`);
+      logger.info(`[WHATSAPP] Queued message sent to ${digits}`);
       callback?.(true);
     } catch (err) {
       logger.error(`[WHATSAPP] Failed to send queued message to ${phone}: ${err.message}`);
@@ -170,27 +172,33 @@ const sendWhatsApp = async (phone, message) => {
     return false;
   }
 
-  try {
-    await Promise.race([
-      initPromise || initWhatsApp(),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('[WHATSAPP] Initialization timeout')), 30000)
-      ),
-    ]);
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return false;
 
-    if (!client || !isReady) {
-      logger.warn('[WHATSAPP] Client not ready. Queueing message for later.');
-      return new Promise((resolve) => {
-        messageQueue.push({ phone, message, callback: resolve });
-      });
+  try {
+    if (!initPromise) {
+      initWhatsApp();
     }
 
-    const chatId = `${phone}@c.us`;
+    if (!client || !isReady) {
+      logger.warn(`[WHATSAPP] Client not ready yet (scan QR if needed). Queuing message for ${digits}.`);
+      if (messageQueue.length < 50) {
+        messageQueue.push({ phone: digits, message });
+      }
+      return false;
+    }
+
+    const numberId = typeof client.getNumberId === 'function' ? await client.getNumberId(digits) : null;
+    if (typeof client.getNumberId === 'function' && !numberId) {
+      logger.warn(`[WHATSAPP] Number ${digits} is not registered on WhatsApp`);
+      return false;
+    }
+    const chatId = numberId?._serialized || `${digits}@c.us`;
     await client.sendMessage(chatId, message);
-    logger.info(`[WHATSAPP] Sent to ${phone}`);
+    logger.info(`[WHATSAPP] Sent to ${digits}`);
     return true;
   } catch (err) {
-    logger.error(`[WHATSAPP] Failed to send to ${phone}: ${err.message}`);
+    logger.error(`[WHATSAPP] Failed to send to ${digits}: ${err.message}`);
 
     // If the browser frame is dead, wipe the client so it re-initializes next time
     if (err.message && err.message.toLowerCase().includes('detached')) {
@@ -201,10 +209,10 @@ const sendWhatsApp = async (phone, message) => {
       initPromise = null;
     }
 
-    // Queue the message for retry when client reconnects
-    return new Promise((resolve) => {
-      messageQueue.push({ phone, message, callback: resolve });
-    });
+    if (messageQueue.length < 50) {
+      messageQueue.push({ phone: digits, message });
+    }
+    return false;
   }
 };
 
