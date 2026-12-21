@@ -1,59 +1,36 @@
 import { useMemo } from "react";
 import { ReceiptIndianRupee } from "lucide-react";
+import { estimateFreightFare } from "../../utils/fareEstimate";
 
 export default function PriceBreakdown({
   distance = 0,
   selectedVehicle,
+  weight = 0,
+  goodsCategory = "",
+  fragile = false,
+  hazardous = false,
+  refrigerated = false,
+  deliveryType = "Standard",
   insurance = "Standard",
   couponDiscount = 0,
   onContinue,
 }) {
-  const pricing = useMemo(() => {
-    const km = Number(distance || 0);
-
-    const baseFare = 150;
-
-    const distanceCharge =
-      km * (selectedVehicle?.pricePerKm || 15);
-
-    const fuelSurcharge = Math.round(distanceCharge * 0.08);
-
-    const tollCharges =
-      km > 80 ? Math.round(km * 1.5) : 0;
-
-    const insuranceCharge =
-      insurance === "Premium"
-        ? 250
-        : insurance === "Standard"
-        ? 100
-        : 0;
-
-    const platformFee = 50;
-
-    const subtotal =
-      baseFare +
-      distanceCharge +
-      fuelSurcharge +
-      tollCharges +
-      insuranceCharge +
-      platformFee;
-
-    const gst = Math.round(subtotal * 0.18);
-
-    const total =
-      subtotal + gst - couponDiscount;
-
-    return {
-      baseFare,
-      distanceCharge,
-      fuelSurcharge,
-      tollCharges,
-      insuranceCharge,
-      platformFee,
-      gst,
-      total,
-    };
-  }, [distance, selectedVehicle, insurance, couponDiscount]);
+  const pricing = useMemo(
+    () =>
+      estimateFreightFare({
+        distance,
+        vehicleType: selectedVehicle?.name || "Mini Truck",
+        weight,
+        goodsCategory,
+        fragile,
+        hazardous,
+        refrigerated,
+        deliveryType,
+        insurance,
+        couponDiscount,
+      }),
+    [distance, selectedVehicle, weight, goodsCategory, fragile, hazardous, refrigerated, deliveryType, insurance, couponDiscount]
+  );
 
   const Row = ({ label, value }) => (
     <div className="flex justify-between items-center py-2">
@@ -95,40 +72,24 @@ export default function PriceBreakdown({
 
       <div className="mt-8 space-y-1">
 
-        <Row
-          label="Base Fare"
-          value={pricing.baseFare}
-        />
-
-        <Row
-          label="Distance Charge"
-          value={pricing.distanceCharge}
-        />
-
-        <Row
-          label="Fuel Surcharge"
-          value={pricing.fuelSurcharge}
-        />
-
-        <Row
-          label="Toll Charges"
-          value={pricing.tollCharges}
-        />
-
-        <Row
-          label="Insurance"
-          value={pricing.insuranceCharge}
-        />
-
-        <Row
-          label="Platform Fee"
-          value={pricing.platformFee}
-        />
-
-        <Row
-          label="GST (18%)"
-          value={pricing.gst}
-        />
+        <Row label="Base Fare" value={pricing.baseFare} />
+        <Row label="Distance Charge" value={pricing.distanceCharge} />
+        {pricing.weightCharge > 0 && (
+          <Row label="Weight Charge" value={pricing.weightCharge} />
+        )}
+        {pricing.categoryCharge > 0 && (
+          <Row label={`Product Handling (${goodsCategory || "Cargo"})`} value={pricing.categoryCharge} />
+        )}
+        {pricing.handlingCharge > 0 && (
+          <Row label="Special Handling" value={pricing.handlingCharge} />
+        )}
+        <Row label="Fuel Surcharge (10%)" value={pricing.fuelSurcharge} />
+        <Row label="Estimated Toll Charges" value={pricing.tollCharge} />
+        {pricing.expressCharge > 0 && (
+          <Row label={`${deliveryType} Delivery`} value={pricing.expressCharge} />
+        )}
+        <Row label="Insurance" value={pricing.insuranceCharge} />
+        <Row label="GST (5% GTA)" value={pricing.gst} />
 
         {couponDiscount > 0 && (
 

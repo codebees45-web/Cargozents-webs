@@ -195,8 +195,12 @@ export default function BookShipment() {
     try {
       const pricing = await pricingService.calculatePrice({
         distance,
-        vehicleType: selectedVehicle.name, // Use .type if your vehicle object has a type property
+        vehicleType: selectedVehicle.name,
         weight: Number(formData.weight),
+        goodsCategory: formData.goodsCategory,
+        fragile: formData.fragile,
+        hazardous: formData.hazardous,
+        refrigerated: formData.refrigerated,
         insurance: formData.insurance,
         deliveryType: formData.deliveryType,
         couponDiscount: Number(formData.couponDiscount || 0),
@@ -255,6 +259,10 @@ export default function BookShipment() {
     selectedVehicle,
     distance,
     formData.weight,
+    formData.goodsCategory,
+    formData.fragile,
+    formData.hazardous,
+    formData.refrigerated,
     formData.insurance,
     formData.deliveryType,
     formData.couponDiscount,
@@ -457,6 +465,12 @@ export default function BookShipment() {
             <PriceBreakdown
               distance={distance}
               selectedVehicle={selectedVehicle}
+              weight={Number(formData.weight)}
+              goodsCategory={formData.goodsCategory}
+              fragile={formData.fragile}
+              hazardous={formData.hazardous}
+              refrigerated={formData.refrigerated}
+              deliveryType={formData.deliveryType}
               insurance={formData.insurance}
               couponDiscount={formData.couponDiscount || 0}
               onContinue={step < TOTAL_STEPS ? nextStep : undefined}

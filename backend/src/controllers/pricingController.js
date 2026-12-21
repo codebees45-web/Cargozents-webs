@@ -1,45 +1,62 @@
 const VEHICLE_PRICING = {
   Bike: {
-    baseFare: 50,
-    perKm: 8,
+    baseFare: 60,
+    perKm: 9,
     maxWeight: 20,
   },
 
   "Mini Truck": {
-    baseFare: 200,
-    perKm: 18,
+    baseFare: 400,
+    perKm: 24,
     maxWeight: 1500,
   },
 
   "Pickup Truck": {
-    baseFare: 350,
-    perKm: 22,
+    baseFare: 500,
+    perKm: 28,
     maxWeight: 3000,
   },
 
+  "Light Commercial Truck": {
+    baseFare: 700,
+    perKm: 34,
+    maxWeight: 3500,
+  },
+
   "Container Truck": {
-    baseFare: 800,
-    perKm: 35,
+    baseFare: 1200,
+    perKm: 48,
     maxWeight: 15000,
   },
 
   Trailer: {
-    baseFare: 1200,
-    perKm: 50,
+    baseFare: 1800,
+    perKm: 65,
     maxWeight: 30000,
   },
+};
 
-  "Light Commercial Truck": {
-    baseFare: 500,
-    perKm: 26,
-    maxWeight: 3500,
-  },
+const CATEGORY_SURCHARGE = {
+  "Construction Materials": 200,
+  "Industrial Equipment": 250,
+  "Medical Supplies": 300,
+  Furniture: 180,
+  Electronics: 150,
+  "Food & Grocery": 150,
+  "Agricultural Products": 150,
+  "Automobile Parts": 150,
+  Textiles: 100,
+  Others: 0,
 };
 
 const calculatePricing = ({
   distance,
   vehicleType,
   weight,
+  goodsCategory = "",
+  fragile = false,
+  hazardous = false,
+  refrigerated = false,
   insurance = "Standard",
   deliveryType = "Standard",
   couponDiscount = 0,
@@ -65,20 +82,24 @@ const calculatePricing = ({
   }
 
   const baseFare = vehicle.baseFare;
+  const distanceCharge = Math.round(dist * vehicle.perKm);
 
-  const distanceCharge = dist * vehicle.perKm;
+  // Weight-based charge: ₹150 per 500 kg block (covers extra fuel & axle wear)
+  const weightCharge = Math.ceil(wt / 500) * 150;
 
-  const weightCharge =
-    wt > 1000
-      ? Math.ceil(wt / 1000) * 50
-      : 0;
+  // Product / category handling surcharge
+  const categoryCharge = CATEGORY_SURCHARGE[goodsCategory] || 0;
 
-  const fuelSurcharge = Math.round(distanceCharge * 0.08);
+  // Special handling add-ons
+  const handlingCharge =
+    (fragile ? 150 : 0) +
+    (hazardous ? 400 : 0) +
+    (refrigerated ? 350 : 0);
 
-  const tollCharge =
-    dist > 100
-      ? Math.round(dist * 1.5)
-      : 0;
+  const fuelSurcharge = Math.round(distanceCharge * 0.1);
+
+  // Highway toll estimate kicks in above 25 km (e.g., city outer-ring / NH plazas)
+  const tollCharge = dist > 25 ? Math.max(120, Math.round(dist * 2.5)) : 0;
 
   const insuranceCharge =
     insurance === "Premium"
@@ -98,12 +119,15 @@ const calculatePricing = ({
     baseFare +
     distanceCharge +
     weightCharge +
+    categoryCharge +
+    handlingCharge +
     fuelSurcharge +
     tollCharge +
     insuranceCharge +
     expressCharge;
 
-  const gst = Math.round(subtotal * 0.18);
+  // Indian Goods Transport Agency (GTA) road freight GST: 5%
+  const gst = Math.round(subtotal * 0.05);
 
   const total = Math.max(0, subtotal + gst - Number(couponDiscount || 0));
 
@@ -111,6 +135,8 @@ const calculatePricing = ({
     baseFare,
     distanceCharge,
     weightCharge,
+    categoryCharge,
+    handlingCharge,
     fuelSurcharge,
     tollCharge,
     insuranceCharge,

@@ -7,6 +7,7 @@ import {
   IndianRupee,
   CheckCircle2,
 } from "lucide-react";
+import { estimateFreightFare } from "../../utils/fareEstimate";
 
 const vehicleDatabase = [
   {
@@ -14,7 +15,7 @@ const vehicleDatabase = [
     name: "Pickup Truck",
     capacity: 750,
     maxVolume: 80,
-    pricePerKm: 14,
+    pricePerKm: 28,
     eta: "35 mins",
     insurance: true,
   },
@@ -23,7 +24,7 @@ const vehicleDatabase = [
     name: "Mini Truck",
     capacity: 1500,
     maxVolume: 180,
-    pricePerKm: 18,
+    pricePerKm: 24,
     eta: "28 mins",
     insurance: true,
   },
@@ -32,7 +33,7 @@ const vehicleDatabase = [
     name: "Light Commercial Truck",
     capacity: 3500,
     maxVolume: 450,
-    pricePerKm: 26,
+    pricePerKm: 34,
     eta: "32 mins",
     insurance: true,
   },
@@ -41,7 +42,7 @@ const vehicleDatabase = [
     name: "Container Truck",
     capacity: 12000,
     maxVolume: 1200,
-    pricePerKm: 40,
+    pricePerKm: 48,
     eta: "45 mins",
     insurance: true,
   },
@@ -68,14 +69,23 @@ export default function VehicleRecommendation({
           item.maxVolume >= volume
       ) || vehicleDatabase[vehicleDatabase.length - 1];
 
-    const estimatedPrice = Math.round(
-      vehicle.pricePerKm * Math.max(distance, 25)
-    );
+    const fare = estimateFreightFare({
+      distance: Math.max(distance, 1),
+      vehicleType: vehicle.name,
+      weight,
+      goodsCategory: formData.goodsCategory,
+      fragile: formData.fragile,
+      hazardous: formData.hazardous,
+      refrigerated: formData.refrigerated,
+      insurance: formData.insurance,
+      deliveryType: formData.deliveryType,
+      couponDiscount: Number(formData.couponDiscount || 0),
+    });
 
     return {
       vehicle,
       volume,
-      estimatedPrice,
+      estimatedPrice: fare.total,
     };
   }, [formData, distance]);
 
