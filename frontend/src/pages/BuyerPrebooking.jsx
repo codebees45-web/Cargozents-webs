@@ -10,7 +10,6 @@ const fmt = (iso) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const Badge = ({ children, variant = 'default' }) => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const cls = {
     default: 'bg-secondary/40 text-primary/70',
     warning: 'bg-warning/15 text-warning',

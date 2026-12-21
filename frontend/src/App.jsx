@@ -526,14 +526,6 @@ function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/admin/notifications"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminNotifications />
-                  </ProtectedRoute>
-                }
-              />
 
               {/* Shared Routes */}
               <Route
@@ -595,7 +587,24 @@ function App() {
               </Route>
 
               {/* Fallback Missing Page Handling */}
-              <Route path="*" element={<div className="p-10 text-white bg-background min-h-screen">Page under construction</div>} />
+              <Route
+                path="*"
+                element={
+                  <div className="min-h-[100dvh] flex flex-col items-center justify-center p-8 text-center bg-bg-primary text-text-primary">
+                    <p className="text-sm font-semibold uppercase tracking-widest text-emerald-500 mb-2">404</p>
+                    <h1 className="text-3xl font-bold mb-3">Page not found</h1>
+                    <p className="text-sm opacity-75 max-w-md mb-6">
+                      The page you are looking for does not exist or has been moved.
+                    </p>
+                    <a
+                      href="/"
+                      className="px-5 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold transition-colors"
+                    >
+                      Back to Home
+                    </a>
+                  </div>
+                }
+              />
             </Routes>
           </BrowserRouter>
         </CartProvider>

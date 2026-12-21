@@ -1,10 +1,8 @@
-import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 import { printInvoice } from "../../utils/printInvoice";
 
 export default function Invoices() {
-  const { t } = useTranslation(['dashboard', 'common']);
   const [invoices, setInvoices] = useState([]);
 
   useEffect(() => {

@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 import FormInput from "../../components/common/FormInput";
@@ -50,7 +49,6 @@ function persistAddresses(addresses) {
 }
 
 export default function SavedAddresses() {
-  const { t } = useTranslation(['dashboard', 'common']);
   const [addresses, setAddresses] = useState(loadAddresses);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);

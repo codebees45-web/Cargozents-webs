@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FileText, Cpu, CheckCircle } from 'lucide-react';
+import { FileText, Cpu } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-const AIDocumentScanner = ({ onScanComplete, file }) => {
+const AIDocumentScanner = ({ onScanComplete }) => {
   const { isDark } = useTheme();
 
   useEffect(() => {

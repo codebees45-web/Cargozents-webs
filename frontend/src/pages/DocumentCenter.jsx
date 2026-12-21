@@ -208,7 +208,7 @@ const DocumentCenter = () => {
               value={docForm.type}
               onChange={(e) => setDocForm({ ...docForm, type: e.target.value, vehicleId: '' })}
               options={Object.entries(DOC_TYPES)
-                .filter(([_, conf]) => (user?.role === 'driver' || user?.role === 'agency') ? true : !conf.vehicleScoped)
+                .filter(([, conf]) => (user?.role === 'driver' || user?.role === 'agency') ? true : !conf.vehicleScoped)
                 .map(([value, { label }]) => ({ value, label }))}
             />
             {isVehicleScoped && (user?.role === 'driver' || user?.role === 'agency') && (

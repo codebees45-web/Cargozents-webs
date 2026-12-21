@@ -1,9 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import DashboardLayout from "../../components/common/DashboardLayout";
 
 export default function BuyerProfile() {
-  const { t } = useTranslation(['dashboard', 'common']);
   const [profile, setProfile] = useState({
     firstName: "Nagaraj",
     lastName: "K",

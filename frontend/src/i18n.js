@@ -56,8 +56,8 @@ i18n
       escapeValue: false, // not needed for react as it escapes by default
     },
     backend: {
-      // Lazy load from the specific namespace JSON
-      loadPath: '/locales/{{lng}}/{{ns}}.json?v=' + new Date().getTime(),
+      // Lazy load from the specific namespace JSON with a stable cache key
+      loadPath: `/locales/{{lng}}/{{ns}}.json?v=${import.meta.env.VITE_APP_VERSION || '1.0.0'}`,
     },
     detection: {
       order: ['localStorage', 'navigator'],

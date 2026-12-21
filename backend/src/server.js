@@ -8,6 +8,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const rateLimit = require("express-rate-limit");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
@@ -304,7 +305,17 @@ app.use(
 );
 
 app.use(express.json({ limit: '15mb' }));
-app.use(morgan("dev"));
+app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+
+const globalApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === "/health",
+  message: { success: false, message: "Too many requests, please try again later." },
+});
+app.use("/api", globalApiLimiter);
 
 // Health check
 app.get("/api/health", (req, res) => {

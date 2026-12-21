@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TruckLoader from '../components/common/TruckLoader';
@@ -31,7 +30,6 @@ const SearchBox = ({ value, onChange, placeholder }) => (
 );
 
 const BulkBar = ({ count, onClear, children }) => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   if (count === 0) return null;
   return (
     <div className="mb-3 flex items-center justify-between rounded-lg border border-primary/20 bg-accent/20 px-4 py-2">
@@ -47,7 +45,6 @@ const BulkBar = ({ count, onClear, children }) => {
 };
 
 const DocumentRow = ({ doc, selected, onToggle, onReviewed }) => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
@@ -137,7 +134,6 @@ const DocumentRow = ({ doc, selected, onToggle, onReviewed }) => {
 };
 
 const AdminDrivers = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [tab, setTab] = useState('documents');
   const [documents, setDocuments] = useState(null);
   const [vehicles, setVehicles] = useState(null);

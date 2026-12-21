@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { useTranslation } from 'react-i18next';
 import DashboardLayout from '../components/common/DashboardLayout';
@@ -13,17 +12,6 @@ import StatusDoughnutChart from '../components/dashboard/StatusDoughnutChart';
 import { PieChart } from 'lucide-react';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
-
-const STATUS_HEX_COLORS = {
-  requested: '#94A3B8',
-  assigned: '#60A5FA',
-  accepted: '#38BDF8',
-  rejected: '#F87171',
-  picked_up: '#FBBF24',
-  in_transit: '#FB923C',
-  delivered: '#34D399',
-  cancelled: '#94A3B8',
-};
 
 const getStatusKey = (status) => {
   if (!status) return status;

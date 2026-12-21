@@ -7,12 +7,15 @@ const isNonLocalhostDev =
 
 export const getApiBaseUrl = () => {
   if (isNonLocalhostDev) return '/api';
-  return import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  return import.meta.env.DEV ? 'http://localhost:5000/api' : '/api';
 };
 
 export const getSocketUrl = () => {
   if (isNonLocalhostDev && typeof window !== 'undefined') return window.location.origin;
-  return (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/api$/, '');
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL.replace(/\/api$/, '');
+  if (!import.meta.env.DEV && typeof window !== 'undefined') return window.location.origin;
+  return 'http://localhost:5000';
 };
 
 const api = axios.create({

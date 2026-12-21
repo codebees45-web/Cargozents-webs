@@ -1,11 +1,9 @@
-import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from "react";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { getProfile, updateProfile } from "../services/authService";
 
 export default function Profile() {
-  const { t } = useTranslation(['dashboard', 'common']);
   const { isDark } = useTheme();
   const { user, updateUser } = useAuth();
   const [saving, setSaving] = useState(false);

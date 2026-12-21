@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import socket from '../../services/socketService';
-import { Phone, PhoneOff, Mic, MicOff } from 'lucide-react';
 
 /**
  * A WebRTC Voice Calling Modal.

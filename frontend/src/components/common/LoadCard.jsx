@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import api from '../../services/api';
 import DriverTripMap from './DriverTripMap';
-import ChatPanel from '../chat/ChatPanel';
 
 // Statuses where the driver is actively en route and should be able to
 // see the route map and share their live GPS position.
