@@ -1,54 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DashboardLayout from '../components/common/DashboardLayout';
+import CargozentsMap from '../components/common/CargozentsMap';
 import api from '../services/api';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import { useFleetTracking } from '../hooks/useLiveTracking';
-import { useTheme } from '../context/ThemeContext';
-import { getTileConfig } from '../utils/mapTiles';
-import MapStyleToggle from '../components/common/MapStyleToggle';
-
-const MapResizeHandler = () => {
-  const map = useMap();
-  useEffect(() => {
-    const onResize = () => map.invalidateSize();
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onResize);
-    };
-  }, [map]);
-  return null;
-};
-
-const defaultIcon = L.icon({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIcon2x,
-  shadowUrl: markerShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
-L.Marker.prototype.options.icon = defaultIcon;
-
-const truckIcon = (color) =>
-  L.divIcon({
-    className: '',
-    html: `<div style="background:${color};width:22px;height:22px;border-radius:50%;border:3px solid #1B4D3E;display:flex;align-items:center;justify-content:center;font-size:12px;">🚚</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  });
-
-const LIVE_ICON = truckIcon('#00E676');
-const STALE_ICON = truckIcon('#FBBF24');
-const OFFLINE_ICON = truckIcon('#94A3B8');
 
 const INDIA_CENTER = [20.5937, 78.9629];
 const POLL_INTERVAL_MS = 60000;
@@ -57,10 +13,10 @@ const isRealPoint = (coords) =>
   Array.isArray(coords) && coords.length === 2 && !(coords[0] === 0 && coords[1] === 0);
 const toLatLng = (coords) => (isRealPoint(coords) ? [coords[1], coords[0]] : null);
 
-const iconFor = (freshnessText) => {
-  if (freshnessText === 'Live') return LIVE_ICON;
-  if (freshnessText.startsWith('Updated')) return STALE_ICON;
-  return OFFLINE_ICON;
+const colorFor = (freshnessText) => {
+  if (freshnessText === 'Live') return '#00E676';
+  if (freshnessText.startsWith('Updated')) return '#FBBF24';
+  return '#94A3B8';
 };
 
 /**
@@ -71,9 +27,6 @@ const iconFor = (freshnessText) => {
  * spans the whole platform.
  */
 const AdminLiveMap = () => {
-  const { isDark } = useTheme();
-  const [mapMode, setMapMode] = useState('street');
-  const tile = getTileConfig(isDark, mapMode);
   const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [vehicles, setVehicles] = useState(null);
   const [density, setDensity] = useState(null);
@@ -161,64 +114,33 @@ const AdminLiveMap = () => {
 
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 
-      <div className="relative min-h-[300px] lg:min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
-        <MapStyleToggle mode={mapMode} onChange={setMapMode} />
-        <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom className="h-[55dvh] min-h-[300px] sm:h-[420px] lg:h-[520px] w-full">
-          <MapResizeHandler />
-          <TileLayer
-            key={`${isDark ? 'd' : 'l'}-${mapMode}`}
-            attribution={tile.attribution}
-            url={tile.url}
-            {...(tile.subdomains ? { subdomains: tile.subdomains } : {})}
-            maxZoom={tile.maxZoom}
-          />
-          {showHeatmap && density && (
-            <>
-              {density.trucks?.map((coord, idx) => (
-                <CircleMarker
-                  key={`truck-${idx}`}
-                  center={[coord[1], coord[0]]}
-                  radius={20}
-                  fillColor="#00E676"
-                  color="#00E676"
-                  weight={1}
-                  opacity={0.3}
-                  fillOpacity={0.2}
-                />
-              ))}
-              {density.shipments?.map((coord, idx) => (
-                <CircleMarker
-                  key={`shipment-${idx}`}
-                  center={[coord[1], coord[0]]}
-                  radius={25}
-                  fillColor="#EF4444"
-                  color="#EF4444"
-                  weight={1}
-                  opacity={0.4}
-                  fillOpacity={0.3}
-                />
-              ))}
-            </>
-          )}
-
-          {!showHeatmap && located.map((v, idx) => {
-            const freshness = formatLocationFreshness(v);
-            return (
-              <Marker key={v._id} position={points[idx]} icon={iconFor(freshness.text)}>
-                <Popup>
-                  <strong>{v.registrationNumber}</strong> ({v.type})
-                  <br />
-                  Driver: {v.driver?.name || 'Unassigned'}
-                  {v.driver?.phone && ` · ${v.driver.phone}`}
-                  <br />
-                  Agency: {v.agency?.name || '—'}
-                  <br />
-                  {freshness.text}
-                </Popup>
-              </Marker>
-            );
-          })}
-        </MapContainer>
+      <div className="min-h-[300px] lg:min-h-[520px] w-full">
+        <CargozentsMap
+          center={located.length === 0 ? INDIA_CENTER : null}
+          zoom={5}
+          height="520px"
+          markers={useMemo(() => {
+            if (showHeatmap) return [];
+            return located.map((v, idx) => {
+              const freshness = formatLocationFreshness(v);
+              return {
+                id: v._id,
+                lat: points[idx][0],
+                lng: points[idx][1],
+                isVehicle: true,
+                color: colorFor(freshness.text),
+                label: `${v.registrationNumber} (${v.type}) · Driver: ${v.driver?.name || 'Unassigned'} · ${freshness.text}`,
+              };
+            });
+          }, [showHeatmap, located, points])}
+          heatCircles={useMemo(() => {
+            if (!showHeatmap || !density) return [];
+            return [
+              ...(density.trucks || []).map((c) => ({ lat: c[1], lng: c[0], radius: 20, color: '#00E676', opacity: 0.25 })),
+              ...(density.shipments || []).map((c) => ({ lat: c[1], lng: c[0], radius: 25, color: '#EF4444', opacity: 0.3 })),
+            ];
+          }, [showHeatmap, density])}
+        />
       </div>
 
       {vehicles !== null && located.length === 0 && (
