@@ -212,6 +212,26 @@ export default function OrderDetails() {
             Track Shipment
           </button>
 
+          {(() => {
+            const coords = isProduct
+              ? order.deliveryAddress?.location?.coordinates?.length === 2
+                ? [order.deliveryAddress.location.coordinates[1], order.deliveryAddress.location.coordinates[0]]
+                : null
+              : order.delivery?.latitude != null && order.delivery?.longitude != null
+              ? [order.delivery.latitude, order.delivery.longitude]
+              : null;
+            return coords ? (
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${coords[0]},${coords[1]}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center rounded-lg border border-primary/20 px-6 py-3 text-primary hover:bg-primary/5"
+              >
+                Open Exact Pin in Google Maps
+              </a>
+            ) : null;
+          })()}
+
           {!isDelivered && !isCancelled && (
             <button
               onClick={handleCancel}

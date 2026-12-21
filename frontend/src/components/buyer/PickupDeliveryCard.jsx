@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { ArrowLeftRight, Navigation, Loader2 } from "lucide-react";
+import { ArrowLeftRight, Navigation, Loader2, MapPin } from "lucide-react";
 import GoogleAddressInput from "../common/GoogleAddressInput";
+import ExactPinMapPicker from "../common/ExactPinMapPicker";
 
 export default function PickupDeliveryCard({
   formData,
+  handleChange,
   swapLocations,
   onPickupSelect,
   onDeliverySelect,
@@ -13,6 +15,8 @@ export default function PickupDeliveryCard({
 }) {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState("");
+  const [showPickupPin, setShowPickupPin] = useState(false);
+  const [showDeliveryPin, setShowDeliveryPin] = useState(true);
 
   const useCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -87,22 +91,43 @@ export default function PickupDeliveryCard({
             onAddressSelect={onPickupSelect}
           />
 
-          <button
-            type="button"
-            onClick={useCurrentLocation}
-            disabled={locating}
-            className="mt-3 flex items-center gap-2 text-primary text-sm disabled:opacity-60"
-          >
-            {locating ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Navigation size={16} />
-            )}
-            {locating ? "Detecting location..." : "Use Current Location"}
-          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={useCurrentLocation}
+              disabled={locating}
+              className="flex items-center gap-2 text-primary text-sm disabled:opacity-60"
+            >
+              {locating ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Navigation size={16} />
+              )}
+              {locating ? "Detecting location..." : "Use Current Location"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPickupPin((v) => !v)}
+              className="flex items-center gap-1.5 text-sm text-primary/80 hover:text-primary hover:underline"
+            >
+              <MapPin size={15} />
+              {showPickupPin ? "Hide Pin Map" : "Pin Exact Pickup Gate on Map"}
+            </button>
+          </div>
 
           {locateError && (
             <p className="mt-1 text-xs text-danger">{locateError}</p>
+          )}
+
+          {showPickupPin && (
+            <ExactPinMapPicker
+              lat={formData.pickupLatitude}
+              lng={formData.pickupLongitude}
+              label="Pickup"
+              markerType="pickup"
+              onPick={onPickupSelect}
+            />
           )}
 
         </div>
@@ -135,6 +160,41 @@ export default function PickupDeliveryCard({
             placeholder="Search delivery location"
             onAddressSelect={onDeliverySelect}
           />
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowDeliveryPin((v) => !v)}
+              className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              <MapPin size={15} />
+              {showDeliveryPin ? "Hide Exact Pin Map" : "Pin Exact House / Gate on Map"}
+            </button>
+          </div>
+
+          {showDeliveryPin && (
+            <ExactPinMapPicker
+              lat={formData.deliveryLatitude}
+              lng={formData.deliveryLongitude}
+              label="Delivery"
+              markerType="drop"
+              onPick={onDeliverySelect}
+            />
+          )}
+
+          <div className="mt-3">
+            <label className="block text-xs font-medium text-[#5B7A70] mb-1">
+              Landmark / Gate / Unloading Hint (for interstate drivers)
+            </label>
+            <input
+              type="text"
+              name="deliveryLandmark"
+              value={formData.deliveryLandmark || ""}
+              onChange={handleChange}
+              placeholder="e.g., Opposite HP Petrol Bunk, Blue Gate #2, call before entry"
+              className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-primary"
+            />
+          </div>
 
         </div>
 

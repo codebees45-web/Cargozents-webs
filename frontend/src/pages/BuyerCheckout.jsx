@@ -7,6 +7,7 @@ import FormInput from '../components/common/FormInput';
 import EmptyState from '../components/common/EmptyState';
 import DeliveryContact from '../components/buyer/DeliveryContact';
 import GoogleAddressInput from '../components/common/GoogleAddressInput';
+import ExactPinMapPicker from '../components/common/ExactPinMapPicker';
 import { useCart } from '../context/CartContext';
 import api from '../services/api';
 
@@ -34,7 +35,7 @@ const BuyerCheckout = () => {
   const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
-  const [address, setAddress] = useState({ line1: '', city: '', state: '', pincode: '', lat: '', lng: '' });
+  const [address, setAddress] = useState({ line1: '', city: '', state: '', pincode: '', landmark: '', lat: '', lng: '' });
   const [contact, setContact] = useState({ receiverName: '', receiverPhone: '' });
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
@@ -229,6 +230,7 @@ const BuyerCheckout = () => {
           city: address.city,
           state: address.state,
           pincode: address.pincode,
+          ...(address.landmark ? { landmark: address.landmark } : {}),
           contactName: contact.receiverName,
           contactPhone: contact.receiverPhone,
           ...(coords
@@ -454,6 +456,33 @@ const BuyerCheckout = () => {
                   onChange={(e) => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
                   placeholder={t('dashboard:auto.600001', "600001")}
                 />
+                <FormInput
+                  label="LANDMARK / GATE (FOR DRIVER)"
+                  name="landmark"
+                  value={address.landmark}
+                  onChange={(e) => setAddress({ ...address, landmark: e.target.value })}
+                  placeholder="e.g., Opp. HP Petrol Bunk, Blue Gate #2"
+                />
+                <div className="sm:col-span-2">
+                  <ExactPinMapPicker
+                    lat={address.lat}
+                    lng={address.lng}
+                    label="Delivery"
+                    markerType="drop"
+                    height="240px"
+                    onPick={({ latitude, longitude, address: full, city, state, pincode }) => {
+                      setAddress((a) => ({
+                        ...a,
+                        lat: latitude,
+                        lng: longitude,
+                        line1: full || a.line1,
+                        city: city || a.city,
+                        state: state || a.state,
+                        pincode: pincode || a.pincode,
+                      }));
+                    }}
+                  />
+                </div>
               </div>
             </div>
 

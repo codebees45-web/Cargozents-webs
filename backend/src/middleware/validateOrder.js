@@ -3,6 +3,8 @@ const { z } = require("zod");
 const orderSchema = z.object({
   pickup: z.object({
     address: z.string().min(5, "Pickup address is required"),
+    latitude: z.number().optional(),
+    longitude: z.number().optional(),
   }),
 
   delivery: z.object({
@@ -11,6 +13,8 @@ const orderSchema = z.object({
     contactPhone: z
       .string()
       .regex(/^[6-9]\d{9}$/, "Invalid mobile number"),
+    latitude: z.number().optional(),
+    longitude: z.number().optional(),
   }),
 
   goods: z.object({

@@ -61,6 +61,7 @@ export default function BookShipment() {
 
     deliveryLatitude: "",
     deliveryLongitude: "",
+    deliveryLandmark: "",
 
     goodsName: "",
     goodsCategory: "",
@@ -99,12 +100,18 @@ export default function BookShipment() {
           const payload = {
             pickup: {
               address: formData.pickupAddress,
+              ...(formData.pickupLatitude !== "" ? { latitude: Number(formData.pickupLatitude) } : {}),
+              ...(formData.pickupLongitude !== "" ? { longitude: Number(formData.pickupLongitude) } : {}),
             },
 
             delivery: {
-              address: formData.deliveryAddress,
+              address: formData.deliveryLandmark
+                ? `${formData.deliveryAddress} (Landmark: ${formData.deliveryLandmark})`
+                : formData.deliveryAddress,
               contactName: formData.receiverName,
               contactPhone: formData.receiverPhone,
+              ...(formData.deliveryLatitude !== "" ? { latitude: Number(formData.deliveryLatitude) } : {}),
+              ...(formData.deliveryLongitude !== "" ? { longitude: Number(formData.deliveryLongitude) } : {}),
             },
 
             goods: {
