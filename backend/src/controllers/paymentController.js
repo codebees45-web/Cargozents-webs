@@ -49,13 +49,14 @@ exports.createPayment = async (req, res) => {
       receipt: order.orderId,
     });
 
+    if (!order.payment) order.payment = {};
     order.payment.razorpayOrderId = razorpayOrder.id;
     await order.save();
 
     res.json({
       success: true,
       razorpayOrder,
-      key: process.env.RAZORPAY_KEY_ID,
+      key: (process.env.RAZORPAY_KEY_ID || "").trim(),
     });
   } catch (err) {
     res.status(500).json({
@@ -84,7 +85,7 @@ exports.verifyPayment = async (req, res) => {
     const body = razorpay_order_id + "|" + razorpay_payment_id;
 
     const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .createHmac("sha256", (process.env.RAZORPAY_KEY_SECRET || "").trim())
       .update(body)
       .digest("hex");
 

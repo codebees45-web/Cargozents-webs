@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useTheme } from '../../context/ThemeContext';
 import { getMapStyle } from '../../utils/mapTiles';
 import MapStyleToggle from './MapStyleToggle';
+
+// Vite bundles/pre-bundles maplibre-gl away from its sibling worker file,
+// so explicitly register the bundled worker URL for both dev and prod.
+maplibregl.setWorkerUrl(workerUrl);
 
 const toLngLat = (pt) => {
   if (!pt) return null;
@@ -124,6 +129,13 @@ const CargozentsMap = ({
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+
+    map.on('error', (e) => {
+      // Surface tile/style/worker errors in dev so blank maps are never silent.
+      if (import.meta.env.DEV) {
+        console.error('[CargozentsMap]', e?.error || e);
+      }
+    });
 
     map.on('click', (e) => {
       if (onMapClickRef.current) {

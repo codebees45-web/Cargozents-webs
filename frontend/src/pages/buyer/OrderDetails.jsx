@@ -5,6 +5,7 @@ import StatusBadge from "../../components/buyer/StatusBadge";
 import TruckLoader from "../../components/common/TruckLoader";
 import RazorpayButton from "../../components/payment/RazorpayButton";
 import orderService from "../../services/orderService";
+import { flash } from "../../utils/flash";
 
 const PRODUCT_STATUS_LABELS = {
   placed: "Placed",
@@ -50,7 +51,7 @@ export default function OrderDetails() {
       await orderService.cancelOrder(orderId);
       load();
     } catch (err) {
-      alert(err.response?.data?.message || "Could not cancel this order.");
+      flash.error(err.response?.data?.message || "Could not cancel this order.");
     } finally {
       setCancelling(false);
     }
@@ -196,7 +197,7 @@ export default function OrderDetails() {
             orderId={order._id}
             amount={amount}
             onSuccess={() => {
-              alert("Payment successful.");
+              flash.success("Payment successful!");
               load();
             }}
           />

@@ -95,11 +95,13 @@ import BuyerPrebooking from './pages/BuyerPrebooking';
 import ShipperPrebooking from './pages/ShipperPrebooking';
 import DriverPrebooking from './pages/DriverPrebooking';
 import AgencyPrebooking from './pages/AgencyPrebooking';
+import FlashContainer from './components/common/FlashContainer';
 
 function App() {
   return (
     <AuthProvider>
       <CartProvider>
+        <FlashContainer />
         <BrowserRouter>
           <Routes>
             {/* Public Routes */}

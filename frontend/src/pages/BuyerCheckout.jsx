@@ -60,19 +60,49 @@ const BuyerCheckout = () => {
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      setError('Geolocation is not available in this browser — enter coordinates manually.');
+      setError('Geolocation is not available in this browser — enter address manually.');
       return;
     }
+    setError('');
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setAddress((a) => ({ ...a, lat: pos.coords.latitude, lng: pos.coords.longitude }));
-        setLocating(false);
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setAddress((a) => ({ ...a, lat, lng }));
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (data) {
+            const addr = data.address || {};
+            const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || '';
+            const state = addr.state || '';
+            const pincode = (addr.postcode || '').replace(/\D/g, '').slice(0, 6);
+            const line1 =
+              data.display_name ||
+              [addr.house_number, addr.road, addr.suburb || addr.neighbourhood, city].filter(Boolean).join(', ');
+            setAddress((a) => ({
+              ...a,
+              lat,
+              lng,
+              line1: line1 || a.line1,
+              city: city || a.city,
+              state: state || a.state,
+              pincode: pincode || a.pincode,
+            }));
+          }
+        } catch {
+          // Coordinates are still saved even if reverse-geocoding fails offline
+        } finally {
+          setLocating(false);
+        }
       },
       () => {
-        setError('Could not read your location — enter coordinates manually.');
+        setError('Could not read your location — please type your address manually.');
         setLocating(false);
-      }
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 

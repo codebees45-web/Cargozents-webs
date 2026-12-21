@@ -17,6 +17,7 @@ import pricingService from "../../services/pricingService";
 import mapsService from "../../services/mapsService";
 import AIRouteVisualizer from "../../components/buyer/AIRouteVisualizer";
 import AIPricePredictor from "../../components/common/AIPricePredictor";
+import { flash } from "../../utils/flash";
 
 const mapBuyerVehicleToBackendType = (name) => {
   if (!name) return 'other';
@@ -71,6 +72,7 @@ export default function BookShipment() {
     length: "",
     width: "",
     height: "",
+    isBulkMaterial: false,
 
     fragile: false,
     hazardous: false,
@@ -112,9 +114,9 @@ export default function BookShipment() {
               weight: Number(formData.weight),
 
               dimensions: {
-                length: Number(formData.length),
-                width: Number(formData.width),
-                height: Number(formData.height),
+                length: Number(formData.length) || 0,
+                width: Number(formData.width) || 0,
+                height: Number(formData.height) || 0,
               },
 
               fragile: formData.fragile,
@@ -150,7 +152,13 @@ export default function BookShipment() {
 
           console.error(err);
 
-          alert(err.response?.data?.message || "Booking Failed");
+          const firstErr = err.response?.data?.errors?.[0];
+          const detail = firstErr
+            ? `${firstErr.path?.join(".") || "Field"}: ${firstErr.message}`
+            : null;
+          flash.error(
+            detail || err.response?.data?.message || "Booking failed. Please check all required fields."
+          );
 
         } finally {
 
@@ -164,10 +172,13 @@ export default function BookShipment() {
 
     setFormData((prev) => ({
       ...prev,
-      [name]:
-        type === "checkbox"
-          ? checked
-          : value,
+      [name]: type === "checkbox" ? checked : value,
+      ...(name === "goodsCategory" && value === "Construction Materials"
+        ? { isBulkMaterial: true, length: "0", width: "0", height: "0" }
+        : {}),
+      ...(name === "isBulkMaterial" && checked
+        ? { length: "0", width: "0", height: "0" }
+        : {}),
     }));
   };
 
@@ -184,7 +195,7 @@ export default function BookShipment() {
         couponDiscount: Number(formData.couponDiscount || 0),
       });
 
-      setEstimatedPrice(pricing.total);
+      setEstimatedPrice(pricing?.pricing?.total ?? pricing?.total ?? 0);
     } catch (err) {
       console.error("Price calculation failed:", err);
     }

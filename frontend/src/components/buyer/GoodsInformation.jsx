@@ -150,10 +150,27 @@ export default function GoodsInformation({
 
       <div className="mt-8">
 
-        <h3 className="font-semibold text-primary mb-4">
-          Package Dimensions
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 className="font-semibold text-primary">
+            Package Dimensions <span className="text-xs font-normal text-[#5B7A70]">(Optional for bulk materials)</span>
+          </h3>
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-primary cursor-pointer select-none">
+            <input
+              type="checkbox"
+              name="isBulkMaterial"
+              checked={Boolean(formData.isBulkMaterial)}
+              onChange={handleChange}
+              className="accent-primary h-4 w-4"
+            />
+            Bulk / Loose Material (Sand, Bricks, Cement, etc.)
+          </label>
+        </div>
 
+        {formData.isBulkMaterial ? (
+          <div className="rounded-lg border border-primary/15 bg-primary/5 px-4 py-3 text-sm text-[#5B7A70]">
+            Dimensions are not required for bulk or loose loads like M-Sand, Bricks, Cement, or Aggregates. Pricing and truck matching will use your total weight ({formData.weight || 0} KG).
+          </div>
+        ) : (
         <div className="grid md:grid-cols-3 gap-5">
 
           <div>
@@ -214,6 +231,7 @@ export default function GoodsInformation({
           </div>
 
         </div>
+        )}
 
       </div>
 

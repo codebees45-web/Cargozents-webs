@@ -569,9 +569,18 @@ exports.getOrderTracking = async (req, res) => {
     let drop = null;
     let driver = order.driver ? { name: order.driver.name, phone: order.driver.phone } : null;
 
-    if (order.shipment) {
+    const rawShipmentId =
+      order.shipment && typeof order.shipment === "object" && order.shipment._id
+        ? order.shipment._id
+        : order.shipment;
+    const isValidShipmentId =
+      Boolean(rawShipmentId) &&
+      (typeof rawShipmentId === "string" || typeof rawShipmentId.toHexString === "function") &&
+      require("mongoose").Types.ObjectId.isValid(rawShipmentId);
+
+    if (isValidShipmentId) {
       const Shipment = require("../models/Shipment");
-      const linkedShipment = await Shipment.findById(order.shipment)
+      const linkedShipment = await Shipment.findById(rawShipmentId)
         .populate("assignedDriver", "name phone")
         .populate("assignedVehicle", "registrationNumber type currentLocation locationUpdatedAt isSharingLocation");
       if (linkedShipment) {

@@ -123,11 +123,15 @@ const BuyerOrderTracking = () => {
         </div>
       )}
 
-      {order?.shipment && (
-        <ShipmentChatWidget
-          shipmentId={typeof order.shipment === 'object' ? order.shipment._id : order.shipment}
-        />
-      )}
+      {(() => {
+        const sid =
+          order?.shipment && typeof order.shipment === 'object'
+            ? order.shipment._id
+            : order?.shipment;
+        return typeof sid === 'string' && /^[a-f\d]{24}$/i.test(sid) ? (
+          <ShipmentChatWidget shipmentId={sid} />
+        ) : null;
+      })()}
     </DashboardLayout>
   );
 };

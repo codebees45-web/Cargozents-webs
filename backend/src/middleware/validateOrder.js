@@ -19,11 +19,14 @@ const orderSchema = z.object({
     quantity: z.number().positive(),
     weight: z.number().positive(),
 
-    dimensions: z.object({
-      length: z.number().positive(),
-      width: z.number().positive(),
-      height: z.number().positive(),
-    }),
+    dimensions: z
+      .object({
+        length: z.number().min(0).optional().default(0),
+        width: z.number().min(0).optional().default(0),
+        height: z.number().min(0).optional().default(0),
+      })
+      .optional()
+      .default({ length: 0, width: 0, height: 0 }),
 
     fragile: z.boolean(),
     hazardous: z.boolean(),
