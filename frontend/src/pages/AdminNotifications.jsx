@@ -30,7 +30,10 @@ const AdminNotifications = () => {
     api
       .get('/admin/notifications')
       .then(({ data }) => setHistory(data.notifications || []))
-      .catch(() => setHistoryError('Could not load sent notifications right now.'));
+      .catch((err) => {
+        setHistory([]);
+        setHistoryError(err?.response?.data?.message || 'Could not load sent notifications right now.');
+      });
   };
 
   useEffect(loadHistory, []);

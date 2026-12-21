@@ -1,6 +1,9 @@
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { useTheme } from '../../context/ThemeContext';
+import { getTileConfig } from '../../utils/mapTiles';
+import MapStyleToggle from './MapStyleToggle';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -86,6 +89,9 @@ const FitBounds = ({ points }) => {
  * mistaken for a real shipment's location by whoever's looking at it.
  */
 const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
+  const { isDark } = useTheme();
+  const [mapMode, setMapMode] = useState('street');
+  const tile = getTileConfig(isDark, mapMode);
   const pickup = tracking?.pickup?.location?.coordinates;
   const drop = tracking?.drop?.location?.coordinates;
   const vehicleCoords = tracking?.vehicle?.currentLocation?.coordinates;
@@ -114,10 +120,14 @@ const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
 
   return (
     <div className={`relative h-[55dvh] min-h-[280px] lg:h-[400px] w-full rounded-lg overflow-hidden ${className}`}>
+      <MapStyleToggle mode={mapMode} onChange={setMapMode} />
       <MapContainer center={points[0]} zoom={12} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          key={`${isDark ? 'd' : 'l'}-${mapMode}`}
+          attribution={tile.attribution}
+          url={tile.url}
+          {...(tile.subdomains ? { subdomains: tile.subdomains } : {})}
+          maxZoom={tile.maxZoom}
         />
         <FitBounds points={points} />
 

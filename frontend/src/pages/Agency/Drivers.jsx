@@ -9,9 +9,13 @@ export default function AgencyDrivers() {
   const [busyId, setBusyId] = useState(null);
 
   const load = () => {
+    setError('');
     getAgencyDrivers()
       .then(({ data }) => setDrivers(data.drivers || []))
-      .catch(() => setError('Could not load your drivers right now.'));
+      .catch((err) => {
+        setDrivers([]);
+        setError(err?.response?.data?.message || 'Could not load your drivers right now.');
+      });
   };
 
   useEffect(() => {

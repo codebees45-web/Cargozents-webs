@@ -26,9 +26,17 @@ const AvailableTrucks = () => {
   const [busyId, setBusyId] = useState(null);
 
   const load = () => {
+    setError('');
     getAgencyTrucks()
       .then(({ data }) => setTrucks(data.trucks || []))
-      .catch(() => setError('Could not load your fleet right now.'));
+      .catch((err) => {
+        setTrucks([]);
+        setError(
+          err?.response?.status === 403
+            ? 'Your current session is not authorized as an agency. Log in with an agency account (or use separate browser profiles for multiple roles).'
+            : 'Could not load your fleet right now.'
+        );
+      });
   };
 
   useEffect(() => {

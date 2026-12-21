@@ -69,8 +69,10 @@ const DriverPrebooking = () => {
           ? '✅ You\'re now visible for pre-booking on your return leg!'
           : '✅ Empty-return flag cleared.'
       );
-    } catch {
-      setToggleMsg('⚠️ Could not update — please try again.');
+    } catch (err) {
+      setToggleMsg(
+        `⚠️ ${err.response?.data?.message || 'Could not update — please try again.'}`
+      );
     } finally {
       setToggling(false);
     }
@@ -125,7 +127,7 @@ const DriverPrebooking = () => {
 
       {/* How it works explainer */}
       <div className="mb-6 flex items-start gap-3 rounded-xl border border-primary/10 bg-secondary/10 px-5 py-4">
-        <span className="mt-0.5 text-lg">💡</span>
+        <span className="mt-0.5 text-lg"></span>
         <div>
           <p className="text-sm font-semibold text-primary">{t('dashboard:auto.howprebookingwo', "How Pre-Booking Works for Drivers")}</p>
           <ul className="mt-1.5 space-y-1 text-xs text-[#5B7A70]">
@@ -133,7 +135,7 @@ const DriverPrebooking = () => {
             <li>2. Our AI scans for shippers posting loads near your drop point.</li>
             <li>3. Admin pre-books you to a new load <span className="font-semibold text-warning">before you even finish your current trip</span>.</li>
             <li>4. The load shows up here — you accept/reject once you're free.</li>
-            <li>5. No dead miles. More loads per day. Higher earnings. 🚛</li>
+            <li>5. No dead miles. More loads per day. Higher earnings. </li>
           </ul>
         </div>
       </div>
@@ -199,7 +201,7 @@ const DriverPrebooking = () => {
       {/* Current Active Loads */}
       {activeLoads.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 font-display text-base font-semibold text-primary">🚛 Currently Active</h2>
+          <h2 className="mb-3 font-display text-base font-semibold text-primary"> Currently Active</h2>
           <div className="space-y-3">
             {activeLoads.map((s) => (
               <div key={s._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4">

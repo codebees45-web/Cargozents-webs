@@ -37,9 +37,23 @@ api.interceptors.response.use(
   (error) => {
     const isAuthRoute = error.config?.url?.includes('/auth/');
     if (error.response?.status === 401 && !isAuthRoute) {
-      localStorage.removeItem('loadshare_token');
-      localStorage.removeItem('loadshare_user');
-      window.location.href = '/login';
+      const currentToken = localStorage.getItem('loadshare_token');
+      const sentAuth =
+        error.config?.headers?.Authorization ||
+        error.config?.headers?.authorization;
+      const sentToken =
+        typeof sentAuth === 'string' && sentAuth.startsWith('Bearer ')
+          ? sentAuth.slice(7)
+          : null;
+
+      // Only clear the session if the 401 came from the currently active token.
+      // This prevents a stale/in-flight request from an earlier session or
+      // another tab from logging out a freshly logged-in user.
+      if (currentToken && sentToken && sentToken === currentToken) {
+        localStorage.removeItem('loadshare_token');
+        localStorage.removeItem('loadshare_user');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

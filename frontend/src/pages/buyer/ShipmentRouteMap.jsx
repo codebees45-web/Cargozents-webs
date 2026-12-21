@@ -1,7 +1,10 @@
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import useTracking from "../../hooks/useTracking";
+import { useTheme } from "../../context/ThemeContext";
+import { getTileConfig } from "../../utils/mapTiles";
+import MapStyleToggle from "../../components/common/MapStyleToggle";
 
 // Leaflet's default marker icons break when bundled (Vite can't resolve
 // the image paths the library expects), so we rebuild them from CDN URLs.
@@ -72,6 +75,9 @@ export default function ShipmentRouteMap({ pickup, delivery, orderId }) {
 
   if (!pickup || !delivery) return null;
 
+  const { isDark } = useTheme();
+  const [mapMode, setMapMode] = useState("street");
+  const tile = getTileConfig(isDark, mapMode);
   const pickupLatLng = [pickup.lat, pickup.lng];
   const deliveryLatLng = [delivery.lat, delivery.lng];
   const driverLatLng = driverLocation ? [driverLocation.lat, driverLocation.lng] : null;
@@ -79,11 +85,15 @@ export default function ShipmentRouteMap({ pickup, delivery, orderId }) {
   const points = [pickupLatLng, deliveryLatLng, driverLatLng].filter(Boolean);
 
   return (
-    <div className="h-[55dvh] min-h-[280px] sm:h-[360px] lg:h-[400px] w-full overflow-hidden rounded-xl border border-primary/10">
+    <div className="relative h-[55dvh] min-h-[280px] sm:h-[360px] lg:h-[400px] w-full overflow-hidden rounded-xl border border-primary/10">
+      <MapStyleToggle mode={mapMode} onChange={setMapMode} />
       <MapContainer center={pickupLatLng} zoom={7} scrollWheelZoom className="h-full w-full">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          key={`${isDark ? "d" : "l"}-${mapMode}`}
+          attribution={tile.attribution}
+          url={tile.url}
+          {...(tile.subdomains ? { subdomains: tile.subdomains } : {})}
+          maxZoom={tile.maxZoom}
         />
         <FitBounds points={points} />
 

@@ -1,6 +1,9 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useTheme } from '../../context/ThemeContext';
+import { getTileConfig } from '../../utils/mapTiles';
+import MapStyleToggle from './MapStyleToggle';
 
 // Fix Leaflet's default marker icon paths (broken by bundlers like Vite)
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -57,8 +60,11 @@ const NoApiKeyMap = ({
   route = null,
   zoom = 12,
 }) => {
+  const { isDark } = useTheme();
+  const [mapMode, setMapMode] = useState('street');
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const tileLayerRef = useRef(null);
   const markersLayerRef = useRef(null);
   const routeLayerRef = useRef(null);
 
@@ -84,10 +90,11 @@ const NoApiKeyMap = ({
       zoomControl: true,
     });
 
-    // OpenStreetMap tile layer
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
+    const tileCfg = getTileConfig(isDark, mapMode);
+    tileLayerRef.current = L.tileLayer(tileCfg.url, {
+      attribution: tileCfg.attribution,
+      ...(tileCfg.subdomains ? { subdomains: tileCfg.subdomains } : {}),
+      maxZoom: tileCfg.maxZoom,
     }).addTo(map);
 
     markersLayerRef.current = L.layerGroup().addTo(map);
@@ -191,6 +198,21 @@ const NoApiKeyMap = ({
     }
   }, [center, markers.length]);
 
+  // Swap tile layer cleanly when theme or Street/Satellite mode changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+    const tileCfg = getTileConfig(isDark, mapMode);
+    tileLayerRef.current = L.tileLayer(tileCfg.url, {
+      attribution: tileCfg.attribution,
+      ...(tileCfg.subdomains ? { subdomains: tileCfg.subdomains } : {}),
+      maxZoom: tileCfg.maxZoom,
+    }).addTo(map);
+  }, [isDark, mapMode]);
+
   // Draw route polyline
   useEffect(() => {
     const map = mapRef.current;
@@ -213,11 +235,14 @@ const NoApiKeyMap = ({
   }, [route]);
 
   return (
-    <div
-      ref={containerRef}
-      style={{ height, width: '100%' }}
-      className="overflow-hidden rounded-xl border border-primary/10"
-    />
+    <div className="relative w-full" style={{ height }}>
+      <MapStyleToggle mode={mapMode} onChange={setMapMode} />
+      <div
+        ref={containerRef}
+        style={{ height: '100%', width: '100%' }}
+        className="overflow-hidden rounded-xl border border-primary/10"
+      />
+    </div>
   );
 };
 

@@ -15,14 +15,33 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Rehydrate session from localStorage on first load.
+  // Rehydrate session from localStorage on first load and stay in sync across tabs
+  // so logging in as another role in a different tab doesn't leave stale UI state.
   useEffect(() => {
-    const storedUser = localStorage.getItem('loadshare_user');
-    const token = localStorage.getItem('loadshare_token');
-    if (storedUser && token) {
-      setUser(withIds(JSON.parse(storedUser)));
-    }
+    const syncFromStorage = () => {
+      const storedUser = localStorage.getItem('loadshare_user');
+      const token = localStorage.getItem('loadshare_token');
+      if (storedUser && token) {
+        try {
+          setUser(withIds(JSON.parse(storedUser)));
+        } catch {
+          setUser(null);
+        }
+      } else {
+        setUser(null);
+      }
+    };
+
+    syncFromStorage();
     setLoading(false);
+
+    const handleStorage = (e) => {
+      if (e.key === 'loadshare_user' || e.key === 'loadshare_token' || e.key === null) {
+        syncFromStorage();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   const login = async (email, password) => {

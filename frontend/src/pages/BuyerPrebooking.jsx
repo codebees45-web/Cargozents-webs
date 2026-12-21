@@ -63,7 +63,10 @@ const BuyerPrebooking = () => {
             });
         });
       })
-      .catch(() => setError('Could not load your orders. Please try again.'));
+      .catch((err) => {
+        setOrders([]);
+        setError(err?.response?.data?.message || 'Could not load your orders. Please try again.');
+      });
   }, []);
 
   const freightOrders = orders?.filter((o) => o.orderType === 'shipment') || [];
@@ -173,7 +176,7 @@ const BuyerPrebooking = () => {
                         ))}
                       </div>
                       <p className="mt-3 text-[11px] text-[#5B7A70]">
-                        💡 Our admin will confirm the best pre-booking match for your shipment shortly.
+                         Our admin will confirm the best pre-booking match for your shipment shortly.
                         Pre-booked trucks typically arrive{' '}
                         <span className="font-semibold text-success">30-50% faster</span>.
                       </p>

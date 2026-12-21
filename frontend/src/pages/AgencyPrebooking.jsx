@@ -148,7 +148,7 @@ const AgencyPrebooking = () => {
 
       {/* Info Banner */}
       <div className="flex items-start gap-3 rounded-xl border border-primary/10 bg-secondary/10 px-5 py-4">
-        <span className="mt-0.5 text-lg">💡</span>
+        <span className="mt-0.5 text-lg"></span>
         <div>
           <p className="text-sm font-semibold text-primary">{t('dashboard:auto.howfleetprebook', "How Fleet Pre-Booking Works")}</p>
           <p className="mt-0.5 text-xs text-[#5B7A70]">
@@ -163,7 +163,7 @@ const AgencyPrebooking = () => {
       {/* In-Transit Trucks */}
       <section>
         <h3 className="mb-3 font-display text-base font-semibold text-primary">
-          🚛 Trucks In Transit
+          Trucks In Transit
           {inTransitShipments.length > 0 && (
             <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 font-mono-ls text-[11px] text-primary">
               {inTransitShipments.length}
@@ -264,7 +264,7 @@ const AgencyPrebooking = () => {
                           ))}
                         </div>
                         <p className="mt-3 text-[11px] text-[#5B7A70]">
-                          💡 The admin will review and confirm the best pre-booking match for this truck.
+                           The admin will review and confirm the best pre-booking match for this truck.
                           Pre-bookings eliminate dead return miles and maximise fleet revenue.
                         </p>
                       </div>

@@ -9,6 +9,9 @@ import DashboardLayout from '../components/common/DashboardLayout';
 import api from '../services/api';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import { useFleetTracking } from '../hooks/useLiveTracking';
+import { useTheme } from '../context/ThemeContext';
+import { getTileConfig } from '../utils/mapTiles';
+import MapStyleToggle from '../components/common/MapStyleToggle';
 
 const MapResizeHandler = () => {
   const map = useMap();
@@ -68,6 +71,9 @@ const iconFor = (freshnessText) => {
  * spans the whole platform.
  */
 const AdminLiveMap = () => {
+  const { isDark } = useTheme();
+  const [mapMode, setMapMode] = useState('street');
+  const tile = getTileConfig(isDark, mapMode);
   const { t } = useTranslation(['dashboard', 'common', 'shipment']);
   const [vehicles, setVehicles] = useState(null);
   const [density, setDensity] = useState(null);
@@ -155,12 +161,16 @@ const AdminLiveMap = () => {
 
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 
-      <div className="min-h-[300px] lg:min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
+      <div className="relative min-h-[300px] lg:min-h-[520px] w-full overflow-hidden rounded-xl border border-primary/10">
+        <MapStyleToggle mode={mapMode} onChange={setMapMode} />
         <MapContainer center={INDIA_CENTER} zoom={5} scrollWheelZoom className="h-[55dvh] min-h-[300px] sm:h-[420px] lg:h-[520px] w-full">
           <MapResizeHandler />
           <TileLayer
-            attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">${t('dashboard:auto.openstreetmap', "OpenStreetMap")}</a> contributors`}
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            key={`${isDark ? 'd' : 'l'}-${mapMode}`}
+            attribution={tile.attribution}
+            url={tile.url}
+            {...(tile.subdomains ? { subdomains: tile.subdomains } : {})}
+            maxZoom={tile.maxZoom}
           />
           {showHeatmap && density && (
             <>

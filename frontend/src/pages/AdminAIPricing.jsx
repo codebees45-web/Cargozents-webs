@@ -55,7 +55,10 @@ const AdminAIPricing = () => {
     aiPricingService
       .getModelStats()
       .then((data) => setModel(data))
-      .catch(() => setError("Could not load the pricing model status right now."));
+      .catch((err) => {
+        setModel({});
+        setError(err?.response?.data?.message || "Could not load the pricing model status right now.");
+      });
   }, []);
 
   useEffect(() => {

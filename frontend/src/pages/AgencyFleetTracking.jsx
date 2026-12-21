@@ -19,7 +19,10 @@ const AgencyFleetTracking = () => {
   const load = () => {
     getFleetVehicles()
       .then(({ data }) => setVehicles(data.vehicles || []))
-      .catch(() => setError('Could not load your fleet right now.'));
+      .catch((err) => {
+        setVehicles([]);
+        setError(err?.response?.data?.message || 'Could not load your fleet right now.');
+      });
   };
 
   useEffect(load, []);

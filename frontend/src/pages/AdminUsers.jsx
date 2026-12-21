@@ -27,7 +27,10 @@ const AdminUsers = () => {
     api
       .get('/admin/users', { params: { role: role || undefined } })
       .then(({ data }) => setUsers(data.users || []))
-      .catch(() => setError('Could not load users right now.'));
+      .catch((err) => {
+        setUsers([]);
+        setError(err?.response?.data?.message || 'Could not load users right now.');
+      });
   };
 
   useEffect(loadUsers, [role]);

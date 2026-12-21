@@ -18,7 +18,10 @@ const AdminPrebookings = () => {
     api
       .get('/shipments/prebooking-suggestions')
       .then(({ data }) => setSuggestions(data.suggestions || []))
-      .catch(() => setError('Could not load pre-booking suggestions.'));
+      .catch((err) => {
+        setSuggestions([]);
+        setError(err?.response?.data?.message || 'Could not load pre-booking suggestions.');
+      });
   };
 
   useEffect(load, []);

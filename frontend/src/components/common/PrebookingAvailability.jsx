@@ -91,7 +91,7 @@ const PrebookingAvailability = ({ pickupCity, pickupCoordinates, vehicleType, we
       </div>
 
       <p className="mt-3 text-[11px] text-[#5B7A70]">
-        💡 Pre-booked trucks often arrive <span className="font-semibold text-success">30-50% faster</span> and
+         Pre-booked trucks often arrive <span className="font-semibold text-success">30-50% faster</span> and
         may qualify for a <span className="font-semibold text-success">backhaul discount</span> since
         they&apos;re already in the area. The admin will confirm the best match shortly.
       </p>

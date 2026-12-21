@@ -1,6 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { useTheme } from '../../context/ThemeContext';
+import { getTileConfig } from '../../utils/mapTiles';
+import MapStyleToggle from './MapStyleToggle';
 
 // Leaflet's default marker icons break when bundled (webpack/vite can't
 // resolve the image paths it expects). This rebuilds them from CDN URLs
@@ -37,6 +40,9 @@ const RecenterMap = ({ center }) => {
 // with one end off-screen.
 const FitToMarkers = ({ points }) => {
   const map = useMap();
+  const lastKeyRef = useRef('');
+  const pointsKey = points.map((p) => `${p[0]},${p[1]}`).join('|');
+
   useEffect(() => {
     const refreshSize = () => map.invalidateSize();
     const timer = setTimeout(refreshSize, 200);
@@ -48,10 +54,23 @@ const FitToMarkers = ({ points }) => {
       window.removeEventListener('orientationchange', refreshSize);
     };
   }, [map]);
+
   useEffect(() => {
-    if (points.length < 2) return;
-    map.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
-  }, [JSON.stringify(points), map]);
+    if (points.length < 2 || lastKeyRef.current === pointsKey) return;
+    lastKeyRef.current = pointsKey;
+    map.fitBounds(L.latLngBounds(points), { padding: [32, 32], animate: false });
+  }, [pointsKey, points, map]);
+  return null;
+};
+
+const ClickHandler = ({ onMapClick }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (!onMapClick) return;
+    const handler = (e) => onMapClick(e.latlng.lat, e.latlng.lng);
+    map.on('click', handler);
+    return () => map.off('click', handler);
+  }, [map, onMapClick]);
   return null;
 };
 
@@ -72,31 +91,42 @@ const MapView = ({
   height = '400px',
   onMapClick = null,
 }) => {
-  const defaultCenter = center || (markers[0] ? [markers[0].lat, markers[0].lng] : [13.0827, 80.2707]); // Chennai fallback
-
-  const ClickHandler = () => {
-    const map = useMap();
-    useEffect(() => {
-      if (!onMapClick) return;
-      const handler = (e) => onMapClick(e.latlng.lat, e.latlng.lng);
-      map.on('click', handler);
-      return () => map.off('click', handler);
-    }, [map]);
-    return null;
-  };
+  const { isDark } = useTheme();
+  const [mapMode, setMapMode] = useState('street');
+  const tile = getTileConfig(isDark, mapMode);
+  const validMarkers = useMemo(
+    () => markers.filter((m) => Number.isFinite(m?.lat) && Number.isFinite(m?.lng)),
+    [markers]
+  );
+  const points = useMemo(() => validMarkers.map((m) => [m.lat, m.lng]), [validMarkers]);
+  const initialBounds = useMemo(
+    () => (!center && points.length >= 2 ? L.latLngBounds(points) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const defaultCenter = center || (validMarkers[0] ? [validMarkers[0].lat, validMarkers[0].lng] : [13.0827, 80.2707]); // Chennai fallback
 
   return (
-    <div style={{ height, width: '100%' }} className="overflow-hidden rounded-xl border border-primary/10">
-      <MapContainer center={defaultCenter} zoom={zoom} style={{ height: '100%', width: '100%' }}>
+    <div style={{ height, width: '100%' }} className="relative overflow-hidden rounded-xl border border-primary/10">
+      <MapStyleToggle mode={mapMode} onChange={setMapMode} />
+      <MapContainer
+        {...(initialBounds
+          ? { bounds: initialBounds, boundsOptions: { padding: [32, 32] } }
+          : { center: defaultCenter, zoom })}
+        style={{ height: '100%', width: '100%' }}
+      >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          key={`${isDark ? 'd' : 'l'}-${mapMode}`}
+          attribution={tile.attribution}
+          url={tile.url}
+          {...(tile.subdomains ? { subdomains: tile.subdomains } : {})}
+          maxZoom={tile.maxZoom}
         />
         <RecenterMap center={center} />
-        {!center && <FitToMarkers points={markers.map((m) => [m.lat, m.lng])} />}
-        <ClickHandler />
+        {!center && <FitToMarkers points={points} />}
+        <ClickHandler onMapClick={onMapClick} />
 
-        {markers.map((m) => (
+        {validMarkers.map((m) => (
           <Marker
             key={m.id}
             position={[m.lat, m.lng]}

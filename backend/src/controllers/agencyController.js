@@ -15,6 +15,7 @@ const getDashboard = async (req, res, next) => {
             (drivers.reduce((sum, d) => sum + (d.driverProfile?.rating || 0), 0) / fleetSize).toFixed(1)
           );
 
+    if (!req.user.agencyProfile) req.user.agencyProfile = {};
     if (req.user.agencyProfile.fleetSize !== fleetSize) {
       req.user.agencyProfile.fleetSize = fleetSize;
       req.user.markModified('agencyProfile');

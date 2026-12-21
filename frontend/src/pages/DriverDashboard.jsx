@@ -16,10 +16,12 @@ const StatField = ({ label, value }) => (
 );
 
 const DriverDashboard = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const { t } = useTranslation(['dashboard', 'common']);
   const [assignedLoads, setAssignedLoads] = useState(null);
   const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,7 +29,17 @@ const DriverDashboard = () => {
       .get('/shipments/assigned-to-me')
       .then((res) => !cancelled && setAssignedLoads(res.data.shipments || []))
       .catch(() => !cancelled && setAssignedLoads([]));
+    api
+      .get('/auth/me')
+      .then((res) => {
+        if (!cancelled && res.data?.user) {
+          setIsAvailable(res.data.user?.driverProfile?.isAvailable ?? false);
+          updateUser({ ...user, ...res.data.user });
+        }
+      })
+      .catch(() => {});
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateShipmentInList = (updated) => {
@@ -39,12 +51,24 @@ const DriverDashboard = () => {
   const deliveredLoads = assignedLoads?.filter((s) => s.status === 'delivered').length ?? 0;
 
   const toggleAvailability = async () => {
+    if (toggling) return;
     const next = !isAvailable;
+    setAvailabilityError('');
+    setToggling(true);
     setIsAvailable(next);
     try {
-      await api.patch('/drivers/availability', { isAvailable: next });
-    } catch {
+      const { data } = await api.patch('/drivers/availability', { isAvailable: next });
+      const saved = typeof data?.isAvailable === 'boolean' ? data.isAvailable : next;
+      setIsAvailable(saved);
+      updateUser({
+        ...user,
+        driverProfile: { ...(user?.driverProfile || {}), isAvailable: saved },
+      });
+    } catch (err) {
       setIsAvailable(!next); // revert on failure
+      setAvailabilityError(err.response?.data?.message || 'Could not update availability. Please try again.');
+    } finally {
+      setToggling(false);
     }
   };
 
@@ -61,10 +85,14 @@ const DriverDashboard = () => {
               ? t('dashboard:driver.visible', 'You’re visible for new loads') 
               : t('dashboard:driver.notVisible', 'You’re not accepting loads right now')}
           </p>
+          {availabilityError && (
+            <p className="mt-1 text-xs text-danger">{availabilityError}</p>
+          )}
         </div>
         <button
           onClick={toggleAvailability}
-          className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+          disabled={toggling}
+          className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${
             isAvailable ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
           }`}
         >

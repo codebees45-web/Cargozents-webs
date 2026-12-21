@@ -114,7 +114,10 @@ const AdminReports = () => {
         setRows(data.data);
         setMeta(data.meta);
       })
-      .catch(() => setRowsError('Could not load shipment records right now.'));
+      .catch((err) => {
+        setRows([]);
+        setRowsError(err?.response?.data?.message || 'Could not load shipment records right now.');
+      });
   }, [page, status, search]);
 
   // Fetch Version 2 Overview Analytics

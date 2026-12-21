@@ -158,7 +158,12 @@ const AdminDrivers = () => {
   const loadDrivers = () => api.get('/admin/drivers').then(({ data }) => setDrivers(data.drivers || []));
 
   useEffect(() => {
-    Promise.all([loadDocuments(), loadVehicles(), loadDrivers()]).catch(() => setError('Could not load verification data.'));
+    Promise.all([loadDocuments(), loadVehicles(), loadDrivers()]).catch((err) => {
+      setDocuments([]);
+      setVehicles([]);
+      setDrivers([]);
+      setError(err?.response?.data?.message || 'Could not load verification data.');
+    });
   }, []);
 
   const handleReviewed = (updatedDoc) => {

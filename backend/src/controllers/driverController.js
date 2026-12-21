@@ -105,7 +105,9 @@ const getMyDocuments = async (req, res, next) => {
 const setAvailability = async (req, res, next) => {
   try {
     const { isAvailable } = req.body;
+    if (!req.user.driverProfile) req.user.driverProfile = {};
     req.user.driverProfile.isAvailable = !!isAvailable;
+    req.user.markModified('driverProfile');
     await req.user.save();
     res.status(200).json({ success: true, isAvailable: req.user.driverProfile.isAvailable });
   } catch (err) {
@@ -154,8 +156,10 @@ const updateLocation = async (req, res, next) => {
 
     const now = new Date();
 
+    if (!req.user.driverProfile) req.user.driverProfile = {};
     req.user.driverProfile.currentLocation = { type: 'Point', coordinates };
     req.user.driverProfile.locationUpdatedAt = now;
+    req.user.markModified('driverProfile');
     await req.user.save();
 
     if (vehicleId) {
@@ -306,9 +310,9 @@ const requestPayout = async (req, res, next) => {
       assignedDriver: req.user._id,
       status: 'delivered',
     });
-    
+
     const totalEarnings = deliveredShipments.reduce((sum, s) => sum + (s.finalPrice ?? s.estimatedPrice ?? 0), 0);
-    
+
     const pastPayouts = await Payout.find({
       driver: req.user._id,
       status: { $ne: 'rejected' }
@@ -394,4 +398,4 @@ module.exports = {
   stopSharingLocation,
   getWallet,
   requestPayout,
-};
+};

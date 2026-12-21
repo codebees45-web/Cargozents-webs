@@ -197,7 +197,7 @@ const ShipperPrebooking = () => {
                         ))}
                       </div>
                       <p className="mt-3 text-[11px] text-[#5B7A70]">
-                        💡 The admin will review and confirm the best match. Pre-booked trucks arrive{' '}
+                         The admin will review and confirm the best match. Pre-booked trucks arrive{' '}
                         <span className="font-semibold text-success">30–50% faster</span> and may qualify for a backhaul discount.
                       </p>
                     </div>

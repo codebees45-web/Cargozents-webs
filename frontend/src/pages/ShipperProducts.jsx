@@ -74,8 +74,16 @@ const ShipperProducts = () => {
       .then(({ data }) => {
         if (!cancelled) setProducts(data.products || []);
       })
-      .catch(() => {
-        if (!cancelled) setError('Could not load your products right now.');
+      .catch((err) => {
+        if (!cancelled) {
+          setProducts([]);
+          const status = err?.response?.status;
+          if (status === 403) {
+            setError('Your current session is not authorized as a shipper. Please log in with a shipper account (or use separate browser profiles/incognito windows when testing multiple roles).');
+          } else {
+            setError(err?.response?.data?.message || 'Could not load your products right now.');
+          }
+        }
       });
     return () => {
       cancelled = true;

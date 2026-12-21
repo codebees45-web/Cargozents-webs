@@ -38,10 +38,18 @@ const AdminShipments = () => {
 
   const loadShipments = () => {
     setShipments(null);
+    setError('');
     api
       .get('/admin/shipments')
       .then(({ data }) => setShipments(data.shipments || []))
-      .catch(() => setError('Could not load shipments right now.'));
+      .catch((err) => {
+        setShipments([]);
+        setError(
+          err?.response?.status === 403
+            ? 'Your current session is not authorized as an admin. Log in with an admin account (or use separate browser profiles for multiple roles).'
+            : 'Could not load shipments right now.'
+        );
+      });
   };
 
   useEffect(loadShipments, []);
