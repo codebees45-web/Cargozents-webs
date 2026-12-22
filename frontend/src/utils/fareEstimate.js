@@ -81,5 +81,48 @@ export function estimateFreightFare({
     gst,
     subtotal,
     total,
+    meta: {
+      distance: dist,
+      perKm: vehicle.perKm,
+      weight: wt,
+      goodsCategory,
+      deliveryType,
+      couponDiscount: Number(couponDiscount || 0),
+    },
   };
+}
+
+/**
+ * Formats a duration value (seconds as number or numeric string, or an already
+ * formatted string like "1 hr 12 min") into a readable "X hr Y mins" string.
+ */
+export function formatDuration(value) {
+  if (value === null || value === undefined || value === "") return "--";
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === "--") return "--";
+    if (/[a-zA-Z]/.test(trimmed)) return trimmed;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed <= 0) return "--";
+    return formatDuration(parsed);
+  }
+  const totalSeconds = Number(value);
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return "--";
+
+  const totalMinutes = Math.max(1, Math.round(totalSeconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+
+  if (hours === 0) return `${mins} min${mins === 1 ? "" : "s"}`;
+  if (mins === 0) return `${hours} hr${hours === 1 ? "" : "s"}`;
+  return `${hours} hr${hours === 1 ? "" : "s"} ${mins} min${mins === 1 ? "" : "s"}`;
+}
+
+/**
+ * Formats a distance in km cleanly to 1 decimal place (e.g. "61.7 KM").
+ */
+export function formatDistance(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return "-- KM";
+  return `${num.toFixed(1)} KM`;
 }

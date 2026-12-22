@@ -369,6 +369,7 @@ export default function BookShipment() {
               <VehicleRecommendation
                 formData={formData}
                 distance={distance}
+                duration={duration}
                 onSelectVehicle={
                   setSelectedVehicle
                 }
@@ -389,6 +390,8 @@ export default function BookShipment() {
                 formData={formData}
                 selectedVehicle={selectedVehicle}
                 estimatedPrice={estimatedPrice}
+                distance={distance}
+                duration={duration}
                 onConfirm={submitBooking}
                 loading={loading}
               />
@@ -442,6 +445,7 @@ export default function BookShipment() {
               }
               distance={distance}
               eta={
+                duration ||
                 selectedVehicle?.eta ||
                 "--"
               }

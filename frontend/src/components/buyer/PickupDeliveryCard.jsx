@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeftRight, Navigation, Loader2, MapPin } from "lucide-react";
 import GoogleAddressInput from "../common/GoogleAddressInput";
 import ExactPinMapPicker from "../common/ExactPinMapPicker";
+import { formatDistance, formatDuration } from "../../utils/fareEstimate";
 
 export default function PickupDeliveryCard({
   formData,
@@ -211,9 +212,7 @@ export default function PickupDeliveryCard({
             <strong>
               {loadingDistance
                 ? "Calculating..."
-                : distance
-                ? `${distance.toFixed(1)} KM`
-                : "-- KM"}
+                : formatDistance(distance)}
             </strong>
 
           </div>
@@ -227,7 +226,7 @@ export default function PickupDeliveryCard({
             <strong>
               {loadingDistance
                 ? "Calculating..."
-                : duration || "--"}
+                : formatDuration(duration)}
             </strong>
 
           </div>

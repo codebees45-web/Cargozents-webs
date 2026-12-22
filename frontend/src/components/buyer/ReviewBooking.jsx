@@ -1,12 +1,36 @@
-import { Truck, MapPin, Package, User, IndianRupee } from "lucide-react";
+import { useMemo } from "react";
+import { Truck, MapPin, Package, User, IndianRupee, Clock3 } from "lucide-react";
+import { estimateFreightFare, formatDistance, formatDuration } from "../../utils/fareEstimate";
+import BillDetails from "./BillDetails";
 
 export default function ReviewBooking({
   formData,
   selectedVehicle,
   estimatedPrice,
+  distance = 0,
+  duration = "",
   onConfirm,
   loading = false,
 }) {
+  const fare = useMemo(
+    () =>
+      estimateFreightFare({
+        distance,
+        vehicleType: selectedVehicle?.name || "Mini Truck",
+        weight: Number(formData.weight || 0),
+        goodsCategory: formData.goodsCategory,
+        fragile: formData.fragile,
+        hazardous: formData.hazardous,
+        refrigerated: formData.refrigerated,
+        deliveryType: formData.deliveryType,
+        insurance: formData.insurance,
+        couponDiscount: Number(formData.couponDiscount || 0),
+      }),
+    [distance, selectedVehicle, formData]
+  );
+
+  const displayTotal = estimatedPrice || fare.total;
+
   return (
     <div className="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
 
@@ -134,23 +158,39 @@ export default function ReviewBooking({
 
         </div>
 
-        {/* Price */}
+        {/* Price / Swiggy-Zomato-style Bill Details */}
 
-        <div className="rounded-lg border border-primary/10 p-5">
+        <div className="rounded-lg border border-primary/10 p-5 md:col-span-2">
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-primary/10">
+            <div className="flex items-center gap-3">
+              <IndianRupee className="text-primary" size={20} />
+              <div>
+                <h3 className="font-semibold text-primary">
+                  Bill Details
+                </h3>
+                <p className="text-xs text-[#5B7A70]">
+                  Transparent breakdown for your trip
+                </p>
+              </div>
+            </div>
 
-            <IndianRupee className="text-primary" size={20} />
-
-            <h3 className="font-semibold">
-              Estimated Price
-            </h3>
-
+            {distance > 0 && (
+              <div className="flex items-center gap-3 text-xs text-[#5B7A70]">
+                <span>{formatDistance(distance)}</span>
+                {duration && (
+                  <span className="inline-flex items-center gap-1">
+                    <Clock3 size={13} />
+                    {formatDuration(duration)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
-          <h2 className="mt-4 text-3xl font-bold text-primary">
-            ₹ {estimatedPrice}
-          </h2>
+          <div className="mt-3">
+            <BillDetails pricing={{ ...fare, total: displayTotal }} />
+          </div>
 
         </div>
 

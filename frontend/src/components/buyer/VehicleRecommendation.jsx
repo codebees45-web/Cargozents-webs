@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Truck,
   Package,
@@ -6,8 +6,11 @@ import {
   Clock3,
   IndianRupee,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
-import { estimateFreightFare } from "../../utils/fareEstimate";
+import { estimateFreightFare, formatDuration } from "../../utils/fareEstimate";
+import BillDetails from "./BillDetails";
 
 const vehicleDatabase = [
   {
@@ -51,8 +54,11 @@ const vehicleDatabase = [
 export default function VehicleRecommendation({
   formData,
   distance = 0,
+  duration = "",
   onSelectVehicle,
 }) {
+  const [showBill, setShowBill] = useState(false);
+
   const recommendation = useMemo(() => {
     const weight = Number(formData.weight || 0);
 
@@ -85,6 +91,7 @@ export default function VehicleRecommendation({
     return {
       vehicle,
       volume,
+      fare,
       estimatedPrice: fare.total,
     };
   }, [formData, distance]);
@@ -151,14 +158,14 @@ export default function VehicleRecommendation({
 
             <InfoCard
               icon={<Clock3 size={18} />}
-              title="Estimated Arrival"
-              value={recommendation.vehicle.eta}
+              title="Estimated Travel Time"
+              value={duration ? formatDuration(duration) : recommendation.vehicle.eta}
             />
 
             <InfoCard
               icon={<IndianRupee size={18} />}
               title="Estimated Cost"
-              value={`₹ ${recommendation.estimatedPrice}`}
+              value={`₹ ${Number(recommendation.estimatedPrice || 0).toLocaleString("en-IN")}`}
             />
 
             <InfoCard
@@ -173,7 +180,27 @@ export default function VehicleRecommendation({
 
           </div>
 
-          <div className="mt-8 rounded-lg bg-background border border-primary/10 p-5">
+          {/* Swiggy / Zomato-style expandable Bill Details */}
+          <div className="mt-5 rounded-lg border border-primary/10 bg-background overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowBill((v) => !v)}
+              className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-primary hover:bg-primary/5 transition"
+            >
+              <span>How is ₹{Number(recommendation.estimatedPrice || 0).toLocaleString("en-IN")} calculated?</span>
+              <span className="inline-flex items-center gap-1 text-xs text-[#5B7A70]">
+                {showBill ? "Hide bill" : "View bill"}
+                {showBill ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              </span>
+            </button>
+            {showBill && (
+              <div className="border-t border-primary/10 px-4 py-3">
+                <BillDetails pricing={recommendation.fare} compact />
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 rounded-lg bg-background border border-primary/10 p-5">
 
             <h4 className="font-semibold text-primary mb-4">
               Recommendation Reason

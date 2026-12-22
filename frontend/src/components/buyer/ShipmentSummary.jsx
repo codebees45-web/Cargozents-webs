@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import {
   MapPin,
   Truck,
@@ -6,7 +7,11 @@ import {
   Clock3,
   IndianRupee,
   ShieldCheck,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
+import { estimateFreightFare, formatDistance, formatDuration } from "../../utils/fareEstimate";
+import BillDetails from "./BillDetails";
 
 export default function ShipmentSummary({
   formData,
@@ -15,6 +20,29 @@ export default function ShipmentSummary({
   distance = 0,
   eta = "--",
 }) {
+  const [showBill, setShowBill] = useState(false);
+
+  const fare = useMemo(
+    () =>
+      selectedVehicle && distance > 0
+        ? estimateFreightFare({
+            distance,
+            vehicleType: selectedVehicle.name,
+            weight: Number(formData.weight || 0),
+            goodsCategory: formData.goodsCategory,
+            fragile: formData.fragile,
+            hazardous: formData.hazardous,
+            refrigerated: formData.refrigerated,
+            deliveryType: formData.deliveryType,
+            insurance: formData.insurance,
+            couponDiscount: Number(formData.couponDiscount || 0),
+          })
+        : null,
+    [selectedVehicle, distance, formData]
+  );
+
+  const displayPrice = estimatedPrice || fare?.total || 0;
+
   return (
     <div className="sticky top-6 rounded-xl border border-primary/10 bg-white shadow-sm">
 
@@ -97,15 +125,15 @@ export default function ShipmentSummary({
         <Section
           icon={<MapPin size={18} />}
           title="Distance"
-          value={`${distance} KM`}
+          value={formatDistance(distance)}
         />
 
         {/* ETA */}
 
         <Section
           icon={<Clock3 size={18} />}
-          title="Estimated Delivery"
-          value={eta}
+          title="Estimated Travel Time"
+          value={formatDuration(eta)}
         />
 
         {/* Insurance */}
@@ -134,17 +162,35 @@ export default function ShipmentSummary({
               className="text-primary"
             />
 
-            <span className="font-medium text-primary">
-              Estimated Cost
-            </span>
+            <div>
+              <span className="font-medium text-primary block leading-tight">
+                Estimated Cost
+              </span>
+              {fare && (
+                <button
+                  type="button"
+                  onClick={() => setShowBill((v) => !v)}
+                  className="inline-flex items-center gap-1 text-[11px] text-[#5B7A70] hover:text-primary transition"
+                >
+                  {showBill ? "Hide bill details" : "View bill details"}
+                  {showBill ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
+              )}
+            </div>
 
           </div>
 
-          <span className="text-2xl font-bold text-primary">
-            ₹ {estimatedPrice}
+          <span className="text-2xl font-bold text-primary tabular-nums">
+            ₹ {Number(displayPrice).toLocaleString("en-IN")}
           </span>
 
         </div>
+
+        {showBill && fare && (
+          <div className="mt-4 rounded-lg border border-primary/10 bg-background p-3">
+            <BillDetails pricing={fare} compact />
+          </div>
+        )}
 
         <button
           className="mt-6 w-full rounded-lg bg-primary py-3 font-semibold text-white transition hover:opacity-90"
