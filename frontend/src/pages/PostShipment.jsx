@@ -29,8 +29,14 @@ const PostShipment = () => {
   ];
 
   const PAID_BY_OPTIONS = [
-    { value: 'shipper', label: t('shipment:paidBy.shipper', 'Shipper pays delivery') },
-    { value: 'buyer', label: t('shipment:paidBy.buyer', 'Buyer pays delivery') },
+    {
+      value: 'shipper',
+      label: t('shipment:paidBy.shipper', 'Sender pays (Prepaid by you)'),
+    },
+    {
+      value: 'buyer',
+      label: t('shipment:paidBy.buyer', 'Receiver pays on delivery (To-Pay)'),
+    },
   ];
 
   const [form, setForm] = useState({
@@ -103,16 +109,47 @@ const PostShipment = () => {
       setError(t('shipment:post.geoNotAvailable', 'Geolocation is not available in this browser — enter pickup coordinates manually.'));
       return;
     }
+    setError('');
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPickup((p) => ({ ...p, coordinates: [pos.coords.longitude, pos.coords.latitude] }));
-        setLocating(false);
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setPickup((p) => ({ ...p, coordinates: [lng, lat] }));
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${encodeURIComponent(
+            lat
+          )}&lon=${encodeURIComponent(lng)}`;
+          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (data) {
+            const addr = data.address || {};
+            const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || '';
+            const state = addr.state || '';
+            const pincode = (addr.postcode || '').replace(/\D/g, '').slice(0, 6);
+            const fullAddress =
+              data.display_name ||
+              [addr.house_number, addr.road, addr.suburb || addr.neighbourhood, city].filter(Boolean).join(', ');
+            setPickup((p) => ({
+              ...p,
+              coordinates: [lng, lat],
+              address: fullAddress || p.address,
+              city: city || p.city,
+              state: state || p.state,
+              pincode: pincode || p.pincode,
+            }));
+          }
+        } catch {
+          // Coordinates are already saved even if reverse-geocoding fails offline
+        } finally {
+          setLocating(false);
+        }
       },
       () => {
         setError(t('shipment:post.geoError', 'Could not read your location — enter pickup coordinates manually.'));
         setLocating(false);
-      }
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
@@ -348,7 +385,20 @@ const PostShipment = () => {
         )}
 
         <section className="grid gap-4 rounded-xl border border-primary/10 bg-secondary/10 p-5 sm:grid-cols-2">
-          <FormSelect label={t('shipment:post.payment', 'DELIVERY PAYMENT')} name="deliveryPaidBy" value={form.deliveryPaidBy} onChange={setField('deliveryPaidBy')} options={PAID_BY_OPTIONS} />
+          <div>
+            <FormSelect
+              label={t('shipment:post.payment', 'WHO PAYS DELIVERY CHARGES?')}
+              name="deliveryPaidBy"
+              value={form.deliveryPaidBy}
+              onChange={setField('deliveryPaidBy')}
+              options={PAID_BY_OPTIONS}
+            />
+            <p className="mt-1.5 text-[11px] text-[#5B7A70]">
+              {form.deliveryPaidBy === 'buyer'
+                ? 'The buyer/receiver will pay the transport fee when the load reaches them.'
+                : 'You (the shipper/sender) will pay the transport fee for this shipment.'}
+            </p>
+          </div>
           <label className="flex items-center gap-2 self-end pb-2.5">
             <input type="checkbox" checked={form.insuranceOpted} onChange={setField('insuranceOpted')} className="h-4 w-4 rounded border-primary/30 accent-accent" />
             <span className="text-sm text-primary">{t('shipment:post.insurance', 'Add shipment insurance')}</span>

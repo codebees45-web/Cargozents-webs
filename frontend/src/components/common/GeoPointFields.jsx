@@ -2,6 +2,27 @@ import { useState } from 'react';
 import FormInput from './FormInput';
 import MapView from './MapView';
 
+const roundCoord = (n) => Number(Number(n).toFixed(6));
+
+const reverseGeocode = async (lat, lng) => {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${encodeURIComponent(
+      lat
+    )}&lon=${encodeURIComponent(lng)}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const data = await res.json();
+    const addr = data?.address || {};
+    return {
+      address: data?.display_name || '',
+      city: addr.city || addr.town || addr.village || addr.county || addr.state_district || '',
+      state: addr.state || '',
+      pincode: (addr.postcode || '').replace(/\D/g, '').slice(0, 6),
+    };
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Captures one geoPoint (address/city/state/pincode/coordinates) for a
  * shipment's pickup or drop. Coordinates are required by the backend for
@@ -11,6 +32,7 @@ import MapView from './MapView';
  */
 const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) => {
   const [showPicker, setShowPicker] = useState(false);
+  const [resolving, setResolving] = useState(false);
   const set = (field) => (e) => onChange({ ...value, [field]: e.target.value });
   const setCoord = (index) => (e) => {
     const coords = [...value.coordinates];
@@ -20,8 +42,23 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
 
   const hasCoords = value.coordinates[0] !== '' && value.coordinates[1] !== '' && !(value.coordinates[0] === 0 && value.coordinates[1] === 0);
 
-  const handleMapClick = (lat, lng) => {
-    onChange({ ...value, coordinates: [lng, lat] });
+  const handleMapClick = async (lat, lng) => {
+    const rLat = roundCoord(lat);
+    const rLng = roundCoord(lng);
+    onChange({ ...value, coordinates: [rLng, rLat] });
+    setResolving(true);
+    const geo = await reverseGeocode(rLat, rLng);
+    setResolving(false);
+    if (geo) {
+      onChange({
+        ...value,
+        coordinates: [rLng, rLat],
+        address: geo.address || value.address,
+        city: geo.city || value.city,
+        state: geo.state || value.state,
+        pincode: geo.pincode || value.pincode,
+      });
+    }
   };
 
   const markerCenter = hasCoords ? [value.coordinates[1], value.coordinates[0]] : null;
@@ -35,7 +72,8 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
             <button
               type="button"
               onClick={onUseMyLocation}
-              className="min-h-[36px] font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
+              disabled={locating}
+              className="min-h-[36px] font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline disabled:opacity-60"
             >
               {locating ? 'LOCATING…' : 'USE MY LOCATION'}
             </button>
@@ -63,9 +101,13 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
         </div>
       </div>
 
+      {resolving && (
+        <p className="mt-2 text-[11px] text-[#5B7A70]">Fetching street address from map pin…</p>
+      )}
+
       {showPicker && (
         <div className="mt-4">
-          <p className="mb-2 text-[11px] text-[#5B7A70]">Click anywhere on the map to set this point's coordinates.</p>
+          <p className="mb-2 text-[11px] text-[#5B7A70]">Click anywhere on the map to set this point's address and coordinates.</p>
           <MapView
             markers={markerCenter ? [{ id: 'picked', lat: markerCenter[0], lng: markerCenter[1], label: value.address || label }] : []}
             center={markerCenter}
