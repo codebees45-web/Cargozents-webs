@@ -8,6 +8,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
+const { assertSeedAllowed } = require('./seedSafety');
 const User = require('../models/User');
 const Vehicle = require('../models/Vehicle');
 const Product = require('../models/Product');
@@ -29,6 +30,7 @@ const BENGALURU = [77.5946, 12.9716];
 const VELLORE_NH48 = [79.1325, 12.9165];
 
 async function seed() {
+  assertSeedAllowed('seedGrantDemo.js');
   await connectDB();
 
   const oldUsers = await User.find({ email: { $in: DEMO_EMAILS } }, '_id');

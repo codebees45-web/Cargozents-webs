@@ -44,6 +44,27 @@ const BulkBar = ({ count, onClear, children }) => {
   );
 };
 
+// Verification documents are private: fetch them through the authenticated
+// API and open the result as a blob, instead of linking to a public URL.
+const openDocumentFile = async (doc) => {
+  if (/^https?:\/\//i.test(doc.fileUrl || '')) {
+    window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  // Open the tab synchronously so popup blockers allow it.
+  const tab = window.open('', '_blank');
+  try {
+    const { data } = await api.get(`/users/documents/${doc._id}/file`, { responseType: 'blob' });
+    const url = URL.createObjectURL(data);
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (err) {
+    if (tab) tab.close();
+    window.alert('Could not open this document.');
+  }
+};
+
 const DocumentRow = ({ doc, selected, onToggle, onReviewed }) => {
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -83,9 +104,13 @@ const DocumentRow = ({ doc, selected, onToggle, onReviewed }) => {
             </p>
             <p className="mt-1 text-xs text-[#5B7A70]">
               {doc.owner?.name} · {doc.owner?.phone} ·{' '}
-              <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+              <button
+                type="button"
+                onClick={() => openDocumentFile(doc)}
+                className="text-primary hover:underline"
+              >
                 View file
-              </a>
+              </button>
               {doc.expiryDate && ` · Expires ${new Date(doc.expiryDate).toLocaleDateString()}`}
             </p>
             {doc.extractedData?.idNumber && (

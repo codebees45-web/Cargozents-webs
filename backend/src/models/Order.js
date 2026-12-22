@@ -240,6 +240,9 @@ const orderSchema = new mongoose.Schema(
         type: String,
       },
 
+      // Tariff name the fare was computed with (e.g. "Mini Truck").
+      name: String,
+
       capacity: Number,
 
       registrationNumber: String,

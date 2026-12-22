@@ -4,13 +4,84 @@ const mongoose = require("mongoose");
 const path = require("path");
 const fs = require("fs");
 const { resolveCoupon } = require("../config/coupons");
+const { calculatePricing, VEHICLE_PRICING } = require("./pricingController");
+const { haversineKm } = require("../utils/geo");
 
 /**
  * Create Order (freight / "Book Shipment" flow)
  */
+// Never bill for less than the straight-line distance between pickup and
+// delivery. A client-reported road distance is accepted only when it is
+// plausible (between 1x and 3x straight line); otherwise we fall back to
+// the standard 1.3x road factor used elsewhere for pricing.
+const billableDistanceKm = (pickup, delivery, clientKm) => {
+  const straight = haversineKm(
+    [pickup.longitude, pickup.latitude],
+    [delivery.longitude, delivery.latitude]
+  );
+  const km = Number(clientKm);
+  if (Number.isFinite(km) && km >= straight && km <= Math.max(straight * 3, 1)) {
+    return km;
+  }
+  return Math.max(straight * 1.3, 1);
+};
+
 exports.createOrder = async (req, res) => {
   try {
     const orderId = `CGZ-${Date.now()}`;
+
+    // The fare is always computed here. Anything the client sends in
+    // req.body.pricing is ignored, so a buyer can't set their own price.
+    const vehicleName = req.body.vehicle?.name;
+    if (!Object.prototype.hasOwnProperty.call(VEHICLE_PRICING, vehicleName)) {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported vehicle type",
+      });
+    }
+
+    const distanceKm = billableDistanceKm(
+      req.body.pickup,
+      req.body.delivery,
+      req.body.distanceKm
+    );
+
+    let quote;
+    try {
+      quote = calculatePricing({
+        distance: distanceKm,
+        vehicleType: vehicleName,
+        weight: req.body.goods?.weight,
+        goodsCategory: req.body.goods?.category,
+        fragile: req.body.goods?.fragile,
+        hazardous: req.body.goods?.hazardous,
+        refrigerated: req.body.goods?.refrigerated,
+        insurance: req.body.insurance || "Standard",
+        deliveryType: req.body.shipment?.deliveryType,
+      });
+    } catch (pricingErr) {
+      return res.status(400).json({
+        success: false,
+        message: pricingErr.message,
+      });
+    }
+
+    if (!(quote.total > 0)) {
+      return res.status(400).json({
+        success: false,
+        message: "Could not calculate a price for this shipment",
+      });
+    }
+
+    const pricing = {
+      baseFare: quote.baseFare,
+      distanceCharge: quote.distanceCharge,
+      fuelCharge: quote.fuelSurcharge,
+      tollCharge: quote.tollCharge,
+      insuranceCharge: quote.insuranceCharge,
+      gst: quote.gst,
+      totalAmount: quote.total,
+    };
 
     const order = await Order.create({
       orderId,
@@ -22,11 +93,19 @@ exports.createOrder = async (req, res) => {
 
       goods: req.body.goods,
 
-      vehicle: req.body.vehicle,
+      vehicle: {
+        type: req.body.vehicle.type,
+        name: vehicleName,
+        capacity: req.body.vehicle.capacity,
+      },
 
-      shipment: req.body.shipment,
+      shipment: {
+        deliveryType: req.body.shipment?.deliveryType,
+        pickupSchedule: req.body.shipment?.pickupSchedule || undefined,
+        estimatedDistance: Math.round(distanceKm * 10) / 10,
+      },
 
-      pricing: req.body.pricing,
+      pricing,
 
       documents: req.body.documents || [],
 

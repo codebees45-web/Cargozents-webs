@@ -138,6 +138,15 @@ const userSchema = new mongoose.Schema(
       default: 0,
     },
     
+    // Short-lived lock taken while a payout request is being checked and
+    // written, so parallel withdrawal requests can't each see the same
+    // balance and over-withdraw. Not exposed to clients.
+    payoutLockUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
     // Expo Push Tokens for mobile notifications
     pushTokens: [{
       type: String,

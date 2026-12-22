@@ -1,13 +1,9 @@
 const crypto = require('crypto');
-const Razorpay = require('razorpay');
+const razorpay = require('../config/razorpay');
 const Subscription = require('../models/Subscription');
 const PLANS = require('../config/plans');
 const logger = require('../utils/logger');
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
 
 /**
  * GET /api/subscriptions/plans
@@ -97,40 +93,103 @@ const createOrder = async (req, res, next) => {
  */
 const verifyPayment = async (req, res, next) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, plan } = req.body;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !plan) {
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({ success: false, message: 'Missing payment verification fields' });
     }
 
-    if (!['basic', 'premium'].includes(plan)) {
-      return res.status(400).json({ success: false, message: 'plan must be "basic" or "premium"' });
-    }
-
     const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', (process.env.RAZORPAY_KEY_SECRET || '').trim())
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
+    const expectedBuf = Buffer.from(expectedSignature, 'hex');
+    const providedBuf = Buffer.from(String(razorpay_signature), 'hex');
+    const signaturesMatch =
+      expectedBuf.length === providedBuf.length && crypto.timingSafeEqual(expectedBuf, providedBuf);
+
+    if (!signaturesMatch) {
       logger.error(`Razorpay signature mismatch for order ${razorpay_order_id}`);
       return res.status(400).json({ success: false, message: 'Payment verification failed' });
     }
 
-    const planDetails = PLANS[plan];
+    // A payment can only ever activate one subscription.
+    const alreadyUsed = await Subscription.findOne({
+      $or: [{ razorpayOrderId: razorpay_order_id }, { razorpayPaymentId: razorpay_payment_id }],
+    });
+    if (alreadyUsed) {
+      if (alreadyUsed.shipper.equals(req.user._id)) {
+        // Retried request from the same shipper: idempotent success.
+        return res.status(200).json({ success: true, message: 'Subscription already activated', subscription: alreadyUsed });
+      }
+      return res.status(409).json({ success: false, message: 'This payment has already been used' });
+    }
+
+    // The signature only proves Razorpay issued this order/payment pair.
+    // The plan, the amount and the account it was bought for must come from
+    // the order WE created, never from the request body.
+    let rzpOrder;
+    let rzpPayment;
+    try {
+      [rzpOrder, rzpPayment] = await Promise.all([
+        razorpay.orders.fetch(razorpay_order_id),
+        razorpay.payments.fetch(razorpay_payment_id),
+      ]);
+    } catch (fetchErr) {
+      const reason = fetchErr?.error?.description || fetchErr?.message || 'unknown error';
+      logger.error(`Could not fetch Razorpay order/payment ${razorpay_order_id}: ${reason}`);
+      return res.status(502).json({ success: false, message: 'Could not confirm the payment with Razorpay. Please try again.' });
+    }
+
+    const plan = rzpOrder?.notes?.plan;
+    const planDetails = ['basic', 'premium'].includes(plan) ? PLANS[plan] : null;
+
+    if (!planDetails) {
+      return res.status(400).json({ success: false, message: 'This payment is not for a subscription plan' });
+    }
+    if (rzpOrder.notes?.shipperId !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'This payment belongs to a different account' });
+    }
+
+    const expectedPaise = planDetails.price * 100;
+    if (
+      Number(rzpOrder.amount) !== expectedPaise ||
+      rzpOrder.currency !== 'INR' ||
+      rzpPayment?.order_id !== razorpay_order_id ||
+      Number(rzpPayment?.amount) !== expectedPaise ||
+      !['captured', 'authorized'].includes(rzpPayment?.status)
+    ) {
+      logger.error(
+        `Subscription payment mismatch: order ${razorpay_order_id} amount=${rzpOrder.amount} ` +
+          `payment status=${rzpPayment?.status} amount=${rzpPayment?.amount} plan=${plan}`
+      );
+      return res.status(400).json({ success: false, message: 'Payment amount does not match the plan' });
+    }
+
     const expiresAt = new Date(Date.now() + planDetails.durationDays * 24 * 60 * 60 * 1000);
 
-    const subscription = await Subscription.create({
-      shipper: req.user._id,
-      plan,
-      status: 'active',
-      amount: planDetails.price,
-      startedAt: new Date(),
-      expiresAt,
-      razorpayOrderId: razorpay_order_id,
-      razorpayPaymentId: razorpay_payment_id,
-      razorpaySignature: razorpay_signature,
-    });
+    let subscription;
+    try {
+      subscription = await Subscription.create({
+        shipper: req.user._id,
+        plan,
+        status: 'active',
+        amount: planDetails.price,
+        startedAt: new Date(),
+        expiresAt,
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        razorpaySignature: razorpay_signature,
+      });
+    } catch (createErr) {
+      // Unique indexes on the Razorpay ids stop two parallel requests from
+      // both activating a plan with the same payment.
+      if (createErr?.code === 11000) {
+        return res.status(409).json({ success: false, message: 'This payment has already been used' });
+      }
+      throw createErr;
+    }
 
     logger.info(`Subscription activated: shipper ${req.user._id} -> ${plan}`);
 

@@ -1,6 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
+const { assertSeedAllowed, describeTarget, removeSeedData, nextSeedOrderId } = require('./seedSafety');
 
 const User = require('../models/User');
 const Product = require('../models/Product');
@@ -9,15 +10,15 @@ const Shipment = require('../models/Shipment');
 const workflowStressData = require('../data/workflowStressData');
 
 const seedWorkflowStress = async () => {
+  assertSeedAllowed('seedWorkflowStress.js');
   await connectDB();
 
+  console.log(`Seeding into ${describeTarget()}`);
+
+  // Only the previous run's seed accounts and the records they own are
+  // removed. Real users' data is never touched.
   const emailList = workflowStressData.users.map((u) => u.email);
-  await Promise.all([
-    User.deleteMany({ email: { $in: emailList } }),
-    Product.deleteMany({ shipper: { $exists: true } }),
-    Order.deleteMany({ buyer: { $exists: true } }),
-    Shipment.deleteMany({ shipper: { $exists: true } }),
-  ]);
+  await removeSeedData(emailList, { User, Product, Order, Shipment });
 
   const createdUsers = {};
   for (const userData of workflowStressData.users) {
@@ -26,17 +27,21 @@ const seedWorkflowStress = async () => {
   }
 
   const createdProducts = [];
+  const productsByKey = {};
   for (const productData of workflowStressData.products) {
     const createdProduct = await Product.create({
       ...productData,
       shipper: createdUsers[productData.shipperKey]._id,
     });
+    productsByKey[productData.key] = createdProduct;
     createdProducts.push(createdProduct);
   }
 
   for (const orderData of workflowStressData.orders) {
-    const matchedProduct = createdProducts.find((product) => product.key === orderData.productKey);
+    const matchedProduct = productsByKey[orderData.productKey];
     await Order.create({
+      orderId: nextSeedOrderId('SEED-STRESS'),
+      orderType: 'product',
       buyer: createdUsers[orderData.buyerKey]._id,
       shipper: createdUsers[orderData.shipperKey]._id,
       items: [{

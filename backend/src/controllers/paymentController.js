@@ -41,10 +41,26 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    const amount = isProduct ? order.productTotal : order.pricing.totalAmount;
+    const isCancelled = isProduct
+      ? order.status === "cancelled"
+      : order.tracking?.currentStatus === "Cancelled";
+    if (isCancelled) {
+      return res.status(400).json({
+        success: false,
+        message: "This order has been cancelled",
+      });
+    }
+
+    const amount = Number(isProduct ? order.productTotal : order.pricing?.totalAmount);
+    if (!Number.isFinite(amount) || amount < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "This order has no valid payable amount",
+      });
+    }
 
     const razorpayOrder = await razorpay.orders.create({
-      amount: amount * 100,
+      amount: Math.round(amount * 100),
       currency: "INR",
       receipt: order.orderId,
     });
@@ -128,7 +144,7 @@ exports.verifyPayment = async (req, res) => {
     // signature obtained from paying for order A could be replayed with
     // a different `orderId` in the request body to mark order B as paid
     // without ever paying its amount.
-    if (order.payment.razorpayOrderId !== razorpay_order_id) {
+    if (!order.payment?.razorpayOrderId || order.payment.razorpayOrderId !== razorpay_order_id) {
       return res.status(400).json({
         success: false,
         message: "Payment does not match this order",
@@ -150,15 +166,19 @@ exports.verifyPayment = async (req, res) => {
 
     const invoice = await generateInvoice(order);
 
+    // Paying only records the payment. It must NOT move the order along its
+    // lifecycle: a product order still has to be confirmed by the shipper
+    // and shipped, and a freight order still has to be reviewed, assigned
+    // and delivered. Those transitions happen in their own endpoints.
     if (isProduct) {
-      // Product orders use the dedicated order.status field read by the
-      // buyer dashboard. Freight orders use tracking.currentStatus instead.
       order.productPaymentStatus = "paid";
-      order.status = "delivered";
-    } else {
-      order.payment.status = "paid";
-      order.tracking.currentStatus = "Completed";
     }
+    order.payment.status = "paid";
+    order.tracking.timeline.push({
+      status: "Payment Received",
+      message: "Payment received",
+      createdAt: new Date(),
+    });
     order.payment.invoiceNumber = invoice.invoiceNo;
     order.payment.invoiceUrl = `/api/orders/${order._id}/invoice`;
     order.payment.paidAt = new Date();

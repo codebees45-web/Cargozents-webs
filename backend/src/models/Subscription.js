@@ -36,8 +36,10 @@ const subscriptionSchema = new mongoose.Schema(
     },
 
     // Razorpay references for the payment that activated this record.
-    razorpayOrderId: { type: String },
-    razorpayPaymentId: { type: String },
+    // Unique so one Razorpay payment can never activate two subscriptions.
+    // Sparse because free-plan records have no Razorpay ids.
+    razorpayOrderId: { type: String, unique: true, sparse: true },
+    razorpayPaymentId: { type: String, unique: true, sparse: true },
     razorpaySignature: { type: String },
   },
   { timestamps: true }

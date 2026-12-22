@@ -1,6 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
+const { assertSeedAllowed, describeTarget, removeSeedData, nextSeedOrderId } = require('./seedSafety');
 
 const User = require('../models/User');
 const Vehicle = require('../models/Vehicle');
@@ -12,18 +13,15 @@ const Review = require('../models/Review');
 const workflowSeedData = require('../data/workflowSeedData');
 
 const seedWorkflowData = async () => {
+  assertSeedAllowed('seedWorkflowData.js');
   await connectDB();
 
+  console.log(`Seeding into ${describeTarget()}`);
+
+  // Only the previous run's seed accounts and the records they own are
+  // removed. Real users' data is never touched.
   const emailList = workflowSeedData.users.map((u) => u.email);
-  await Promise.all([
-    User.deleteMany({ email: { $in: emailList } }),
-    Vehicle.deleteMany({ registrationNumber: { $in: workflowSeedData.vehicles.map((v) => v.registrationNumber) } }),
-    Product.deleteMany({ shipper: { $exists: true } }),
-    Order.deleteMany({ buyer: { $exists: true } }),
-    Shipment.deleteMany({ shipper: { $exists: true } }),
-    Complaint.deleteMany({ user: { $exists: true } }),
-    Review.deleteMany({ reviewer: { $exists: true } }),
-  ]);
+  await removeSeedData(emailList, { User, Vehicle, Product, Order, Shipment, Complaint, Review }, { vehicleRegistrationNumbers: workflowSeedData.vehicles.map((v) => v.registrationNumber) });
 
   const createdUsers = {};
   for (const userData of workflowSeedData.users) {
@@ -44,19 +42,23 @@ const seedWorkflowData = async () => {
   }
 
   const createdProducts = [];
+  const productsByKey = {};
   for (const productData of workflowSeedData.products) {
     const product = await Product.create({
       ...productData,
       shipper: createdUsers[productData.shipperKey]._id,
     });
+    productsByKey[productData.key] = product;
     createdProducts.push(product);
   }
 
   const createdOrders = [];
   const productLookup = Object.fromEntries(createdProducts.map((product) => [product.name, product._id]));
   for (const orderData of workflowSeedData.orders) {
-    const matchedProduct = createdProducts.find((product) => product.key === orderData.productKey);
+    const matchedProduct = productsByKey[orderData.productKey];
     const order = await Order.create({
+      orderId: nextSeedOrderId('SEED-WF'),
+      orderType: 'product',
       buyer: createdUsers[orderData.buyerKey]._id,
       shipper: createdUsers[orderData.shipperKey]._id,
       items: [

@@ -346,9 +346,28 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/promo-codes", promoCodeRoutes);
 app.use("/api/support", supportRoutes);
 
-// Static Uploads Serving (Handles absolute or nested setup paths cleanly)
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+// Public uploads: profile photos only. Verification documents are private
+// and are streamed by GET /api/users/documents/:id/file after an auth and
+// ownership check. Older documents that were saved into this folder
+// ("document-*" files) and anything that isn't an image are refused here,
+// so a licence/RC link or an uploaded .html can no longer be opened by
+// anyone who has the URL.
+const PUBLIC_UPLOAD_NAME = /^\/(?!document-)[A-Za-z0-9._-]+\.(jpe?g|png|webp|gif)$/i;
+const guardPublicUploads = (req, res, next) => {
+  if (!PUBLIC_UPLOAD_NAME.test(req.path)) {
+    return res.status(404).json({ success: false, message: "File not found" });
+  }
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+  return next();
+};
+const staticUploadOptions = { dotfiles: "deny", index: false, redirect: false };
+app.use(
+  "/uploads",
+  guardPublicUploads,
+  express.static(path.join(__dirname, "uploads"), staticUploadOptions),
+  express.static(path.join(__dirname, "../uploads"), staticUploadOptions)
+);
 
 // 404 Route handler
 app.use((req, res) => {

@@ -94,6 +94,13 @@ export default function BookShipment() {
   };
 
   const submitBooking = async () => {
+        // The server computes the real fare, but don't let the buyer book
+        // without having seen a price.
+        if (!(estimatedPrice > 0)) {
+          flash.error("We couldn't calculate a price yet. Check the pickup, delivery, vehicle and weight, then try again.");
+          return;
+        }
+
         try {
           setLoading(true);
 
@@ -141,12 +148,14 @@ export default function BookShipment() {
 
             vehicle: {
               type: mapBuyerVehicleToBackendType(selectedVehicle?.name),
+              name: selectedVehicle?.name,
               capacity: selectedVehicle?.capacity,
             },
 
-            pricing: {
-              totalAmount: estimatedPrice > 0 ? estimatedPrice : 1,
-            },
+            insurance: formData.insurance,
+
+            // Road distance hint only; the server prices the order itself.
+            ...(Number(distance) > 0 ? { distanceKm: Number(distance) } : {}),
 
             documents: formData.documents,
           };
@@ -209,6 +218,7 @@ export default function BookShipment() {
       setEstimatedPrice(pricing?.pricing?.total ?? pricing?.total ?? 0);
     } catch (err) {
       console.error("Price calculation failed:", err);
+      setEstimatedPrice(0);
     }
   };
 

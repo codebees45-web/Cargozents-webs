@@ -3,8 +3,8 @@ const { z } = require("zod");
 const orderSchema = z.object({
   pickup: z.object({
     address: z.string().min(5, "Pickup address is required"),
-    latitude: z.number().optional(),
-    longitude: z.number().optional(),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
   }),
 
   delivery: z.object({
@@ -13,8 +13,8 @@ const orderSchema = z.object({
     contactPhone: z
       .string()
       .regex(/^[6-9]\d{9}$/, "Invalid mobile number"),
-    latitude: z.number().optional(),
-    longitude: z.number().optional(),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
   }),
 
   goods: z.object({
@@ -49,11 +49,23 @@ const orderSchema = z.object({
     pickupSchedule: z.string().optional(),
   }),
 
-  vehicle: z.any(),
+  // vehicle.name selects the tariff (e.g. "Mini Truck"); the server checks
+  // it against its own price table in the controller.
+  vehicle: z
+    .object({
+      name: z.string().min(1, "Vehicle is required"),
+    })
+    .passthrough(),
 
-  pricing: z.object({
-    totalAmount: z.number().positive(),
-  }),
+  insurance: z.enum(["None", "Standard", "Premium"]).optional(),
+
+  // Optional road distance (km) from the client's routing call. It is only
+  // a hint: the server never bills less than the straight-line distance
+  // between the pickup and delivery coordinates.
+  distanceKm: z.number().positive().optional(),
+
+  // Any client-sent pricing is ignored; the server computes the fare.
+  pricing: z.any().optional(),
 
   documents: z.array(z.any()).optional(),
 });
@@ -66,7 +78,7 @@ module.exports = (req, res, next) => {
     return res.status(400).json({
       success: false,
       message: "Validation Failed",
-      errors: err.errors,
+      errors: err.issues || err.errors,
     });
   }
 };

@@ -61,7 +61,9 @@ const calculatePricing = ({
   deliveryType = "Standard",
   couponDiscount = 0,
 }) => {
-  const vehicle = VEHICLE_PRICING[vehicleType];
+  const vehicle = Object.prototype.hasOwnProperty.call(VEHICLE_PRICING, vehicleType)
+    ? VEHICLE_PRICING[vehicleType]
+    : null;
 
   if (!vehicle) {
     throw new Error("Unsupported vehicle type");
@@ -88,7 +90,9 @@ const calculatePricing = ({
   const weightCharge = Math.ceil(wt / 500) * 150;
 
   // Product / category handling surcharge
-  const categoryCharge = CATEGORY_SURCHARGE[goodsCategory] || 0;
+  const categoryCharge = Object.prototype.hasOwnProperty.call(CATEGORY_SURCHARGE, goodsCategory)
+    ? CATEGORY_SURCHARGE[goodsCategory]
+    : 0;
 
   // Special handling add-ons
   const handlingCharge =
@@ -147,9 +151,15 @@ const calculatePricing = ({
   };
 };
 
+exports.calculatePricing = calculatePricing;
+exports.VEHICLE_PRICING = VEHICLE_PRICING;
+
 exports.calculatePrice = async (req, res) => {
   try {
-    const pricing = calculatePricing(req.body);
+    // A quote never takes a client-supplied discount amount: coupons are
+    // resolved server-side by code, never by amount.
+    const { couponDiscount, ...input } = req.body || {};
+    const pricing = calculatePricing(input);
 
     return res.status(200).json({
       success: true,

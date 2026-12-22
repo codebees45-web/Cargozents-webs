@@ -50,7 +50,18 @@ const updateMyProfile = async (req, res) => {
     }
 };
 
+const fs = require('fs');
+const path = require('path');
+const mongoose = require('mongoose');
 const Document = require('../models/Document');
+const { detectFileType, PRIVATE_DOCUMENT_DIR, LEGACY_UPLOAD_DIRS } = require('../utils/upload');
+
+const DOCUMENT_TYPES = Document.schema.path('type').enumValues;
+
+const removeFileQuietly = (filePath) => {
+    if (!filePath) return;
+    fs.promises.unlink(filePath).catch(() => {});
+};
 
 const uploadDocument = async (req, res) => {
     try {
@@ -59,31 +70,45 @@ const uploadDocument = async (req, res) => {
         }
 
         const { type, vehicleId } = req.body;
-        if (!type) {
-            return res.status(400).json({ success: false, message: "type is required" });
+        if (!type || !DOCUMENT_TYPES.includes(type)) {
+            removeFileQuietly(req.file.path);
+            return res.status(400).json({ success: false, message: "A valid document type is required" });
+        }
+        if (vehicleId && !mongoose.Types.ObjectId.isValid(vehicleId)) {
+            removeFileQuietly(req.file.path);
+            return res.status(400).json({ success: false, message: "Invalid vehicleId" });
         }
 
-        const url = `/uploads/${req.file.filename}`;
-        
         // Find existing pending or rejected document of this type for this owner/vehicle
         const query = { owner: req.user._id, type };
         if (vehicleId) query.vehicle = vehicleId;
-        
+
         let doc = await Document.findOne(query);
+        let previousFile = null;
 
         if (doc) {
-            doc.fileUrl = url;
+            previousFile = doc.storedFile;
+            doc.storedFile = req.file.filename;
+            doc.fileUrl = `/api/users/documents/${doc._id}/file`;
             doc.status = 'pending';
             doc.rejectionReason = '';
             await doc.save();
         } else {
+            const _id = new mongoose.Types.ObjectId();
             doc = await Document.create({
+                _id,
                 owner: req.user._id,
                 vehicle: vehicleId || null,
                 type,
-                fileUrl: url,
+                storedFile: req.file.filename,
+                // Authenticated route: the file itself is never public.
+                fileUrl: `/api/users/documents/${_id}/file`,
                 status: 'pending'
             });
+        }
+
+        if (previousFile && previousFile !== req.file.filename) {
+            removeFileQuietly(path.join(PRIVATE_DOCUMENT_DIR, path.basename(previousFile)));
         }
 
         res.status(200).json({
@@ -108,7 +133,78 @@ const uploadDocument = async (req, res) => {
 
     } catch (error) {
         console.error("Upload Document Error:", error);
+        removeFileQuietly(req.file?.path);
         res.status(500).json({ success: false, message: "Server Error uploading document." });
+    }
+};
+
+/**
+ * GET /api/users/documents/:id/file
+ * Streams a verification document to its owner or to an admin. Documents
+ * are never served from the public /uploads folder.
+ */
+const getDocumentFile = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(404).json({ success: false, message: "Document not found" });
+        }
+
+        const doc = await Document.findById(req.params.id);
+        if (!doc) {
+            return res.status(404).json({ success: false, message: "Document not found" });
+        }
+
+        const isOwner = doc.owner.equals(req.user._id);
+        const isAdmin = String(req.user.role || '').toLowerCase() === 'admin';
+        if (!isOwner && !isAdmin) {
+            return res.status(403).json({ success: false, message: "Not authorized to view this document" });
+        }
+
+        // Resolve the file on disk. basename() stops any path traversal.
+        let candidates = [];
+        if (doc.storedFile) {
+            candidates = [path.join(PRIVATE_DOCUMENT_DIR, path.basename(doc.storedFile))];
+        } else if (typeof doc.fileUrl === 'string' && doc.fileUrl.startsWith('/uploads/')) {
+            // Document uploaded before files were made private.
+            const name = path.basename(doc.fileUrl);
+            candidates = LEGACY_UPLOAD_DIRS.map((dir) => path.join(dir, name));
+        } else {
+            // Externally hosted (e.g. Cloudinary) — nothing stored locally.
+            return res.status(404).json({ success: false, message: "This document is hosted externally", url: doc.fileUrl });
+        }
+
+        let buffer = null;
+        for (const candidate of candidates) {
+            try {
+                buffer = await fs.promises.readFile(candidate);
+                break;
+            } catch (e) {
+                // try next location
+            }
+        }
+        if (!buffer) {
+            return res.status(404).json({ success: false, message: "Document file not found" });
+        }
+
+        // Only ever serve verified images/PDFs, with the type taken from the
+        // file's bytes. Anything else (e.g. an old HTML upload) is refused.
+        const fileType = detectFileType(buffer);
+        if (!fileType) {
+            return res.status(415).json({ success: false, message: "Stored file is not a valid image or PDF" });
+        }
+
+        res.set({
+            'Content-Type': fileType.mime,
+            'Content-Length': buffer.length,
+            'Content-Disposition': `inline; filename="${doc.type}-${doc._id}.${fileType.ext}"`,
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; sandbox",
+            'Cache-Control': 'private, no-store',
+        });
+        return res.status(200).send(buffer);
+    } catch (error) {
+        console.error("Get Document File Error:", error);
+        res.status(500).json({ success: false, message: "Server Error fetching document." });
     }
 };
 
@@ -145,4 +241,4 @@ const updatePushToken = async (req, res) => {
     }
 };
 
-module.exports = { getMyProfile, updateMyProfile, uploadDocument, getDocuments, updatePushToken };
+module.exports = { getMyProfile, updateMyProfile, uploadDocument, getDocuments, getDocumentFile, updatePushToken };

@@ -27,6 +27,10 @@ const documentSchema = new mongoose.Schema(
       type: String,
       required: true, // uploaded client-side to Cloudinary; backend stores the resulting URL
     },
+    // Name of the file in backend/private/documents for documents uploaded
+    // through POST /api/users/documents. Such files are never publicly
+    // served; fileUrl then points at the authenticated download route.
+    storedFile: { type: String, default: null },
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],

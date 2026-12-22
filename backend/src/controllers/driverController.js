@@ -1,3 +1,4 @@
+const User = require('../models/User');
 const Vehicle = require('../models/Vehicle');
 const Document = require('../models/Document');
 const Shipment = require('../models/Shipment');
@@ -298,13 +299,38 @@ const getWallet = async (req, res, next) => {
 };
 
 /** POST /api/drivers/wallet/withdraw */
-const requestPayout = async (req, res, next) => {
-  try {
-    const { amount, bankDetails } = req.body;
-    if (!amount || amount < 100) {
-      return res.status(400).json({ success: false, message: 'Minimum withdrawal amount is ₹100' });
-    }
+const PAYOUT_LOCK_MS = 30 * 1000;
 
+const requestPayout = async (req, res, next) => {
+  const amount = Number(req.body?.amount);
+  const { bankDetails } = req.body || {};
+
+  if (!Number.isFinite(amount) || amount < 100) {
+    return res.status(400).json({ success: false, message: 'Minimum withdrawal amount is ₹100' });
+  }
+
+  // Take a per-driver lock atomically. Only one request can hold it, so the
+  // balance check and the payout insert below can't interleave with another
+  // withdrawal from the same driver (which is how two ₹1,000 payouts were
+  // created from a ₹1,000 balance). The lock expires on its own if the
+  // process dies mid-request.
+  const now = new Date();
+  const lock = await User.updateOne(
+    {
+      _id: req.user._id,
+      $or: [{ payoutLockUntil: null }, { payoutLockUntil: { $lte: now } }],
+    },
+    { $set: { payoutLockUntil: new Date(now.getTime() + PAYOUT_LOCK_MS) } }
+  );
+
+  if (lock.modifiedCount !== 1) {
+    return res.status(409).json({
+      success: false,
+      message: 'Another withdrawal request is being processed. Please wait a moment and try again.',
+    });
+  }
+
+  try {
     // Recalculate available balance to prevent over-withdrawal
     const deliveredShipments = await Shipment.find({
       assignedDriver: req.user._id,
@@ -334,6 +360,8 @@ const requestPayout = async (req, res, next) => {
     res.status(201).json({ success: true, payout });
   } catch (err) {
     next(err);
+  } finally {
+    await User.updateOne({ _id: req.user._id }, { $set: { payoutLockUntil: null } }).catch(() => {});
   }
 };
 

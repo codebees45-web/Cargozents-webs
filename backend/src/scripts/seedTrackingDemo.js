@@ -22,6 +22,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
+const { assertSeedAllowed } = require('./seedSafety');
 
 const User = require('../models/User');
 const Vehicle = require('../models/Vehicle');
@@ -36,6 +37,7 @@ const PUNE = [73.8567, 18.5204];
 const ON_THE_HIGHWAY = [73.3, 18.75]; // roughly midway, for the "live" truck marker
 
 async function seed() {
+  assertSeedAllowed('seedTrackingDemo.js');
   await connectDB();
 
   // --- Clean up any previous run of this script ---

@@ -1,8 +1,24 @@
 const Razorpay = require("razorpay");
 
-const razorpay = new Razorpay({
-  key_id: (process.env.RAZORPAY_KEY_ID || "").trim(),
-  key_secret: (process.env.RAZORPAY_KEY_SECRET || "").trim(),
-});
+// The client is created on first use rather than at import time, so the
+// server (and the test suite) can start even when Razorpay keys are not
+// configured; only the payment endpoints themselves will then fail.
+let client = null;
+const getClient = () => {
+  if (!client) {
+    client = new Razorpay({
+      key_id: (process.env.RAZORPAY_KEY_ID || "").trim(),
+      key_secret: (process.env.RAZORPAY_KEY_SECRET || "").trim(),
+    });
+  }
+  return client;
+};
 
-module.exports = razorpay;
+module.exports = {
+  get orders() {
+    return getClient().orders;
+  },
+  get payments() {
+    return getClient().payments;
+  },
+};
