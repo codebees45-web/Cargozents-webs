@@ -38,7 +38,12 @@ export default function FlashContainer() {
 
   useEffect(() => {
     const unsubscribe = subscribeFlash((item) => {
-      setItems((prev) => [...prev.slice(-3), item]);
+      setItems((prev) => {
+        if (prev.some((x) => x.type === item.type && x.message === item.message)) {
+          return prev;
+        }
+        return [...prev.slice(-3), item];
+      });
       if (item.duration > 0) {
         setTimeout(() => {
           setItems((prev) => prev.filter((x) => x.id !== item.id));

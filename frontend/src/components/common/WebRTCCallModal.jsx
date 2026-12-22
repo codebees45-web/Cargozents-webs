@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import socket from '../../services/socketService';
+import { flash } from '../../utils/flash';
 
 /**
  * A WebRTC Voice Calling Modal.
@@ -18,6 +19,7 @@ const WebRTCCallModal = ({
   const remoteStreamRef = useRef(null);
   const peerConnectionRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const callStartedRef = useRef(false);
 
   const ICE_SERVERS = {
     iceServers: [
@@ -27,9 +29,13 @@ const WebRTCCallModal = ({
   };
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      callStartedRef.current = false;
+      return;
+    }
 
-    if (isInitiator) {
+    if (isInitiator && !callStartedRef.current) {
+      callStartedRef.current = true;
       setCallState('calling');
       startCall();
     } else if (incomingCallData) {
@@ -99,13 +105,27 @@ const WebRTCCallModal = ({
     };
 
     // Get local microphone stream
+    if (!navigator.mediaDevices?.getUserMedia) {
+      flash.error('Voice calling requires microphone support over HTTPS.');
+      endCallLocally();
+      onClose();
+      throw new Error('getUserMedia not available');
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       localStreamRef.current = stream;
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
     } catch (err) {
       console.error('Microphone access denied or error:', err);
-      alert('Could not access microphone.');
+      const name = err?.name || '';
+      const msg =
+        name === 'NotAllowedError' || name === 'PermissionDeniedError'
+          ? 'Microphone permission blocked. Allow mic access in browser settings or call the driver directly by phone.'
+          : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+          ? 'No microphone found on this device. Please call the driver directly by phone.'
+          : 'Could not access microphone. Please check your device settings or call the driver directly.';
+      flash.error(msg);
       endCallLocally();
       onClose();
       throw err;
@@ -155,6 +175,7 @@ const WebRTCCallModal = ({
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
     }
+    callStartedRef.current = false;
   };
 
   const handleHangUp = () => {

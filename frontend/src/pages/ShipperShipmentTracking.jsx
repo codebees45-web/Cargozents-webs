@@ -105,12 +105,22 @@ const ShipperShipmentTracking = () => {
               <p className="mt-1 text-sm font-semibold text-primary">{tracking.driver?.name || 'Not yet assigned'}</p>
               {tracking.driver?.phone && <p className="text-xs text-[#5B7A70]">{tracking.driver.phone}</p>}
               {tracking.driver && (
-                <button
-                  onClick={() => setCallModalOpen(true)}
-                  className="mt-3 min-h-[44px] sm:min-h-0 w-full sm:w-auto rounded border border-primary/20 bg-primary/10 px-3 py-1.5 sm:py-1 text-xs font-semibold text-primary hover:bg-primary/20"
-                >
-                  Call Driver (WebRTC)
-                </button>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    onClick={() => setCallModalOpen(true)}
+                    className="min-h-[44px] sm:min-h-0 flex-1 sm:flex-initial rounded border border-primary/20 bg-primary/10 px-3 py-1.5 sm:py-1 text-xs font-semibold text-primary hover:bg-primary/20"
+                  >
+                    Call Driver (WebRTC)
+                  </button>
+                  {tracking.driver.phone && (
+                    <a
+                      href={`tel:${tracking.driver.phone}`}
+                      className="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 flex-1 sm:flex-initial rounded border border-primary/20 px-3 py-1.5 sm:py-1 text-xs font-semibold text-primary hover:bg-primary/5"
+                    >
+                      Dial Phone
+                    </a>
+                  )}
+                </div>
               )}
             </div>
             <div className="rounded-lg border border-primary/10 bg-secondary/20 p-3">
