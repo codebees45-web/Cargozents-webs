@@ -419,6 +419,7 @@ const PostShipment = () => {
               value={form.promoCode}
               onChange={setField('promoCode')}
               placeholder={t('dashboard:auto.egwelcome10', "e.g. WELCOME10")}
+              required={false}
             />
           </div>
         </section>
