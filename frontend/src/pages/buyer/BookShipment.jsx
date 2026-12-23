@@ -18,6 +18,8 @@ import mapsService from "../../services/mapsService";
 import AIRouteVisualizer from "../../components/buyer/AIRouteVisualizer";
 import AIPricePredictor from "../../components/common/AIPricePredictor";
 import { flash } from "../../utils/flash";
+import { useTranslation } from "react-i18next";
+import { isPincode } from "../../utils/addressParts";
 
 
 export default function BookShipment() {
@@ -35,6 +37,8 @@ export default function BookShipment() {
   const [loading, setLoading] = useState(false);
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+  const [whereErrors, setWhereErrors] = useState({});
+  const { t } = useTranslation("common");
 
   const [formData, setFormData] = useState({
     deliveryType: "Standard",
@@ -48,6 +52,12 @@ export default function BookShipment() {
 
     pickupLatitude: "",
     pickupLongitude: "",
+    pickupCity: "",
+    pickupState: "",
+    pickupPincode: "",
+    deliveryCity: "",
+    deliveryState: "",
+    deliveryPincode: "",
 
     deliveryLatitude: "",
     deliveryLongitude: "",
@@ -89,6 +99,9 @@ export default function BookShipment() {
           const payload = {
             pickup: {
               address: formData.pickupAddress,
+              city: formData.pickupCity.trim(),
+              state: formData.pickupState.trim(),
+              pincode: formData.pickupPincode.trim(),
               ...(formData.pickupLatitude !== "" ? { latitude: Number(formData.pickupLatitude) } : {}),
               ...(formData.pickupLongitude !== "" ? { longitude: Number(formData.pickupLongitude) } : {}),
             },
@@ -97,6 +110,9 @@ export default function BookShipment() {
               address: formData.deliveryLandmark
                 ? `${formData.deliveryAddress} (Landmark: ${formData.deliveryLandmark})`
                 : formData.deliveryAddress,
+              city: formData.deliveryCity.trim(),
+              state: formData.deliveryState.trim(),
+              pincode: formData.deliveryPincode.trim(),
               contactName: formData.receiverName,
               contactPhone: formData.receiverPhone,
               ...(formData.deliveryLatitude !== "" ? { latitude: Number(formData.deliveryLatitude) } : {}),
@@ -125,7 +141,10 @@ export default function BookShipment() {
 
             shipment: {
               deliveryType: formData.deliveryType,
-              pickupSchedule: formData.pickupSchedule,
+              // datetime-local has no timezone; send the moment the customer meant.
+              ...(formData.pickupSchedule
+                ? { pickupSchedule: new Date(formData.pickupSchedule).toISOString() }
+                : {}),
             },
 
             vehicle: {
@@ -265,10 +284,35 @@ export default function BookShipment() {
       pickupLongitude: prev.deliveryLongitude,
       deliveryLatitude: prev.pickupLatitude,
       deliveryLongitude: prev.pickupLongitude,
+      pickupCity: prev.deliveryCity,
+      pickupState: prev.deliveryState,
+      pickupPincode: prev.deliveryPincode,
+      deliveryCity: prev.pickupCity,
+      deliveryState: prev.pickupState,
+      deliveryPincode: prev.pickupPincode,
     }));
   };
 
+  // Step 1 needs both points with city, state and a 6-digit pincode.
+  const validateWhere = () => {
+    const e = {};
+    if (formData.pickupLatitude === "" || !formData.pickupAddress) e.pickupAddress = t("form.pickupRequired");
+    if (formData.deliveryLatitude === "" || !formData.deliveryAddress) e.deliveryAddress = t("form.deliveryRequired");
+    for (const p of ["pickup", "delivery"]) {
+      if (!formData[`${p}City`]?.trim()) e[`${p}City`] = t("form.cityRequired");
+      if (!formData[`${p}State`]?.trim()) e[`${p}State`] = t("form.stateRequired");
+      if (!isPincode(formData[`${p}Pincode`])) e[`${p}Pincode`] = t("form.pincodeInvalid");
+    }
+    setWhereErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
   const nextStep = () => {
+    if (step === 1 && !validateWhere()) {
+      const first = document.querySelector('[aria-invalid="true"]');
+      first?.focus();
+      return;
+    }
     if (step < TOTAL_STEPS){
       setStep((prev) => prev + 1);
     }
@@ -309,6 +353,9 @@ export default function BookShipment() {
                       pickupAddress: location.address,
                       pickupLatitude: location.latitude,
                       pickupLongitude: location.longitude,
+                      ...(location.city !== undefined
+                        ? { pickupCity: location.city || "", pickupState: location.state || "", pickupPincode: location.pincode || "" }
+                        : {}),
                     }));
                   }}
                   onDeliverySelect={(location) => {
@@ -317,11 +364,15 @@ export default function BookShipment() {
                       deliveryAddress: location.address,
                       deliveryLatitude: location.latitude,
                       deliveryLongitude: location.longitude,
+                      ...(location.city !== undefined
+                        ? { deliveryCity: location.city || "", deliveryState: location.state || "", deliveryPincode: location.pincode || "" }
+                        : {}),
                     }));
                   }}
                   distance={distance}
                   duration={duration}
                   loadingDistance={loadingDistance}
+                  errors={whereErrors}
                 />
 
             )}

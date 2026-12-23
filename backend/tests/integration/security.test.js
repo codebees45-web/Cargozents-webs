@@ -34,19 +34,22 @@ describe('Access control and input safety', () => {
     expect(saved.isApproved).toBe(false);
   });
 
-  it('blocks strangers from assigning drivers or reading OTPs', async () => {
+  it('retires the old order OTP and assign-driver endpoints', async () => {
     const buyer = await makeUser('buyer');
     const stranger = await makeUser('buyer');
     const otherShipper = await makeUser('shipper');
     const order = await Order.create({ orderId: 'ORD1', buyer: buyer.user._id });
 
-    await request(app).post(`/api/orders/${order._id}/generate-otp`).set(stranger.auth).expect(403);
-    await request(app).post(`/api/orders/${order._id}/generate-otp`).set(buyer.auth).expect(200);
-    await request(app)
+    // Codes now come with the trip; nobody gets an OTP from here any more.
+    const otp = await request(app).post(`/api/orders/${order._id}/generate-otp`).set(buyer.auth).expect(410);
+    expect(otp.body.otp).toBeUndefined();
+    await request(app).post(`/api/orders/${order._id}/generate-otp`).set(stranger.auth).expect(410);
+    const assign = await request(app)
       .patch(`/api/orders/${order._id}/assign-driver`)
       .set(otherShipper.auth)
       .send({ driverId: stranger.user._id })
-      .expect(403);
+      .expect(410);
+    expect(assign.body.message).toMatch(/shipments\/:id\/assign/);
   });
 
   it('accepts regex characters in admin search', async () => {

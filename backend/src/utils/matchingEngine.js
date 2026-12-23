@@ -2,6 +2,10 @@ const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
 const Shipment = require('../models/Shipment');
 const { roadDistanceKm } = require('./geo');
+const { RADIUS_STEPS, LEGACY_RADIUS_KM } = require('../config/offers');
+
+const MAX_OFFER_RADIUS_KM = Math.max(LEGACY_RADIUS_KM, ...RADIUS_STEPS.map((s) => s.km));
+const idOf = (v) => (v && v._id ? v._id : v);
 
 // How far (km) from the shipment's pickup point we're willing to look for
 // a candidate vehicle. Wide enough to catch a truck finishing a nearby
@@ -184,7 +188,7 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
   return scored;
 };
 
-// Shipment states that mean a truck is already committed to a load.
+// Shipment states that mean a truck or driver is already committed to a load.
 const BUSY_STATUSES = ['assigned', 'accepted', 'picked_up', 'in_transit'];
 
 const hasRealLocation = (vehicle) => {
@@ -192,34 +196,65 @@ const hasRealLocation = (vehicle) => {
   return Array.isArray(c) && c.length === 2 && !(c[0] === 0 && c[1] === 0);
 };
 
+/** Current offer radius; shipments from before offers existed use the max. */
+const effectiveRadiusKm = (shipment) => {
+  const r = Number(shipment?.offer?.radiusKm);
+  return Number.isFinite(r) && r > 0 ? r : LEGACY_RADIUS_KM;
+};
+
+/** Scheduled jobs stay hidden from drivers until their release time. */
+const isReleased = (shipment, now = new Date()) => {
+  const at = shipment?.offer?.releaseAt;
+  return !at || new Date(at) <= now;
+};
+
+const hasDeclined = (shipment, driverId) =>
+  (shipment?.declinedBy || []).some((id) => String(id) === String(driverId));
+
+/** Query filter: open jobs a given driver may currently be offered. */
+const openOfferFilter = (driverId, now = new Date()) => ({
+  status: 'requested',
+  assignedDriver: null,
+  declinedBy: { $ne: driverId },
+  $or: [{ 'offer.releaseAt': { $exists: false } }, { 'offer.releaseAt': null }, { 'offer.releaseAt': { $lte: now } }],
+});
+
+const driverHasActiveTrip = (driverId) =>
+  Shipment.exists({ assignedDriver: driverId, status: { $in: BUSY_STATUSES } });
+
 /**
  * Why (if at all) this driver + vehicle can't take this shipment.
  * Returns null when eligible. Shared by the driver's "loads near you"
- * list and by the first-to-accept claim, so both apply the same rules as
- * findMatches.
+ * list, the first-to-accept claim and admin assignment. The "no active
+ * trip" rule needs a query, so it is checked separately with
+ * driverHasActiveTrip().
  */
-const ineligibilityReason = (driver, vehicle, shipment) => {
+const ineligibilityReason = (driver, vehicle, shipment, { now = new Date(), ignoreOffer = false } = {}) => {
   if (!driver || driver.role !== 'driver') return 'Only drivers can take loads';
   if (driver.isSuspended) return 'Your account is suspended';
   if (!driver.isApproved) return 'Your driver account is not approved yet';
-  if (!driver.driverProfile?.isAvailable) return 'Go available to take loads';
-  if (!vehicle || !vehicle.driver || !vehicle.driver.equals(driver._id)) return 'This truck is not assigned to you';
+  if (!driver.driverProfile?.isAvailable) return 'Go online to take loads';
+  if (!vehicle || !vehicle.driver || String(idOf(vehicle.driver)) !== String(driver._id)) return 'This truck is not assigned to you';
   if (!vehicle.isVerified || !vehicle.isActive) return 'Your truck is not verified or is marked unavailable';
   if (vehicle.type !== shipment.vehicleRequired) return `This load needs a ${shipment.vehicleRequired} vehicle`;
-  if (vehicle.capacityWeight < shipment.weight) return 'This load is heavier than your truck can carry';
+  if (!(vehicle.capacityWeight >= shipment.weight)) return 'This load is heavier than your truck can carry';
+  if (ignoreOffer) return null;
+  if (!isReleased(shipment, now)) return 'This load is not open yet';
+  if (hasDeclined(shipment, driver._id)) return 'You declined this load';
   if (!hasRealLocation(vehicle)) return 'Share your location so nearby loads can be offered to you';
   const km = roadDistanceKm(vehicle.currentLocation.coordinates, shipment.pickup.location.coordinates);
-  if (km > PICKUP_RADIUS_KM) return 'This load is too far from your truck';
+  if (km > effectiveRadiusKm(shipment)) return 'This load is too far from your truck';
   return null;
 };
 
 /**
- * Open loads ("requested" shipments) a driver can take right now, nearest
- * pickup first. Drivers see these automatically; the first eligible driver
- * to accept gets the load (see shipmentController.claimShipment).
+ * Open loads a driver can take right now, nearest pickup first. Drivers
+ * see these automatically; the first eligible driver to accept gets the
+ * load (see shipmentController.claimShipment).
  */
-const findLoadsForDriver = async (driver, { limit = 20 } = {}) => {
+const findLoadsForDriver = async (driver, { limit = 20, now = new Date() } = {}) => {
   if (!driver || driver.isSuspended || !driver.isApproved || !driver.driverProfile?.isAvailable) return [];
+  if (await driverHasActiveTrip(driver._id)) return [];
 
   const vehicles = await Vehicle.find({ driver: driver._id, isVerified: true, isActive: true });
   const loads = new Map();
@@ -230,21 +265,21 @@ const findLoadsForDriver = async (driver, { limit = 20 } = {}) => {
     if (busy) continue;
 
     const nearby = await Shipment.find({
-      status: 'requested',
+      ...openOfferFilter(driver._id, now),
       vehicleRequired: vehicle.type,
       weight: { $lte: vehicle.capacityWeight },
       'pickup.location': {
         $near: {
           $geometry: { type: 'Point', coordinates: vehicle.currentLocation.coordinates },
-          $maxDistance: PICKUP_RADIUS_KM * 1000,
+          $maxDistance: MAX_OFFER_RADIUS_KM * 1000,
         },
       },
     }).limit(limit);
 
     for (const shipment of nearby) {
-      const distanceToPickupKm = Number(
-        roadDistanceKm(vehicle.currentLocation.coordinates, shipment.pickup.location.coordinates).toFixed(1)
-      );
+      const km = roadDistanceKm(vehicle.currentLocation.coordinates, shipment.pickup.location.coordinates);
+      if (km > effectiveRadiusKm(shipment)) continue;
+      const distanceToPickupKm = Number(km.toFixed(1));
       const key = shipment._id.toString();
       const existing = loads.get(key);
       if (!existing || distanceToPickupKm < existing.distanceToPickupKm) {
@@ -253,7 +288,6 @@ const findLoadsForDriver = async (driver, { limit = 20 } = {}) => {
           vehicleId: vehicle._id,
           registrationNumber: vehicle.registrationNumber,
           distanceToPickupKm,
-          etaMinutes: Math.round((distanceToPickupKm / AVG_ROAD_SPEED_KMPH) * 60),
           isBackhaulMatch: vehicle.isOnEmptyReturn,
         });
       }
@@ -263,11 +297,65 @@ const findLoadsForDriver = async (driver, { limit = 20 } = {}) => {
   return [...loads.values()].sort((a, b) => a.distanceToPickupKm - b.distanceToPickupKm).slice(0, limit);
 };
 
+/**
+ * Drivers to notify about a job at a given radius: approved, online, no
+ * active trip, not declined, with a verified truck of the right type that
+ * can carry the weight.
+ */
+const findOfferDrivers = async (shipment, radiusKm, { limit = 20 } = {}) => {
+  const vehicles = await Vehicle.find({
+    type: shipment.vehicleRequired,
+    isVerified: true,
+    isActive: true,
+    capacityWeight: { $gte: shipment.weight },
+    driver: { $ne: null, $nin: shipment.declinedBy || [] },
+    currentLocation: {
+      $near: {
+        $geometry: { type: 'Point', coordinates: shipment.pickup.location.coordinates },
+        $maxDistance: radiusKm * 1000,
+      },
+    },
+  })
+    .limit(100)
+    .populate('driver', 'role isSuspended isApproved driverProfile.isAvailable pushTokens');
+
+  // Same road-distance rule drivers' load lists use.
+  const pickup = shipment.pickup.location.coordinates;
+  const candidates = vehicles.filter(
+    (v) =>
+      v.driver &&
+      v.driver.role === 'driver' &&
+      !v.driver.isSuspended &&
+      v.driver.isApproved &&
+      v.driver.driverProfile?.isAvailable &&
+      roadDistanceKm(v.currentLocation.coordinates, pickup) <= radiusKm
+  );
+  const ids = [...new Set(candidates.map((v) => String(v.driver._id)))];
+  const busy = new Set(
+    (await Shipment.distinct('assignedDriver', { assignedDriver: { $in: ids }, status: { $in: BUSY_STATUSES } })).map(String)
+  );
+  const seen = new Set();
+  const drivers = [];
+  for (const v of candidates) {
+    const id = String(v.driver._id);
+    if (busy.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    drivers.push(v.driver);
+    if (drivers.length >= limit) break;
+  }
+  return drivers;
+};
+
 module.exports = {
   findMatches,
   findLoadsForDriver,
+  findOfferDrivers,
   ineligibilityReason,
+  driverHasActiveTrip,
   hasRealLocation,
+  effectiveRadiusKm,
+  isReleased,
+  openOfferFilter,
   BUSY_STATUSES,
   PICKUP_RADIUS_KM,
 };

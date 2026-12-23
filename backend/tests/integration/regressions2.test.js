@@ -233,7 +233,7 @@ describe('Surge pricing and final price', () => {
   it('keeps stops and surge in the final price set at assignment', async () => {
     const shipper = await makeUser('shipper');
     const admin = await makeUser('admin');
-    const driver = await makeUser('driver', { isApproved: true });
+    const driver = await makeUser('driver', { isApproved: true, driverProfile: { isAvailable: true } });
     const { calculatePrice } = require('../../src/utils/pricingEngine');
 
     const stops = [place(LONAVALA, 'Lonavala')];

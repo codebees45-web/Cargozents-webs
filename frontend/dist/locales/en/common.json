@@ -69,7 +69,15 @@
     "phone": "PHONE",
     "password": "PASSWORD",
     "message": "MESSAGE",
-    "role": "ROLE"
+    "role": "ROLE",
+    "city": "City",
+    "state": "State",
+    "pincode": "Pincode",
+    "pincodeInvalid": "Enter a 6-digit pincode.",
+    "cityRequired": "Enter the city.",
+    "stateRequired": "Enter the state.",
+    "pickupRequired": "Choose a pickup address.",
+    "deliveryRequired": "Choose a delivery address."
   },
   "roles": {
     "buyer": "Buyer",
@@ -119,5 +127,24 @@
     "review": "Under review",
     "approved": "Approved",
     "unknown": "Unknown"
+  },
+  "trip": {
+    "pickupPinLabel": "Pickup PIN from the customer",
+    "pickupPinHelp": "Ask the person handing over the goods for the 4-digit PIN.",
+    "deliveryCodeLabel": "Delivery code from the receiver",
+    "deliveryCodeHelp": "Ask the receiver for the 6-digit code.",
+    "codeRequired": "Enter the code first.",
+    "yourPickupPin": "Pickup PIN",
+    "yourPickupPinHelp": "Give this to the driver when they collect the goods.",
+    "yourDeliveryCode": "Delivery code",
+    "yourDeliveryCodeHelp": "Give this to the driver only when the goods reach you.",
+    "codeUsed": "Used",
+    "codeLocked": "Locked after too many wrong tries.",
+    "newCode": "Create a new code",
+    "codesLoading": "Loading codes…",
+    "codesError": "Could not load your codes.",
+    "bookedBy": "Booked by {{name}}",
+    "lookingForDriver": "Looking for a driver near the pickup.",
+    "noDriverYet": "No driver has accepted yet. Our team will assign one."
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { addressParts } from "../../utils/addressParts";
 
 /**
  * Free, key-less address autocomplete backed by OpenStreetMap's Nominatim
@@ -81,6 +82,7 @@ export default function GoogleAddressInput({
       address: place.display_name,
       latitude: parseFloat(place.lat),
       longitude: parseFloat(place.lon),
+      ...addressParts(place.address),
     });
   };
 

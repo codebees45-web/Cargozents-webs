@@ -5,6 +5,7 @@ import DashboardLayout from '../components/common/DashboardLayout';
 import TrackingMap from '../components/common/TrackingMap';
 import ShipmentChatWidget from '../components/chat/ShipmentChatWidget';
 import { getOrderTracking } from '../services/orderService';
+import TripCodesCard from '../components/trip/TripCodesCard';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 
 const POLL_INTERVAL_MS = 15000;
@@ -82,6 +83,8 @@ const BuyerOrderTracking = () => {
                 emptyMessage="No live tracking yet — this will appear once a driver is assigned and starts sharing their location."
               />
 
+              <TripCodesCard shipmentId={tracking?.shipment?.id} status={tracking?.shipment?.status} />
+
               {/* Stacked collapsible details panel below map */}
               <div className="mt-4 rounded-xl border border-primary/15 bg-white shadow-sm overflow-hidden">
                 <button
@@ -123,15 +126,8 @@ const BuyerOrderTracking = () => {
         </div>
       )}
 
-      {(() => {
-        const sid =
-          order?.shipment && typeof order.shipment === 'object'
-            ? order.shipment._id
-            : order?.shipment;
-        return typeof sid === 'string' && /^[a-f\d]{24}$/i.test(sid) ? (
-          <ShipmentChatWidget shipmentId={sid} />
-        ) : null;
-      })()}
+      {/* Chat needs the linked trip's id (order.shipment is booking details, not an id). */}
+      {tracking?.shipment?.id && <ShipmentChatWidget shipmentId={tracking.shipment.id} />}
     </DashboardLayout>
   );
 };

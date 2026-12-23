@@ -26,12 +26,14 @@ const AdminPrebookings = () => {
 
   useEffect(load, []);
 
-  const assign = async (shipmentId, vehicleId) => {
+  // prebook: the truck is finishing another trip; the server only allows
+  // that when asked explicitly.
+  const assign = async (shipmentId, vehicleId, prebook = false) => {
     const key = `${shipmentId}-${vehicleId}`;
     setAssigningKey(key);
     setError('');
     try {
-      await api.patch(`/shipments/${shipmentId}/assign`, { vehicleId });
+      await api.patch(`/shipments/${shipmentId}/assign`, { vehicleId, ...(prebook ? { prebook: true } : {}) });
       load(); // Reload after assignment
     } catch (err) {
       setError(err.response?.data?.message || 'Assignment failed.');
@@ -186,7 +188,7 @@ const AdminPrebookings = () => {
                           </div>
                           <button
                             disabled={assigningKey === `${s.shipment._id}-${m.vehicleId}`}
-                            onClick={() => assign(s.shipment._id, m.vehicleId)}
+                            onClick={() => assign(s.shipment._id, m.vehicleId, true)}
                             className="w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-[#0A261D] shadow-sm transition hover:shadow-md disabled:opacity-50"
                           >
                             {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : 'Pre-Book Now'}

@@ -1,12 +1,13 @@
 const Message = require('../models/Message');
 const Shipment = require('../models/Shipment');
 const Order = require('../models/Order');
+const { isParty, isAssignedDriver, partyId } = require('../utils/shipmentAccess');
 
 const canAccessShipmentChat = async (shipment, user) => {
   if (!shipment || !user) return false;
   if (user.role === 'admin') return true;
-  if (shipment.shipper && shipment.shipper.equals(user._id)) return true;
-  if (shipment.assignedDriver && shipment.assignedDriver.equals(user._id)) return true;
+  if (isParty(shipment, user._id)) return true;
+  if (isAssignedDriver(shipment, user._id)) return true;
   if (shipment.assignedAgency && shipment.assignedAgency.equals(user._id)) return true;
   if (user.role === 'buyer' && shipment.order) {
     const ownsOrder = await Order.exists({ _id: shipment.order, buyer: user._id });
@@ -65,7 +66,8 @@ const sendMessage = async (req, res, next) => {
     }
 
     // Determine recipient for push notification
-    const recipientId = req.user.role === 'shipper' ? shipment.assignedDriver : shipment.shipper;
+    // Driver writes to the booking party; anyone else writes to the driver.
+    const recipientId = isAssignedDriver(shipment, req.user._id) ? partyId(shipment) : shipment.assignedDriver;
     if (recipientId) {
       const User = require('../models/User');
       const recipient = await User.findById(recipientId);

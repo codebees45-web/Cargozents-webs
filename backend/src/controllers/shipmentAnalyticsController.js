@@ -24,10 +24,12 @@ const getShipmentList = async (req, res, next) => {
     const { sortBy, order, search, status, shipper_name, pickup_city, drop_city } = req.query;
 
     const pipeline = [
+      // The booking party is the shipper or, for customer freight, the customer.
+      { $addFields: { party: { $ifNull: ['$shipper', '$customer'] } } },
       {
         $lookup: {
           from: 'users',
-          localField: 'shipper',
+          localField: 'party',
           foreignField: '_id',
           as: 'shipperInfo',
         },
@@ -116,7 +118,7 @@ const getShipmentList = async (req, res, next) => {
 const getShipmentSummary = async (req, res, next) => {
   try {
     const [result] = await Shipment.aggregate([
-      { $addFields: { revenue: REVENUE_EXPR } },
+      { $addFields: { revenue: REVENUE_EXPR, party: { $ifNull: ['$shipper', '$customer'] } } },
       {
         $facet: {
           totals: [
@@ -142,7 +144,7 @@ const getShipmentSummary = async (req, res, next) => {
           topShippers: [
             {
               $group: {
-                _id: '$shipper',
+                _id: '$party',
                 totalRevenue: { $sum: '$revenue' },
                 shipmentCount: { $sum: 1 },
               },

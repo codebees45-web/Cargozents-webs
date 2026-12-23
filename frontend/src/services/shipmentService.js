@@ -15,3 +15,7 @@ export const getAgencyShipments = () => api.get('/shipments/agency-fleet');
 export const getShipmentTracking = (id) => api.get(`/shipments/${id}/track`);
 
 export const getShipmentById = (id) => api.get(`/shipments/${id}`);
+
+// Trip codes for the customer/shipper (never returned to drivers).
+export const getTripCodes = (id) => api.get(`/shipments/${id}/codes`);
+export const regenerateTripCode = (id, kind) => api.post(`/shipments/${id}/codes/${kind}/regenerate`);

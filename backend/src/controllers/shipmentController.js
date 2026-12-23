@@ -8,8 +8,33 @@ const {
   findMatches,
   findLoadsForDriver,
   ineligibilityReason,
+  driverHasActiveTrip,
+  openOfferFilter,
   BUSY_STATUSES,
 } = require('../utils/matchingEngine');
+const { issueCodes, newCodeFor, decrypt, matches, MAX_ATTEMPTS } = require('../utils/tripCodes');
+const { isParty, isAssignedDriver, isOrderBuyer, canViewShipment } = require('../utils/shipmentAccess');
+const { syncOrderFromShipment } = require('../utils/tripSync');
+const { initialOffer, notifyDrivers } = require('../utils/offerScheduler');
+const { RADIUS_STEPS } = require('../config/offers');
+
+const PARTY_FIELDS = 'name phone';
+const populateParties = (q) => q.populate('shipper', PARTY_FIELDS).populate('customer', PARTY_FIELDS);
+
+/**
+ * Pickup time from a shipment's date and optional "HH:MM" (India time).
+ * Used to hold scheduled jobs until shortly before pickup.
+ */
+const pickupTimeOf = (scheduledDate, scheduledTime) => {
+  const d = new Date(scheduledDate);
+  if (Number.isNaN(d.getTime())) return null;
+  if (typeof scheduledTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(scheduledTime)) {
+    const day = d.toISOString().slice(0, 10);
+    const at = new Date(`${day}T${scheduledTime}:00+05:30`);
+    if (!Number.isNaN(at.getTime())) return at;
+  }
+  return d;
+};
 
 const SURGE_RADIUS_KM = 100;
 const EARTH_RADIUS_KM = 6378.1;
@@ -54,6 +79,9 @@ const computeSurge = async ([lng, lat]) => {
  * below the quoted price.
  */
 const computeFinalPrice = (shipment) => {
+  // A customer's freight booking keeps the fare they were quoted and booked.
+  if (shipment.source === 'freight') return shipment.estimatedPrice;
+
   const inputs = {
     pickupCoordinates: shipment.pickup.location.coordinates,
     dropCoordinates: shipment.drop.location.coordinates,
@@ -85,18 +113,10 @@ const computeFinalPrice = (shipment) => {
   return without > 0 ? Math.round(quoted * (withBackhaul / without)) : quoted;
 };
 
-/** Push "new load near you" to the drivers the matching engine ranks best. */
+/** Notify drivers about a job that is already open for offers. */
 const notifyNearbyDrivers = async (shipment) => {
-  const matches = await findMatches(shipment, { limit: 10 });
-  const tokens = [...new Set(matches.flatMap((m) => m.driver?.pushTokens || []))];
-  if (tokens.length === 0) return;
-  const { sendPushNotification } = require('../utils/push');
-  await sendPushNotification(
-    tokens,
-    'New load near you',
-    `${shipment.pickup.city} → ${shipment.drop.city}, ${shipment.weight} kg. First to accept gets it.`,
-    { shipmentId: shipment._id.toString(), action: 'load_available' }
-  );
+  if (!shipment.offer?.startedAt) return; // scheduled: the offer tick releases it later
+  await notifyDrivers(shipment, shipment.offer.radiusKm || RADIUS_STEPS[0].km);
 };
 
 const isLngLat = (c) =>
@@ -230,6 +250,7 @@ const createShipment = async (req, res, next) => {
       promoDiscount,
       estimatedPrice,
       surgeMultiplier,
+      offer: initialOffer(pickupTimeOf(scheduledDate, scheduledTime)),
       trackingHistory: [{ status: 'requested', timestamp: new Date() }],
     });
 
@@ -303,6 +324,9 @@ const bulkCreateShipments = async (req, res, next) => {
           insuranceOpted: !!row.insuranceOpted,
           deliveryPaidBy: row.deliveryPaidBy || 'shipper',
           estimatedPrice,
+          // Released by the offer tick (within a minute) instead of
+          // notifying drivers for hundreds of rows at once.
+          offer: { ...initialOffer(pickupTimeOf(row.scheduledDate, row.scheduledTime)), startedAt: null },
           trackingHistory: [{ status: 'requested', timestamp: new Date() }],
         });
 
@@ -371,7 +395,6 @@ const getAvailableLoads = async (req, res, next) => {
         vehicleId: l.vehicleId,
         registrationNumber: l.registrationNumber,
         distanceToPickupKm: l.distanceToPickupKm,
-        etaMinutes: l.etaMinutes,
         isBackhaulMatch: l.isBackhaulMatch,
       })),
     });
@@ -382,16 +405,20 @@ const getAvailableLoads = async (req, res, next) => {
 
 /**
  * PATCH /api/shipments/:id/claim (driver)   Body: { vehicleId? }
- * First eligible driver to accept an open load gets it. The status change
- * is one atomic update guarded on status 'requested', so when several
- * drivers tap Accept at once exactly one succeeds and the rest get 409.
+ * First eligible driver to accept an open load gets it. The take-over is
+ * one atomic update guarded on the load still being open, released, not
+ * declined by this driver and without a driver, so when several drivers
+ * tap Accept at once exactly one succeeds and the rest get 409.
  */
 const claimShipment = async (req, res, next) => {
   try {
     const shipment = await Shipment.findById(req.params.id);
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
-    if (shipment.status !== 'requested') {
+    if (shipment.status !== 'requested' || shipment.assignedDriver) {
       return res.status(409).json({ success: false, message: 'This load has already been taken' });
+    }
+    if (await driverHasActiveTrip(req.user._id)) {
+      return res.status(409).json({ success: false, message: 'Finish your current trip before taking another load' });
     }
 
     const { vehicleId } = req.body || {};
@@ -400,10 +427,11 @@ const claimShipment = async (req, res, next) => {
       ...(vehicleId ? { _id: vehicleId } : {}),
     });
 
+    const now = new Date();
     let vehicle = null;
     let reason = vehicles.length ? null : 'You have no truck assigned to you';
     for (const v of vehicles) {
-      reason = ineligibilityReason(req.user, v, shipment);
+      reason = ineligibilityReason(req.user, v, shipment, { now });
       if (reason) continue;
       const busy = await Shipment.exists({ assignedVehicle: v._id, status: { $in: BUSY_STATUSES } });
       if (busy) {
@@ -417,10 +445,9 @@ const claimShipment = async (req, res, next) => {
 
     shipment.isBackhaulMatch = vehicle.isOnEmptyReturn;
     const finalPrice = computeFinalPrice(shipment);
-    const now = new Date();
 
     const claimed = await Shipment.findOneAndUpdate(
-      { _id: shipment._id, status: 'requested' },
+      { _id: shipment._id, ...openOfferFilter(req.user._id, now) },
       {
         $set: {
           status: 'accepted',
@@ -429,7 +456,9 @@ const claimShipment = async (req, res, next) => {
           assignedAt: now,
           isBackhaulMatch: vehicle.isOnEmptyReturn,
           isPrebooking: false,
+          needsAdmin: false,
           finalPrice,
+          codes: issueCodes(req.user._id),
         },
         $push: { trackingHistory: { status: 'accepted', timestamp: now } },
       },
@@ -439,21 +468,25 @@ const claimShipment = async (req, res, next) => {
       return res.status(409).json({ success: false, message: 'Another driver accepted this load first' });
     }
 
-    // The same truck can't win two loads at once (e.g. two taps on
-    // different loads). If it did, give this one back.
-    const active = await Shipment.countDocuments({ assignedVehicle: vehicle._id, status: { $in: BUSY_STATUSES } });
-    if (active > 1) {
+    // One driver, one active trip; one truck, one load. If two taps on
+    // different loads both won, give this one back.
+    const [driverActive, truckActive] = await Promise.all([
+      Shipment.countDocuments({ assignedDriver: req.user._id, status: { $in: BUSY_STATUSES } }),
+      Shipment.countDocuments({ assignedVehicle: vehicle._id, status: { $in: BUSY_STATUSES } }),
+    ]);
+    if (driverActive > 1 || truckActive > 1) {
       await Shipment.updateOne(
         { _id: claimed._id, assignedDriver: req.user._id, status: 'accepted' },
         {
-          $set: { status: 'requested', assignedDriver: null, assignedVehicle: null, assignedAt: null, finalPrice: null },
+          $set: { status: 'requested', assignedDriver: null, assignedVehicle: null, assignedAt: null, finalPrice: null, codes: null },
           $pull: { trackingHistory: { status: 'accepted', timestamp: now } },
         }
       );
-      return res.status(409).json({ success: false, message: 'Your truck is already on another load' });
+      return res.status(409).json({ success: false, message: 'Finish your current trip before taking another load' });
     }
 
     await Vehicle.updateOne({ _id: vehicle._id }, { $set: { isOnEmptyReturn: false, emptyReturnSince: null } });
+    await syncOrderFromShipment(claimed, { io: req.app.get('io'), actor: req.user._id });
 
     res.status(200).json({ success: true, shipment: claimed });
   } catch (err) {
@@ -461,11 +494,32 @@ const claimShipment = async (req, res, next) => {
   }
 };
 
+/**
+ * PATCH /api/shipments/:id/decline (driver)
+ * Hides an open offer from this driver only; the job stays open for others.
+ */
+const declineShipment = async (req, res, next) => {
+  try {
+    const updated = await Shipment.findOneAndUpdate(
+      { _id: req.params.id, status: 'requested' },
+      { $addToSet: { declinedBy: req.user._id } },
+      { new: true, projection: '_id status' }
+    );
+    if (!updated) {
+      const exists = await Shipment.exists({ _id: req.params.id });
+      return res
+        .status(exists ? 409 : 404)
+        .json({ success: false, message: exists ? 'This load is no longer open' : 'Shipment not found' });
+    }
+    res.status(200).json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const getAssignedShipments = async (req, res, next) => {
   try {
-    const shipments = await Shipment.find({ assignedDriver: req.user._id })
-      .sort({ createdAt: -1 })
-      .populate('shipper', 'name phone');
+    const shipments = await populateParties(Shipment.find({ assignedDriver: req.user._id }).sort({ createdAt: -1 }));
     res.status(200).json({ success: true, shipments });
   } catch (err) {
     next(err);
@@ -477,9 +531,7 @@ const getAgencyShipments = async (req, res, next) => {
   try {
     const agencyVehicleIds = await Vehicle.find({ agency: req.user._id }).distinct('_id');
 
-    const shipments = await Shipment.find({ assignedVehicle: { $in: agencyVehicleIds } })
-      .sort({ createdAt: -1 })
-      .populate('shipper', 'name phone')
+    const shipments = await populateParties(Shipment.find({ assignedVehicle: { $in: agencyVehicleIds } }).sort({ createdAt: -1 }))
       .populate('assignedDriver', 'name phone')
       .populate('assignedVehicle', 'registrationNumber type');
 
@@ -491,18 +543,14 @@ const getAgencyShipments = async (req, res, next) => {
 
 const getShipmentById = async (req, res, next) => {
   try {
-    const shipment = await Shipment.findById(req.params.id)
-      .populate('shipper', 'name phone')
+    const shipment = await populateParties(Shipment.findById(req.params.id))
       .populate('assignedDriver', 'name phone driverProfile.rating')
       .populate('assignedVehicle', 'registrationNumber type');
 
     if (!shipment) {
       return res.status(404).json({ success: false, message: 'Shipment not found' });
     }
-
-    const isOwner = shipment.shipper._id.equals(req.user._id);
-    const isAssignedDriver = shipment.assignedDriver && shipment.assignedDriver._id.equals(req.user._id);
-    if (!isOwner && !isAssignedDriver && req.user.role !== 'admin') {
+    if (!(await canViewShipment(shipment, req.user))) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this shipment' });
     }
 
@@ -512,40 +560,49 @@ const getShipmentById = async (req, res, next) => {
   }
 };
 
+/**
+ * PATCH /api/shipments/:id/respond (driver)   Body: { accept: boolean }
+ * Answer to an admin's override assignment. Accepting issues new trip
+ * codes; rejecting reopens the job for other drivers and hides it from this one.
+ */
 const respondToAssignment = async (req, res, next) => {
   try {
     const { accept } = req.body;
     const shipment = await Shipment.findById(req.params.id);
 
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
-    if (!shipment.assignedDriver || !shipment.assignedDriver.equals(req.user._id)) {
+    if (!isAssignedDriver(shipment, req.user._id)) {
       return res.status(403).json({ success: false, message: 'This shipment is not assigned to you' });
     }
     if (shipment.status !== 'assigned') {
       return res.status(400).json({ success: false, message: `Shipment is already '${shipment.status}'` });
     }
 
+    const now = new Date();
+    const update = accept
+      ? {
+          $set: { status: 'accepted', codes: issueCodes(req.user._id), needsAdmin: false },
+          $push: { trackingHistory: { status: 'accepted', timestamp: now } },
+        }
+      : {
+          $set: { status: 'requested', assignedDriver: null, assignedVehicle: null, assignedAt: null, codes: null },
+          $addToSet: { declinedBy: req.user._id },
+          $push: { trackingHistory: { status: 'rejected', timestamp: now } },
+        };
+
+    const updated = await Shipment.findOneAndUpdate(
+      { _id: shipment._id, status: 'assigned', assignedDriver: req.user._id },
+      update,
+      { new: true }
+    );
+    if (!updated) return res.status(409).json({ success: false, message: 'This assignment has changed' });
+
     if (accept) {
-      shipment.status = 'accepted';
-      shipment.trackingHistory.push({ status: 'accepted', timestamp: new Date() });
-
-      await Vehicle.findByIdAndUpdate(shipment.assignedVehicle, {
-        isOnEmptyReturn: false,
-        emptyReturnSince: null,
-      });
-    } else {
-      // Record the rejection in history, then reset shipment for re-assignment.
-      // Previously the code set status='rejected' then immediately overwrote it
-      // with 'requested', so the rejection was never persisted — fixed here.
-      shipment.trackingHistory.push({ status: 'rejected', timestamp: new Date() });
-      shipment.assignedDriver = null;
-      shipment.assignedVehicle = null;
-      shipment.assignedAt = null;
-      shipment.status = 'requested';
+      await Vehicle.findByIdAndUpdate(shipment.assignedVehicle, { isOnEmptyReturn: false, emptyReturnSince: null });
     }
+    await syncOrderFromShipment(updated, { io: req.app.get('io'), actor: req.user._id });
 
-    await shipment.save();
-    res.status(200).json({ success: true, shipment });
+    res.status(200).json({ success: true, shipment: updated });
   } catch (err) {
     next(err);
   }
@@ -556,27 +613,67 @@ const NEXT_STATUS = {
   picked_up: 'in_transit',
   in_transit: 'delivered',
 };
+// Moving to these statuses needs the matching trip code from the customer.
+const CODE_FOR_STATUS = { picked_up: 'pickup', delivered: 'delivery' };
 
-// Mirrors a shipment's lifecycle onto its linked Order (if any), so an
-// order created from checkout can actually reach 'delivered' and become
-// reviewable — see reviewController.reviewOrderShipper.
-const SHIPMENT_TO_ORDER_STATUS = {
-  picked_up: 'out_for_delivery',
-  in_transit: 'out_for_delivery',
-  delivered: 'delivered',
+/**
+ * Check a submitted pickup PIN / delivery OTP. Every try is counted with an
+ * atomic update; the 5th wrong try locks the code until its holder creates
+ * a new one. Returns null when the code is correct, else { status, body }.
+ */
+const checkTripCode = async (shipment, kind, submitted) => {
+  const code = shipment.codes?.[kind];
+  if (!code) return null; // trip accepted before codes existed
+  if (code.usedAt) return { status: 409, body: { message: 'This code was already used' } };
+  if (code.lockedAt || code.attempts >= MAX_ATTEMPTS) {
+    return { status: 423, body: { message: 'Too many wrong tries. Ask the customer to create a new code.', locked: true } };
+  }
+  if (!/^\d{4,6}$/.test(String(submitted ?? '').trim())) {
+    return { status: 400, body: { message: kind === 'pickup' ? 'Enter the pickup PIN' : 'Enter the delivery code' } };
+  }
+
+  const counted = await Shipment.findOneAndUpdate(
+    {
+      _id: shipment._id,
+      status: shipment.status,
+      [`codes.${kind}.cipher`]: code.cipher,
+      [`codes.${kind}.lockedAt`]: null,
+      [`codes.${kind}.usedAt`]: null,
+      [`codes.${kind}.attempts`]: { $lt: MAX_ATTEMPTS },
+    },
+    { $inc: { [`codes.${kind}.attempts`]: 1 } },
+    { new: true }
+  ).select('+codes');
+  if (!counted) {
+    return { status: 423, body: { message: 'This code is locked or has changed. Ask the customer for the current code.', locked: true } };
+  }
+
+  if (matches(code.cipher, submitted)) return null;
+
+  const attempts = counted.codes[kind].attempts;
+  if (attempts >= MAX_ATTEMPTS) {
+    await Shipment.updateOne(
+      { _id: shipment._id, [`codes.${kind}.cipher`]: code.cipher },
+      { $set: { [`codes.${kind}.lockedAt`]: new Date() } }
+    );
+    return { status: 423, body: { message: 'Too many wrong tries. Ask the customer to create a new code.', locked: true } };
+  }
+  return { status: 400, body: { message: 'That code is not right', attemptsLeft: MAX_ATTEMPTS - attempts } };
 };
+
 /**
  * PATCH /api/shipments/:id/status
  * Driver advances shipment through its delivery lifecycle.
- * Body: { coordinates?: [lng, lat] }
+ * Body: { coordinates?: [lng, lat], code?: string }
+ * Pickup needs the customer's pickup PIN; delivery needs the delivery OTP.
  */
 const advanceShipmentStatus = async (req, res, next) => {
   try {
-    const { coordinates } = req.body;
-    const shipment = await Shipment.findById(req.params.id);
+    const { coordinates, code } = req.body || {};
+    const shipment = await Shipment.findById(req.params.id).select('+codes');
 
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
-    if (!shipment.assignedDriver || !shipment.assignedDriver.equals(req.user._id)) {
+    if (!isAssignedDriver(shipment, req.user._id)) {
       return res.status(403).json({ success: false, message: 'This shipment is not assigned to you' });
     }
 
@@ -585,38 +682,144 @@ const advanceShipmentStatus = async (req, res, next) => {
       return res.status(400).json({ success: false, message: `Cannot advance shipment from status '${shipment.status}'` });
     }
 
-    shipment.status = next_;
-    shipment.trackingHistory.push({
-      status: next_,
-      location: coordinates ? { type: 'Point', coordinates } : undefined,
-      timestamp: new Date(),
-    });
+    const kind = CODE_FOR_STATUS[next_];
+    if (kind) {
+      const problem = await checkTripCode(shipment, kind, code);
+      if (problem) return res.status(problem.status).json({ success: false, ...problem.body });
+    }
+
+    const now = new Date();
+    const set = { status: next_ };
+    if (kind && shipment.codes?.[kind]) set[`codes.${kind}.usedAt`] = now;
+    const advanced = await Shipment.findOneAndUpdate(
+      { _id: shipment._id, status: shipment.status, assignedDriver: req.user._id },
+      {
+        $set: set,
+        $push: {
+          trackingHistory: {
+            status: next_,
+            location: Array.isArray(coordinates) ? { type: 'Point', coordinates } : undefined,
+            timestamp: now,
+          },
+        },
+      },
+      { new: true }
+    );
+    if (!advanced) return res.status(409).json({ success: false, message: 'This trip was updated elsewhere. Refresh and try again.' });
 
     if (next_ === 'delivered') {
       await Vehicle.findByIdAndUpdate(shipment.assignedVehicle, {
         isOnEmptyReturn: true,
-        emptyReturnSince: new Date(),
-        ...(coordinates && { currentLocation: { type: 'Point', coordinates } }),
+        emptyReturnSince: now,
+        ...(Array.isArray(coordinates) && { currentLocation: { type: 'Point', coordinates } }),
       });
-    } else if (coordinates) {
-      await Vehicle.findByIdAndUpdate(shipment.assignedVehicle, {
-        currentLocation: { type: 'Point', coordinates },
-      });
+    } else if (Array.isArray(coordinates)) {
+      await Vehicle.findByIdAndUpdate(shipment.assignedVehicle, { currentLocation: { type: 'Point', coordinates } });
     }
 
-    await shipment.save();
+    await syncOrderFromShipment(advanced, { io: req.app.get('io'), actor: req.user._id });
 
-    // Keep the parent Order (if this shipment came from one) in sync so
-    // it can eventually reach 'delivered' and become reviewable.
-    if (shipment.order && SHIPMENT_TO_ORDER_STATUS[next_]) {
-      // Never revive a cancelled (or re-deliver a delivered) order.
-      await Order.updateOne(
-        { _id: shipment.order, status: { $nin: ['cancelled', 'delivered'] } },
-        { $set: { status: SHIPMENT_TO_ORDER_STATUS[next_] } }
-      );
+    res.status(200).json({ success: true, shipment: advanced });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** Who holds which code: the party gets both; the order's buyer gets the delivery code. */
+const codeHolder = async (shipment, user, kind) => {
+  if (!user || user.role === 'driver' || isAssignedDriver(shipment, user._id)) return false;
+  if (isParty(shipment, user._id)) return true;
+  if (kind === 'delivery' && (await isOrderBuyer(shipment, user._id))) return true;
+  return user.role === 'admin';
+};
+
+const codeView = (code, visible) => {
+  if (!code) return null;
+  if (code.usedAt) return { used: true };
+  const locked = !!code.lockedAt || code.attempts >= MAX_ATTEMPTS;
+  return {
+    used: false,
+    locked,
+    attemptsLeft: Math.max(0, MAX_ATTEMPTS - code.attempts),
+    ...(visible && !locked ? { code: decrypt(code.cipher) } : {}),
+  };
+};
+
+/**
+ * GET /api/shipments/:id/codes — for the customer/shipper (and the order's
+ * buyer for the delivery code). The pickup PIN shows from acceptance; the
+ * delivery OTP only after pickup, so the two aren't mixed up. Never for drivers.
+ */
+const getTripCodes = async (req, res, next) => {
+  try {
+    const shipment = await Shipment.findById(req.params.id).select('+codes');
+    if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
+
+    const [pickupHolder, deliveryHolder] = await Promise.all([
+      codeHolder(shipment, req.user, 'pickup'),
+      codeHolder(shipment, req.user, 'delivery'),
+    ]);
+    if (!pickupHolder && !deliveryHolder) {
+      return res.status(403).json({ success: false, message: 'Not authorized to see these codes' });
     }
 
-    res.status(200).json({ success: true, shipment });
+    res.set('Cache-Control', 'no-store');
+    const codes = shipment.codes;
+    const afterPickup = ['picked_up', 'in_transit'].includes(shipment.status);
+    res.status(200).json({
+      success: true,
+      status: shipment.status,
+      pickup: pickupHolder && codes ? codeView(codes.pickup, shipment.status === 'accepted') : null,
+      delivery: deliveryHolder && codes && (afterPickup || codes.delivery?.usedAt) ? codeView(codes.delivery, afterPickup) : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * POST /api/shipments/:id/codes/:kind/regenerate — the code's holder makes
+ * a new one (e.g. after it locked). Not possible once the code was used.
+ */
+const regenerateTripCode = async (req, res, next) => {
+  try {
+    const { kind } = req.params;
+    if (!['pickup', 'delivery'].includes(kind)) {
+      return res.status(400).json({ success: false, message: 'Unknown code' });
+    }
+    const shipment = await Shipment.findById(req.params.id).select('+codes');
+    if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
+    if (!(await codeHolder(shipment, req.user, kind)) || req.user.role === 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to change this code' });
+    }
+
+    const allowed = kind === 'pickup' ? ['accepted'] : ['picked_up', 'in_transit'];
+    if (!allowed.includes(shipment.status) || !shipment.codes?.[kind]) {
+      return res.status(409).json({ success: false, message: 'This code can’t be changed right now' });
+    }
+
+    const fresh = newCodeFor(kind);
+    const updated = await Shipment.findOneAndUpdate(
+      { _id: shipment._id, status: { $in: allowed }, [`codes.${kind}.usedAt`]: null },
+      { $set: { [`codes.${kind}`]: fresh } },
+      { new: true }
+    ).select('+codes');
+    if (!updated) return res.status(409).json({ success: false, message: 'This code was already used' });
+
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({ success: true, [kind]: codeView(updated.codes[kind], true) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** GET /api/shipments/admin-queue (admin) — jobs no driver accepted in time. */
+const getAdminQueue = async (req, res, next) => {
+  try {
+    const shipments = await populateParties(
+      Shipment.find({ status: 'requested', needsAdmin: true }).sort({ escalatedAt: 1 })
+    );
+    res.status(200).json({ success: true, shipments });
   } catch (err) {
     next(err);
   }
@@ -660,7 +863,7 @@ const assignShipment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: `Shipment is already '${shipment.status}'` });
     }
 
-    const vehicle = await Vehicle.findById(vehicleId).populate('driver', 'role isApproved isSuspended');
+    const vehicle = await Vehicle.findById(vehicleId).populate('driver', 'role isApproved isSuspended driverProfile.isAvailable');
     if (!vehicle || !vehicle.isVerified || !vehicle.isActive) {
       return res.status(400).json({ success: false, message: 'Vehicle is not available for assignment' });
     }
@@ -675,8 +878,17 @@ const assignShipment = async (req, res, next) => {
     if (vehicle.type !== shipment.vehicleRequired) {
       return res.status(400).json({ success: false, message: `This shipment needs a ${shipment.vehicleRequired} vehicle` });
     }
-    if (vehicle.capacityWeight < shipment.weight) {
+    if (!(vehicle.capacityWeight >= shipment.weight)) {
       return res.status(400).json({ success: false, message: 'This truck cannot carry the shipment weight' });
+    }
+    if (!vehicle.driver.driverProfile?.isAvailable) {
+      return res.status(400).json({ success: false, message: 'This driver is offline' });
+    }
+    // An active trip blocks assignment unless the admin is deliberately
+    // pre-booking the truck for when it finishes (Pre-bookings screen).
+    const prebook = req.body?.prebook === true;
+    if (!prebook && (await driverHasActiveTrip(vehicle.driver._id))) {
+      return res.status(400).json({ success: false, message: 'This driver is on another trip. Use pre-booking to queue the job.' });
     }
 
     shipment.assignedDriver = vehicle.driver._id;
@@ -684,6 +896,7 @@ const assignShipment = async (req, res, next) => {
     shipment.assignedBy = req.user._id;
     shipment.assignedAt = new Date();
     shipment.status = 'assigned';
+    shipment.needsAdmin = false;
     shipment.isBackhaulMatch = vehicle.isOnEmptyReturn;
 
     // Detect pre-booking: if this vehicle already has an active shipment,
@@ -698,6 +911,7 @@ const assignShipment = async (req, res, next) => {
 
     shipment.trackingHistory.push({ status: 'assigned', timestamp: new Date() });
     await shipment.save();
+    await syncOrderFromShipment(shipment, { io: req.app.get('io'), actor: req.user._id });
 
     // Send push notification to the assigned driver
     const driverUser = await User.findById(vehicle.driver._id);
@@ -725,14 +939,7 @@ const getShipmentTracking = async (req, res, next) => {
 
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
 
-    const isOwner = shipment.shipper.equals(req.user._id);
-    const isAssignedDriver = shipment.assignedDriver && shipment.assignedDriver._id.equals(req.user._id);
-    let isBuyer = false;
-    if (!isOwner && !isAssignedDriver && req.user.role === 'buyer' && shipment.order) {
-      const order = await Order.findById(shipment.order);
-      isBuyer = !!order && order.buyer.equals(req.user._id);
-    }
-    if (!isOwner && !isAssignedDriver && !isBuyer && req.user.role !== 'admin') {
+    if (!(await canViewShipment(shipment, req.user))) {
       return res.status(403).json({ success: false, message: 'Not authorized to track this shipment' });
     }
 
@@ -772,9 +979,7 @@ const getShipmentTracking = async (req, res, next) => {
  */
 const getPrebookingSuggestions = async (req, res, next) => {
   try {
-    const requestedShipments = await Shipment.find({ status: 'requested' })
-      .sort({ createdAt: -1 })
-      .populate('shipper', 'name phone');
+    const requestedShipments = await populateParties(Shipment.find({ status: 'requested' }).sort({ createdAt: -1 }));
 
     const suggestions = [];
 
@@ -795,7 +1000,7 @@ const getPrebookingSuggestions = async (req, res, next) => {
           vehicleRequired: shipment.vehicleRequired,
           scheduledDate: shipment.scheduledDate,
           estimatedPrice: shipment.estimatedPrice,
-          shipper: shipment.shipper,
+          shipper: shipment.shipper || shipment.customer,
           createdAt: shipment.createdAt,
         },
         prebookMatches: prebookMatches.map((m) => ({
@@ -905,6 +1110,11 @@ module.exports = {
   bulkCreateShipments,
   getAvailableLoads,
   claimShipment,
+  declineShipment,
+  getTripCodes,
+  regenerateTripCode,
+  getAdminQueue,
+  computeFinalPrice,
 };
 
 const PDFDocument = require('pdfkit');
@@ -913,6 +1123,8 @@ const generateInvoice = async (req, res, next) => {
   try {
     const shipment = await Shipment.findById(req.params.id)
       .populate('shipper', 'name email phone agencyProfile.companyName')
+      .populate('customer', 'name email phone')
+      .populate('order', 'pricing')
       .populate('assignedDriver', 'name phone')
       .populate('assignedVehicle', 'registrationNumber type');
 
@@ -921,9 +1133,9 @@ const generateInvoice = async (req, res, next) => {
     }
 
     // Auth check: Only shipper, assigned driver, or admin can download invoice
-    const isOwner = shipment.shipper._id.equals(req.user._id);
-    const isAssignedDriver = shipment.assignedDriver && shipment.assignedDriver._id.equals(req.user._id);
-    if (!isOwner && !isAssignedDriver && req.user.role !== 'admin') {
+    const isOwner = isParty(shipment, req.user._id);
+    const isDriver = isAssignedDriver(shipment, req.user._id);
+    if (!isOwner && !isDriver && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Not authorized to download invoice' });
     }
 
@@ -951,9 +1163,10 @@ const generateInvoice = async (req, res, next) => {
 
     // Parties
     doc.font('Helvetica-Bold').text('Billed To:');
-    doc.font('Helvetica').text(shipment.shipper.agencyProfile?.companyName || shipment.shipper.name);
-    doc.text(`Phone: ${shipment.shipper.phone}`);
-    if (shipment.shipper.email) doc.text(`Email: ${shipment.shipper.email}`);
+    const billed = shipment.shipper || shipment.customer;
+    doc.font('Helvetica').text(billed?.agencyProfile?.companyName || billed?.name || '');
+    if (billed?.phone) doc.text(`Phone: ${billed.phone}`);
+    if (billed?.email) doc.text(`Email: ${billed.email}`);
     doc.moveDown();
 
     // Route Details
@@ -990,8 +1203,12 @@ const generateInvoice = async (req, res, next) => {
     // Actually the estimated price is saved as shipment.estimatedPrice, and finalPrice is saved when delivered.
     const priceToShow = shipment.finalPrice || shipment.estimatedPrice;
     
-    drawRow('Base Freight Charge', Math.round(priceToShow * 0.85)); // Approximation for PDF demo
-    drawRow('Taxes & Levies', Math.round(priceToShow * 0.15));
+    // Only show a breakdown the server actually stored; otherwise the total.
+    const p = shipment.source === 'freight' ? shipment.order?.pricing : null;
+    if (p && Number.isFinite(p.gst)) {
+      drawRow('Freight charges', Math.round(priceToShow - p.gst));
+      drawRow('GST', Math.round(p.gst));
+    }
     
     doc.moveTo(50, currentY).lineTo(500, currentY).stroke();
     currentY += 10;

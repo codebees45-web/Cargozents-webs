@@ -8,6 +8,7 @@ import { formatLocationFreshness } from '../utils/locationFreshness';
 import useLiveTracking from '../hooks/useLiveTracking';
 import WebRTCCallModal from '../components/common/WebRTCCallModal';
 import ShipmentChatWidget from '../components/chat/ShipmentChatWidget';
+import TripCodesCard from '../components/trip/TripCodesCard';
 
 // Socket pushes now carry the live position; polling is just the slow
 // fallback for status/driver changes, so it can be spaced out further.
@@ -94,6 +95,7 @@ const ShipperShipmentTracking = () => {
           </div>
 
           <TrackingMap tracking={tracking} className="shadow border border-primary/10" />
+          <TripCodesCard shipmentId={shipmentId} status={tracking.status} />
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-primary/10 bg-secondary/20 p-3">

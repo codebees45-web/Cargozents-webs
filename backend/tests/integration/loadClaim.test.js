@@ -11,7 +11,7 @@ const Vehicle = require('../../src/models/Vehicle');
 const generateToken = require('../../src/utils/generateToken');
 
 const MUMBAI = [72.8777, 19.076];
-const THANE = [72.9781, 19.2183]; // ~20 km from Mumbai
+const THANE = [72.8406, 19.0596]; // Bandra, ~5 km from the pickup (inside the first 15 km offer radius)
 const NASHIK = [73.7898, 19.9975]; // ~150 km away
 const PUNE = [73.8567, 18.5204];
 
@@ -65,7 +65,7 @@ const postLoad = async (shipper, extra = {}) => {
       vehicleRequired: 'mini_truck',
       pickup: place(MUMBAI, 'Mumbai'),
       drop: place(PUNE, 'Pune'),
-      scheduledDate: new Date(Date.now() + 86400000),
+      scheduledDate: new Date(), // pickup now: offered straight away
       ...extra,
     })
     .expect(201);
@@ -131,8 +131,8 @@ describe('Loads near you', () => {
     expect(tooFar.body.message).toMatch(/too far/i);
 
     await request(app).patch(`/api/shipments/${first._id}/claim`).set(busy.auth).send({}).expect(200);
-    const again = await request(app).patch(`/api/shipments/${second._id}/claim`).set(busy.auth).send({}).expect(400);
-    expect(again.body.message).toMatch(/already on another load/i);
+    const again = await request(app).patch(`/api/shipments/${second._id}/claim`).set(busy.auth).send({}).expect(409);
+    expect(again.body.message).toMatch(/current trip/i);
   });
 
   it('lets an agency driver claim with the agency truck they were assigned', async () => {

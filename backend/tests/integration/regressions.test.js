@@ -69,9 +69,19 @@ const makeUser = async (role, extra = {}) => {
 };
 
 const freightBody = (overrides = {}) => ({
-  pickup: { address: 'Andheri East, Mumbai', latitude: 19.1136, longitude: 72.8697 },
+  pickup: {
+    address: 'Andheri East, Mumbai',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    pincode: '400069',
+    latitude: 19.1136,
+    longitude: 72.8697,
+  },
   delivery: {
     address: 'Hinjewadi, Pune',
+    city: 'Pune',
+    state: 'Maharashtra',
+    pincode: '411057',
     contactName: 'Receiver',
     contactPhone: '9876543210',
     latitude: 18.5913,

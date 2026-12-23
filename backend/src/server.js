@@ -20,6 +20,8 @@ const Vehicle = require("./models/Vehicle");
 const Shipment = require("./models/Shipment");
 const Order = require("./models/Order");
 const { canAccessShipmentChat } = require("./controllers/chatController");
+const { isParty } = require("./utils/shipmentAccess");
+const { startOfferScheduler, stopOfferScheduler } = require("./utils/offerScheduler");
 const errorHandler = require("./middleware/errorHandler");
 const { initWhatsApp } = require("./utils/whatsappClient");
 
@@ -69,6 +71,7 @@ const isAllowedOrigin = (origin) => {
 
 const shutdown = (signal) => {
   logger.info(`${signal} received — shutting down`);
+  stopOfferScheduler();
   const finish = () => process.exit(0);
 
   if (!server) return finish();
@@ -176,9 +179,9 @@ const listenOnPort = (port) =>
             const activeShipment = await Shipment.findOne({
               assignedVehicle: vehicleId,
               status: { $in: ["accepted", "picked_up", "in_transit", "assigned"] },
-            }).select("shipper order");
+            }).select("shipper customer order");
             if (!activeShipment) return;
-            if (activeShipment.shipper && activeShipment.shipper.equals(uid)) {
+            if (isParty(activeShipment, uid)) {
               socket.join(`vehicle:${vehicleId}`);
               return;
             }
@@ -200,7 +203,7 @@ const listenOnPort = (port) =>
           try {
             if (!shipmentId || !mongoose.isValidObjectId(shipmentId)) return;
             const shipment = await Shipment.findById(shipmentId).select(
-              "shipper assignedDriver assignedAgency order"
+              "shipper customer assignedDriver assignedAgency order"
             );
             if (await canAccessShipmentChat(shipment, socket.user)) {
               socket.join(`shipment_${shipmentId}`);
@@ -262,6 +265,8 @@ const startServer = async () => {
     const PORT = process.env.PORT || 5000;
     server = await listenOnPort(PORT);
     logger.info(`Server running on port ${PORT}`);
+    // Releases scheduled jobs, widens driver searches, escalates to admins.
+    startOfferScheduler();
     console.log(`Server running on port ${PORT}`);
 
     // Start WhatsApp in the background after HTTP is listening so first-time

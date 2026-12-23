@@ -14,12 +14,35 @@ const geoPointSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// One trip code (pickup PIN or delivery OTP). The code itself is stored
+// encrypted (see utils/tripCodes) so its holder can see it again; the whole
+// `codes` path is select:false and stripped from JSON, so it never reaches
+// a driver's app.
+const tripCodeSchema = new mongoose.Schema(
+  {
+    cipher: { type: String, required: true },
+    attempts: { type: Number, default: 0 },
+    lockedAt: { type: Date, default: null },
+    usedAt: { type: Date, default: null },
+  },
+  { _id: false }
+);
+
 const shipmentSchema = new mongoose.Schema(
   {
+    // Exactly one of shipper / customer is set (validated below):
+    // shipper for shipper-posted and product-order shipments, customer for
+    // freight bookings made by a customer.
     shipper: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      default: null,
+      index: true,
+    },
+    customer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
       index: true,
     },
 
@@ -32,7 +55,7 @@ const shipmentSchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      enum: ['order', 'manual'],
+      enum: ['order', 'manual', 'freight'],
       required: true,
     },
 
@@ -116,6 +139,34 @@ const shipmentSchema = new mongoose.Schema(
     isPrebooking: { type: Boolean, default: false },
     priorityScore: { type: Number, default: 0 },
 
+    // Auto-offer to nearby drivers (utils/offerScheduler). Shipments made
+    // before offers existed have no `offer` and are shown at the max radius.
+    offer: {
+      releaseAt: { type: Date, default: undefined }, // not shown to drivers before this
+      startedAt: { type: Date, default: undefined }, // when offering began
+      radiusKm: { type: Number, default: undefined }, // current search radius
+    },
+    // Drivers who declined this offer; it is hidden from them only.
+    declinedBy: { type: [mongoose.Schema.Types.ObjectId], ref: 'User', default: [] },
+    // Nobody accepted in time: shown in the admin queue.
+    needsAdmin: { type: Boolean, default: false, index: true },
+    escalatedAt: { type: Date, default: null },
+
+    // Pickup PIN and delivery OTP, created when a driver accepts.
+    codes: {
+      type: new mongoose.Schema(
+        {
+          pickup: { type: tripCodeSchema, required: true },
+          delivery: { type: tripCodeSchema, required: true },
+          driver: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+          issuedAt: { type: Date },
+        },
+        { _id: false }
+      ),
+      default: null,
+      select: false,
+    },
+
     promoCode: { type: String, default: null },
     promoDiscount: { type: Number, default: 0 },
 
@@ -136,5 +187,23 @@ const shipmentSchema = new mongoose.Schema(
 shipmentSchema.index({ 'pickup.location': '2dsphere' });
 shipmentSchema.index({ 'drop.location': '2dsphere' });
 shipmentSchema.index({ status: 1, shipper: 1 });
+shipmentSchema.index({ status: 1, customer: 1 });
+shipmentSchema.index({ order: 1 });
+
+shipmentSchema.pre('validate', function requireOneParty() {
+  const hasShipper = !!this.shipper;
+  const hasCustomer = !!this.customer;
+  if (hasShipper === hasCustomer) {
+    this.invalidate('shipper', 'A shipment needs exactly one of shipper or customer');
+  }
+});
+
+// Defence in depth: trip codes never leave the server inside a shipment.
+const stripCodes = (doc, ret) => {
+  delete ret.codes;
+  return ret;
+};
+shipmentSchema.set('toJSON', { transform: stripCodes });
+shipmentSchema.set('toObject', { transform: stripCodes });
 
 module.exports = mongoose.model('Shipment', shipmentSchema);

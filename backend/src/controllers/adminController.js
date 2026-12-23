@@ -274,6 +274,7 @@ const getShipments = async (req, res, next) => {
 
     const shipments = await Shipment.find(filter)
       .populate('shipper', 'name phone')
+      .populate('customer', 'name phone')
       .populate('assignedDriver', 'name phone')
       .sort({ createdAt: -1 });
 

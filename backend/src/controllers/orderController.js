@@ -6,6 +6,8 @@ const fs = require("fs");
 const { resolveCoupon } = require("../config/coupons");
 const { calculatePricing, VEHICLE_PRICING } = require("./pricingController");
 const { getVehicleClass } = require("../config/vehicleCatalog");
+const { createFreightShipment, findOrderShipment, cancelOrderShipment } = require("../utils/tripSync");
+const { notifyDrivers } = require("../utils/offerScheduler");
 const { haversineKm } = require("../utils/geo");
 
 /**
@@ -207,11 +209,32 @@ exports.createOrder = async (req, res) => {
       },
     });
 
-    return res.status(201).json({
+    // Every freight booking becomes a shipment that is offered to nearby
+    // drivers. If that fails, don't leave an order nobody can carry.
+    let shipment;
+    try {
+      shipment = await createFreightShipment(order);
+    } catch (shipmentErr) {
+      await Order.deleteOne({ _id: order._id });
+      return res.status(shipmentErr.statusCode || 400).json({
+        success: false,
+        message: shipmentErr.message,
+      });
+    }
+
+    res.status(201).json({
       success: true,
       message: "Order created successfully",
       order,
+      shipmentId: shipment._id,
     });
+
+    if (shipment.offer?.startedAt) {
+      notifyDrivers(shipment, shipment.offer.radiusKm).catch((e) =>
+        console.error("Notify nearby drivers failed:", e.message)
+      );
+    }
+    return undefined;
   } catch (err) {
     console.error(err);
 
@@ -659,6 +682,7 @@ exports.getOrderTracking = async (req, res) => {
     let pickup = null;
     let drop = null;
     let driver = order.driver ? { name: order.driver.name, phone: order.driver.phone } : null;
+    let linked = null;
 
     // Order.shipment is the booking-details subdocument, not a reference,
     // so it can't point at the Shipment that's carrying this order. The
@@ -671,6 +695,7 @@ exports.getOrderTracking = async (req, res) => {
         .populate("assignedDriver", "name phone")
         .populate("assignedVehicle", "registrationNumber type currentLocation locationUpdatedAt isSharingLocation");
       if (linkedShipment) {
+        linked = { id: linkedShipment._id, status: linkedShipment.status, needsAdmin: !!linkedShipment.needsAdmin };
         pickup = linkedShipment.pickup || null;
         drop = linkedShipment.drop || null;
         if (!driver && linkedShipment.assignedDriver) {
@@ -706,11 +731,17 @@ exports.getOrderTracking = async (req, res) => {
 
     const currentStatus = order.orderType === "product" ? order.status : order.tracking?.currentStatus;
 
+    // The driver's phone is shared only while the trip is under way.
+    if (driver && linked && !["accepted", "picked_up", "in_transit"].includes(linked.status)) {
+      driver = { name: driver.name };
+    }
+
     res.json({
       success: true,
       order,
       tracking: {
         status: currentStatus,
+        shipment: linked,
         pickup,
         drop,
         driver,
@@ -768,8 +799,22 @@ exports.cancelOrder = async (req, res) => {
       });
     }
 
-    // Freight booking: only before a driver has picked the load up.
+    // Freight booking: only before a driver has picked the load up. The
+    // trip is cancelled first so a pickup can't slip in between.
     const FREIGHT_CANCELLABLE = ["Draft", "Submitted", "Admin Review", "Approved", "Driver Assigned", "Driver Accepted"];
+    if (!FREIGHT_CANCELLABLE.includes(order.tracking?.currentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `This booking can't be cancelled while it is "${order.tracking?.currentStatus}"`,
+      });
+    }
+    const trip = await cancelOrderShipment(order._id);
+    if (!trip.ok) {
+      return res.status(400).json({
+        success: false,
+        message: "The driver has already picked up this load, so it can't be cancelled",
+      });
+    }
     const cancelledFreight = await Order.findOneAndUpdate(
       { _id: order._id, "tracking.currentStatus": { $in: FREIGHT_CANCELLABLE } },
       {
@@ -947,6 +992,24 @@ exports.updateOrderStatus = async (req, res) => {
           message: "Only the buyer or an admin can cancel a booking",
         });
       }
+      // A booking with a trip is moved by the trip itself; an admin can
+      // still cancel it before pickup.
+      const trip = await findOrderShipment(order._id, "_id status");
+      if (trip) {
+        if (status !== "Cancelled") {
+          return res.status(409).json({
+            success: false,
+            message: "This booking's status follows its trip and can't be set by hand",
+          });
+        }
+        const cancelledTrip = await cancelOrderShipment(order._id);
+        if (!cancelledTrip.ok) {
+          return res.status(400).json({
+            success: false,
+            message: "The load has already been picked up, so it can't be cancelled",
+          });
+        }
+      }
       order.tracking.currentStatus = status;
       order.tracking.timeline.push({
         status,
@@ -984,105 +1047,22 @@ exports.updateOrderStatus = async (req, res) => {
  * Assign Driver
  */
 exports.assignDriver = async (req, res) => {
-  try {
-    const { driverId } = req.body;
-
-    const order = await Order.findById(req.params.id);
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
-    }
-
-    // Admins can assign any order; shippers/agencies only their own.
-    const isAdmin = req.user.role === "admin";
-    const ownsOrder = order.shipper && order.shipper.equals(req.user._id);
-    if (!isAdmin && !ownsOrder) {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized to assign a driver to this order",
-      });
-    }
-
-    const User = require("../models/User");
-    const driver = mongoose.isValidObjectId(driverId)
-      ? await User.findOne({ _id: driverId, role: "driver" })
-      : null;
-    if (!driver) {
-      return res.status(400).json({
-        success: false,
-        message: "A valid driverId is required",
-      });
-    }
-
-    order.driver = driver._id;
-
-    order.tracking.currentStatus = "Driver Assigned";
-
-    order.tracking.timeline.push({
-      status: "Driver Assigned",
-      message: "Driver assigned successfully",
-      createdAt: new Date(),
-    });
-
-    await order.save();
-
-    res.json({
-      success: true,
-      message: "Driver assigned",
-      order,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
+  // Drivers are now offered jobs automatically; admins override by
+  // assigning the trip itself.
+  return res.status(410).json({
+    success: false,
+    message: "Assign a driver to the trip instead: PATCH /api/shipments/:id/assign",
+  });
 };
 
 /**
  * Generate Delivery OTP
  */
 exports.generateOTP = async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
-    }
-
-    // The delivery OTP is the buyer's proof of receipt.
-    const isBuyer = order.buyer && order.buyer.equals(req.user._id);
-    if (!isBuyer && req.user.role !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized to generate an OTP for this order",
-      });
-    }
-
-    const otp = require("crypto").randomInt(100000, 1000000).toString();
-
-    order.deliveryOTP = {
-      code: otp,
-      verified: false,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-    };
-
-    await order.save();
-
-    res.json({
-      success: true,
-      otp,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
+  // Replaced by the trip's pickup PIN and delivery code, created when a
+  // driver accepts: GET /api/shipments/:id/codes
+  return res.status(410).json({
+    success: false,
+    message: "Delivery codes now come with the trip: GET /api/shipments/:id/codes",
+  });
 };

@@ -3,6 +3,53 @@ import { ArrowLeftRight, Navigation, Loader2, MapPin } from "lucide-react";
 import GoogleAddressInput from "../common/GoogleAddressInput";
 import ExactPinMapPicker from "../common/ExactPinMapPicker";
 import { formatDistance, formatDuration } from "../../utils/fareEstimate";
+import { addressParts } from "../../utils/addressParts";
+import { useTranslation } from "react-i18next";
+
+// City / state / pincode for one point. Filled from the address search and
+// editable, because OpenStreetMap doesn't always know the pincode.
+function PlaceParts({ prefix, formData, handleChange, errors = {} }) {
+  const { t } = useTranslation("common");
+  const fields = [
+    { key: "City", label: t("form.city"), autoComplete: "address-level2" },
+    { key: "State", label: t("form.state"), autoComplete: "address-level1" },
+    { key: "Pincode", label: t("form.pincode"), autoComplete: "postal-code", inputMode: "numeric", maxLength: 6 },
+  ];
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      {fields.map((f) => {
+        const name = `${prefix}${f.key}`;
+        const err = errors[name];
+        return (
+          <div key={name}>
+            <label htmlFor={name} className="block text-sm font-medium text-primary">
+              {f.label}
+            </label>
+            <input
+              id={name}
+              name={name}
+              value={formData[name] || ""}
+              onChange={handleChange}
+              autoComplete={f.autoComplete}
+              inputMode={f.inputMode}
+              maxLength={f.maxLength}
+              aria-invalid={err ? true : undefined}
+              aria-describedby={err ? `${name}-err` : undefined}
+              className={`mt-1 min-h-[44px] w-full rounded-lg border bg-background px-3 text-base text-primary outline-none focus:border-primary ${
+                err ? "border-danger" : "border-primary/15"
+              }`}
+            />
+            {err && (
+              <p id={`${name}-err`} className="mt-1 text-sm text-danger">
+                {err}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function PickupDeliveryCard({
   formData,
@@ -13,6 +60,7 @@ export default function PickupDeliveryCard({
   distance,
   duration,
   loadingDistance,
+  errors = {},
 }) {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState("");
@@ -33,7 +81,7 @@ export default function PickupDeliveryCard({
         const { latitude, longitude } = position.coords;
 
         try {
-          const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`;
+          const url = `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${latitude}&lon=${longitude}`;
           const res = await fetch(url, {
             headers: { Accept: "application/json" },
           });
@@ -43,6 +91,7 @@ export default function PickupDeliveryCard({
             address: data.display_name || `${latitude}, ${longitude}`,
             latitude,
             longitude,
+            ...addressParts(data.address),
           });
         } catch (err) {
           console.error("Reverse geocoding failed:", err);
@@ -118,8 +167,13 @@ export default function PickupDeliveryCard({
           </div>
 
           {locateError && (
-            <p className="mt-1 text-xs text-danger">{locateError}</p>
+            <p className="mt-1 text-sm text-danger">{locateError}</p>
           )}
+          {errors.pickupAddress && (
+            <p role="alert" className="mt-1 text-sm text-danger">{errors.pickupAddress}</p>
+          )}
+
+          <PlaceParts prefix="pickup" formData={formData} handleChange={handleChange} errors={errors} />
 
           {showPickupPin && (
             <ExactPinMapPicker
@@ -182,6 +236,12 @@ export default function PickupDeliveryCard({
               onPick={onDeliverySelect}
             />
           )}
+
+          {errors.deliveryAddress && (
+            <p role="alert" className="mt-1 text-sm text-danger">{errors.deliveryAddress}</p>
+          )}
+
+          <PlaceParts prefix="delivery" formData={formData} handleChange={handleChange} errors={errors} />
 
           <div className="mt-3">
             <label className="block text-xs font-medium text-[#5B7A70] mb-1">

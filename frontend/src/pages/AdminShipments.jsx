@@ -81,8 +81,9 @@ const AdminShipments = () => {
       key: 'shipper',
       label: t('dashboard:auto.shipper', 'Shipper'),
       sortable: true,
-      sortValue: (s) => s.shipper?.name || '',
-      render: (s) => s.shipper?.name || '-'
+      // Booked by a shipper, or by a customer for freight.
+      sortValue: (s) => (s.shipper || s.customer)?.name || '',
+      render: (s) => (s.shipper || s.customer)?.name || '-'
     },
     {
       key: 'driver',
@@ -138,7 +139,7 @@ const AdminShipments = () => {
     if (q) {
       list = list.filter(
         (s) =>
-          s.shipper?.name?.toLowerCase().includes(q) ||
+          (s.shipper || s.customer)?.name?.toLowerCase().includes(q) ||
           s.pickup?.city?.toLowerCase().includes(q) ||
           s.drop?.city?.toLowerCase().includes(q) ||
           s.assignedDriver?.name?.toLowerCase().includes(q) ||

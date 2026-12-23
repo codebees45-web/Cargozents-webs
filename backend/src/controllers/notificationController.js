@@ -1,10 +1,13 @@
 const Notification = require('../models/Notification');
 
-/** GET /api/notifications/my — broadcasts targeted at the logged-in user's role (or 'all') */
+/** GET /api/notifications/my — broadcasts for the user's role (or 'all') plus messages sent to this user */
 const getMyNotifications = async (req, res, next) => {
   try {
     const notifications = await Notification.find({
-      audience: { $in: ['all', req.user.role] },
+      $or: [
+        { recipient: null, audience: { $in: ['all', req.user.role] } },
+        { recipient: req.user._id },
+      ],
     })
       .sort({ createdAt: -1 })
       .limit(50);

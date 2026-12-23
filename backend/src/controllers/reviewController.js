@@ -2,6 +2,7 @@ const Review = require('../models/Review');
 const Shipment = require('../models/Shipment');
 const Order = require('../models/Order');
 const User = require('../models/User');
+const { isParty } = require('../utils/shipmentAccess');
 
 /**
  * Recomputes a user's average rating + count from the Review collection
@@ -44,7 +45,7 @@ const reviewShipmentDriver = async (req, res, next) => {
 
     const shipment = await Shipment.findById(req.params.shipmentId);
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
-    if (!shipment.shipper.equals(req.user._id)) {
+    if (!isParty(shipment, req.user._id)) {
       return res.status(403).json({ success: false, message: 'Not authorized to review this shipment' });
     }
     if (shipment.status !== 'delivered') {

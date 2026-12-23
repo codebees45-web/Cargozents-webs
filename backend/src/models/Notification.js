@@ -22,11 +22,21 @@ const notificationSchema = new mongoose.Schema(
       enum: ['all', 'buyer', 'shipper', 'driver', 'agency'],
       default: 'all',
     },
+    // Admin who sent a broadcast; empty for system messages.
     sentBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      default: null,
     },
+    // Set for a message to one user (e.g. "no driver has accepted yet").
+    // Broadcasts leave it empty and use `audience`.
+    recipient: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    link: { type: String, default: '' },
   },
   { timestamps: true }
 );

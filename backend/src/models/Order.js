@@ -84,6 +84,9 @@ const orderSchema = new mongoose.Schema(
       address: {
         type: String,
       },
+      city: String,
+      state: String,
+      pincode: String,
 
       latitude: Number,
       longitude: Number,
@@ -96,6 +99,9 @@ const orderSchema = new mongoose.Schema(
       address: {
         type: String,
       },
+      city: String,
+      state: String,
+      pincode: String,
 
       latitude: Number,
       longitude: Number,

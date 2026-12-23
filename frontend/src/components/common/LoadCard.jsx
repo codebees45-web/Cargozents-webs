@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MessageCircle } from 'lucide-react';
 import api from '../../services/api';
 import DriverTripMap from './DriverTripMap';
 
@@ -13,6 +15,12 @@ const STATUS_LABEL = {
   in_transit: 'In transit',
   delivered: 'Delivered',
   rejected: 'Rejected',
+};
+
+// Moving to the next status needs a code the customer gives the driver.
+const CODE_FOR_STATUS = {
+  accepted: { length: 4, label: 'trip.pickupPinLabel', help: 'trip.pickupPinHelp' },
+  in_transit: { length: 6, label: 'trip.deliveryCodeLabel', help: 'trip.deliveryCodeHelp' },
 };
 
 const NEXT_ACTION_LABEL = {
@@ -40,6 +48,11 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showMap, setShowMap] = useState(false);
+  const [code, setCode] = useState('');
+  const { t } = useTranslation('common');
+  const codeId = useId();
+  const codeSpec = CODE_FOR_STATUS[shipment.status];
+  const party = shipment.shipper || shipment.customer;
   const isTrackable = TRACKABLE_STATUSES.includes(shipment.status);
 
   const respond = async (accept) => {
@@ -56,14 +69,23 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
   };
 
   const advance = async () => {
+    if (codeSpec && code.length !== codeSpec.length) {
+      setError(t('trip.codeRequired'));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const coordinates = await getCoordinatesIfAvailable();
-      const { data } = await api.patch(`/shipments/${shipment._id}/status`, coordinates ? { coordinates } : {});
+      const body = { ...(coordinates ? { coordinates } : {}), ...(codeSpec ? { code } : {}) };
+      const { data } = await api.patch(`/shipments/${shipment._id}/status`, body);
+      setCode('');
       onUpdated(data.shipment);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not update this load.');
+      const d = err.response?.data;
+      setError(
+        d?.attemptsLeft != null ? `${d.message} (${d.attemptsLeft} left)` : d?.message || 'Could not update this load.'
+      );
     } finally {
       setBusy(false);
     }
@@ -84,7 +106,12 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
             {shipment.isBackhaulMatch && <span className="ml-2 text-success">BACKHAUL MATCH</span>}
             {shipment.isPrebooking && <span className="ml-2 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">PRE-BOOKED</span>}
           </p>
-          {shipment.shipper?.name && <p className="mt-1 text-xs text-[#5B7A70]">Shipper: {shipment.shipper.name} · {shipment.shipper.phone}</p>}
+          {party?.name && (
+            <p className="mt-1 text-xs text-muted">
+              {t('trip.bookedBy', { name: party.name })}
+              {party.phone && isTrackable ? ` · ${party.phone}` : ''}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap shrink-0 gap-2">
@@ -105,6 +132,27 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
                 Reject
               </button>
             </>
+          )}
+
+          {codeSpec && (
+            <div className="w-full sm:w-48">
+              <label htmlFor={codeId} className="block text-xs font-medium text-primary">
+                {t(codeSpec.label)}
+              </label>
+              <input
+                id={codeId}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, codeSpec.length))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={codeSpec.length}
+                aria-describedby={`${codeId}-help${error ? ` ${codeId}-err` : ''}`}
+                aria-invalid={error ? true : undefined}
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-primary/20 bg-background px-3 text-base tracking-[0.3em] text-primary outline-none focus:border-primary"
+              />
+              <p id={`${codeId}-help`} className="mt-1 text-xs text-muted">{t(codeSpec.help)}</p>
+            </div>
           )}
 
           {nextActionLabel && (
@@ -133,16 +181,21 @@ const LoadCard = ({ shipment, onUpdated, onOpenChat }) => {
               <button
                 type="button"
                 onClick={() => onOpenChat(shipment._id)}
-                className="min-h-[44px] sm:min-h-0 rounded-lg bg-primary/10 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 rounded-lg bg-primary/10 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
               >
-                💬 Chat
+                <MessageCircle className="mr-1 inline h-4 w-4" aria-hidden="true" />
+                Chat
               </button>
             </>
           )}
         </div>
       </div>
 
-      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
+      {error && (
+        <p id={`${codeId}-err`} role="alert" className="mt-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
 
       {isTrackable && showMap && <DriverTripMap shipmentId={shipment._id} />}
     </div>
