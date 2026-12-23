@@ -43,18 +43,22 @@ const createMarkerEl = (marker) => {
   const bg = marker.color || colorMap[kind] || colorMap.default;
 
   if (isTruck) {
-    el.style.width = '30px';
-    el.style.height = '30px';
+    const size = marker.selected ? '40px' : '30px';
+    el.style.width = size;
+    el.style.height = size;
     el.style.borderRadius = '9999px';
     el.style.background = bg;
-    el.style.border = '3px solid #1B4D3E';
+    el.style.color = '#0F2F28';
+    el.style.border = marker.selected ? '4px solid #0F2F28' : '3px solid #1B4D3E';
     el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.45)';
     el.style.display = 'flex';
     el.style.alignItems = 'center';
     el.style.justifyContent = 'center';
-    el.style.fontSize = '14px';
     el.style.cursor = 'pointer';
-    el.textContent = '🚚';
+    // Lucide "truck" icon; markers are plain DOM, so it's inlined here.
+    el.innerHTML =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
+    if (marker.selected) el.style.zIndex = '2';
     return el;
   }
 
@@ -86,6 +90,7 @@ const CargozentsMap = ({
   height = '400px',
   className = '',
   onMapClick = null,
+  onMarkerClick = null,
   fitMarkers = true,
 }) => {
   const { isDark } = useTheme();
@@ -95,6 +100,8 @@ const CargozentsMap = ({
   const markersRef = useRef([]);
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
+  const onMarkerClickRef = useRef(onMarkerClick);
+  onMarkerClickRef.current = onMarkerClick;
   const lastFitKeyRef = useRef('');
 
   const validMarkers = useMemo(
@@ -275,8 +282,15 @@ const CargozentsMap = ({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = validMarkers.map((m) => {
       const el = createMarkerEl(m);
+      if (m.label) el.setAttribute('title', m.label);
       const marker = new maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat]);
-      if (m.popupHtml) {
+      if (onMarkerClickRef.current && m.id != null) {
+        // Selecting replaces the popup; the page shows the details instead.
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onMarkerClickRef.current?.(m.id);
+        });
+      } else if (m.popupHtml) {
         marker.setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(m.popupHtml));
       } else if (m.label) {
         marker.setPopup(new maplibregl.Popup({ offset: 18 }).setText(m.label));

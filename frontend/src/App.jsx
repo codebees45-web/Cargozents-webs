@@ -62,7 +62,7 @@ import ShipperProfile from './pages/ShipperProfile';
 import AgencyDashboard from './pages/AgencyDashboard';
 import AgencyOverview from './pages/AgencyOverview';
 import AvailableTrucks from './pages/AvailableTrucks';
-import TruckTracking from './pages/TruckTracking';
+import AgencyTrips from './pages/AgencyTrips';
 import Onboarding from './pages/Onboarding';
 import AgencySupport from './pages/Agency/Support';
 import AgencyDrivers from './pages/Agency/Drivers'; 
@@ -567,16 +567,18 @@ function App() {
                 <Route index element={<AgencyOverview />} />
                 <Route path="overview" element={<AgencyOverview />} />
                 <Route path="dashboard" element={<AgencyOverview />} />
-                <Route path="orders-received" element={<Navigate to="/agency/available-trucks" replace />} />
+                <Route path="trips" element={<AgencyTrips />} />
+                <Route path="fleet" element={<AvailableTrucks />} />
+                <Route path="fleet/map" element={<AgencyFleetTracking />} />
+                <Route path="drivers" element={<AgencyDrivers />} />
                 <Route path="prebooking" element={<AgencyPrebooking />} />
 
-                <Route path="available-trucks" element={<AvailableTrucks />} />
-                <Route path="manage-fleet" element={<AvailableTrucks />} />
-                <Route path="fleet" element={<AvailableTrucks />} />
-
-                <Route path="drivers" element={<AgencyDrivers />} />
-                <Route path="truck-tracking" element={<TruckTracking />} />
-                <Route path="fleet-locations" element={<AgencyFleetTracking />} />
+                {/* Old addresses, kept so saved links still work. */}
+                <Route path="orders-received" element={<Navigate to="/agency/trips" replace />} />
+                <Route path="available-trucks" element={<Navigate to="/agency/fleet" replace />} />
+                <Route path="manage-fleet" element={<Navigate to="/agency/fleet" replace />} />
+                <Route path="truck-tracking" element={<Navigate to="/agency/fleet/map" replace />} />
+                <Route path="fleet-locations" element={<Navigate to="/agency/fleet/map" replace />} />
                 <Route path="support" element={<AgencySupport />} />
                 <Route path="settings" element={<AgencySettings />} />
               </Route>

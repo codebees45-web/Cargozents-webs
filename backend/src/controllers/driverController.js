@@ -163,16 +163,20 @@ const updateLocation = async (req, res, next) => {
     req.user.markModified('driverProfile');
     await req.user.save();
 
-    if (vehicleId) {
-      await Vehicle.findOneAndUpdate(
-        { _id: vehicleId, driver: req.user._id },
-        { currentLocation: { type: 'Point', coordinates }, locationUpdatedAt: now, isSharingLocation: true }
-      );
-    }
+    // Only the truck this driver drives; the result also decides who hears about it.
+    const vehicle = vehicleId
+      ? await Vehicle.findOneAndUpdate(
+          { _id: vehicleId, driver: req.user._id },
+          { currentLocation: { type: 'Point', coordinates }, locationUpdatedAt: now, isSharingLocation: true },
+          { returnDocument: 'after', projection: { agency: 1 } }
+        )
+      : null;
 
+    let tripShipment = null;
     if (shipmentId) {
       const shipment = await Shipment.findOne({ _id: shipmentId, assignedDriver: req.user._id });
       if (shipment && ['accepted', 'picked_up', 'in_transit'].includes(shipment.status)) {
+        tripShipment = shipment;
         shipment.trackingHistory.push({
           status: shipment.status,
           location: { type: 'Point', coordinates },
@@ -188,12 +192,15 @@ const updateLocation = async (req, res, next) => {
     // vehicle's map) gets it in real time; `fleet` is a single room the
     // network-wide admin map listens to so it doesn't need to join one
     // room per vehicle on screen.
+    // Nothing is broadcast for a truck the driver doesn't drive. `fleet`
+    // is admins only; an agency hears only about its own trucks.
     const io = req.app.get('io');
-    if (io && vehicleId) {
-      const payload = { vehicleId, shipmentId: shipmentId || null, coordinates, accuracy: accuracy ?? null, locationUpdatedAt: now };
+    if (io && vehicle) {
+      const payload = { vehicleId, shipmentId: tripShipment ? shipmentId : null, coordinates, accuracy: accuracy ?? null, locationUpdatedAt: now };
       io.to(`vehicle:${vehicleId}`).emit('location-update', payload);
       io.to('fleet').emit('location-update', payload);
-      if (shipmentId) io.to(`shipment_${shipmentId}`).emit('location-update', payload);
+      if (vehicle.agency) io.to(`agency:${vehicle.agency}`).emit('location-update', payload);
+      if (tripShipment) io.to(`shipment_${shipmentId}`).emit('location-update', payload);
     }
 
     res.status(200).json({ success: true, locationUpdatedAt: now });
@@ -214,18 +221,20 @@ const stopSharingLocation = async (req, res, next) => {
   try {
     const { vehicleId } = req.body;
     if (vehicleId) {
-      await Vehicle.findOneAndUpdate(
+      const vehicle = await Vehicle.findOneAndUpdate(
         { _id: vehicleId, driver: req.user._id },
-        { isSharingLocation: false }
+        { isSharingLocation: false },
+        { returnDocument: 'after', projection: { agency: 1 } }
       );
 
       // Let live map viewers know sharing stopped right away, rather than
       // them figuring it out only once the staleness timeout kicks in.
       const io = req.app.get('io');
-      if (io) {
+      if (io && vehicle) {
         const payload = { vehicleId, stopped: true };
         io.to(`vehicle:${vehicleId}`).emit('location-stopped', payload);
         io.to('fleet').emit('location-stopped', payload);
+        if (vehicle.agency) io.to(`agency:${vehicle.agency}`).emit('location-stopped', payload);
       }
     }
     res.status(200).json({ success: true });

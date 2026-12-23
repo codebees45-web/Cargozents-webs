@@ -564,7 +564,9 @@ const getAgencyShipments = async (req, res, next) => {
       .populate('assignedDriver', 'name phone')
       .populate('assignedVehicle', 'registrationNumber type');
 
-    res.status(200).json({ success: true, shipments });
+    // The agency runs the truck, not the trip: customer phone numbers only
+    // while the trip is under way (same rule as its drivers), never codes.
+    res.status(200).json({ success: true, shipments: shipments.map(redactForDriver) });
   } catch (err) {
     next(err);
   }

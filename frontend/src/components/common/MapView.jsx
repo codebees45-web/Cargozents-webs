@@ -12,6 +12,8 @@ const MapView = ({
   zoom = 12,
   height = '400px',
   onMapClick = null,
+  onMarkerClick = null,
+  fitMarkers,
 }) => {
   return (
     <CargozentsMap
@@ -21,7 +23,8 @@ const MapView = ({
       zoom={zoom}
       height={height}
       onMapClick={onMapClick}
-      fitMarkers={!center}
+      onMarkerClick={onMarkerClick}
+      fitMarkers={fitMarkers ?? !center}
     />
   );
 };

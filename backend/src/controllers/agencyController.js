@@ -3,6 +3,13 @@ const User = require('../models/User');
 const Vehicle = require('../models/Vehicle');
 const Shipment = require('../models/Shipment');
 
+const ACTIVE_TRIP = ['assigned', 'accepted', 'picked_up', 'in_transit'];
+// What an agency sees about its own drivers (never ID photos or the password).
+const FLEET_DRIVER_FIELDS =
+  'name phone profileImage isApproved isSuspended createdAt driverProfile.licenseNumber driverProfile.isAvailable driverProfile.rating driverProfile.reviewsCount driverProfile.locationUpdatedAt driverProfile.agency';
+// What any agency sees when looking a phone number up before linking.
+const LOOKUP_DRIVER_FIELDS = 'name phone profileImage isApproved isSuspended driverProfile.rating driverProfile.reviewsCount driverProfile.agency';
+
 /** GET /api/agency/dashboard — fleet size, availability, rating summary */
 const getDashboard = async (req, res, next) => {
   try {
@@ -35,9 +42,7 @@ const getDashboard = async (req, res, next) => {
 /** GET /api/agency/drivers — list drivers currently linked to this agency */
 const getDrivers = async (req, res, next) => {
   try {
-    const drivers = await User.find({ 'driverProfile.agency': req.user._id, role: 'driver' }).select(
-      'name email phone driverProfile isApproved isSuspended createdAt'
-    );
+    const drivers = await User.find({ 'driverProfile.agency': req.user._id, role: 'driver' }).select(FLEET_DRIVER_FIELDS);
     res.status(200).json({ success: true, drivers });
   } catch (err) {
     next(err);
@@ -55,9 +60,7 @@ const lookupDriverByPhone = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Enter a valid 10-digit phone number' });
     }
 
-    const driver = await User.findOne({ phone, role: 'driver' }).select(
-      'name phone profileImage driverProfile isApproved isSuspended'
-    );
+    const driver = await User.findOne({ phone, role: 'driver' }).select(LOOKUP_DRIVER_FIELDS);
     if (!driver) {
       return res.status(404).json({ success: false, message: 'No driver account found with that phone number' });
     }
@@ -65,9 +68,12 @@ const lookupDriverByPhone = async (req, res, next) => {
     const alreadyLinkedToUs = driver.driverProfile.agency?.toString() === req.user._id.toString();
     const alreadyLinkedElsewhere = !!driver.driverProfile.agency && !alreadyLinkedToUs;
 
+    // Only what an agency needs to recognise the person. The agency link itself,
+    // ID documents and location stay private until the driver is in this fleet.
+    const { driverProfile, ...rest } = driver.toObject();
     res.status(200).json({
       success: true,
-      driver,
+      driver: { ...rest, driverProfile: { rating: driverProfile.rating, reviewsCount: driverProfile.reviewsCount } },
       alreadyLinkedToUs,
       alreadyLinkedElsewhere,
     });
@@ -96,7 +102,8 @@ const addDriver = async (req, res, next) => {
     driver.driverProfile.agency = req.user._id;
     await driver.save();
 
-    res.status(200).json({ success: true, message: 'Driver added to your fleet', driver });
+    const linked = await User.findById(driver._id).select(FLEET_DRIVER_FIELDS);
+    res.status(200).json({ success: true, message: 'Driver added to your fleet', driver: linked });
   } catch (err) {
     next(err);
   }
@@ -107,6 +114,11 @@ const removeDriver = async (req, res, next) => {
   try {
     const driver = await User.findOne({ _id: req.params.id, 'driverProfile.agency': req.user._id });
     if (!driver) return res.status(404).json({ success: false, message: 'Driver not found in your fleet' });
+
+    // Unlinking mid-trip would take the driver off the truck carrying a load.
+    if (await Shipment.exists({ assignedDriver: driver._id, status: { $in: ACTIVE_TRIP } })) {
+      return res.status(409).json({ success: false, message: 'This driver is on a trip; remove them after it is delivered' });
+    }
 
     driver.driverProfile.agency = null;
     await driver.save();
@@ -144,8 +156,22 @@ const setVehicleLocation = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'coordinates must be [lng, lat]' });
     }
     const [lng, lat] = coordinates;
-    if (typeof lng !== 'number' || typeof lat !== 'number' || Number.isNaN(lng) || Number.isNaN(lat)) {
-      return res.status(400).json({ success: false, message: 'coordinates must be numeric [lng, lat]' });
+    if (
+      typeof lng !== 'number' ||
+      typeof lat !== 'number' ||
+      !Number.isFinite(lng) ||
+      !Number.isFinite(lat) ||
+      Math.abs(lng) > 180 ||
+      Math.abs(lat) > 90 ||
+      (lng === 0 && lat === 0)
+    ) {
+      return res.status(400).json({ success: false, message: 'coordinates must be a real [lng, lat] position' });
+    }
+
+    // A driver sharing live GPS is more accurate than a hand-placed pin.
+    const sharing = await Vehicle.exists({ _id: req.params.id, agency: req.user._id, isSharingLocation: true });
+    if (sharing) {
+      return res.status(409).json({ success: false, message: 'This truck is sharing live GPS right now' });
     }
 
     const vehicle = await Vehicle.findOneAndUpdate(
@@ -156,7 +182,7 @@ const setVehicleLocation = async (req, res, next) => {
         locationSource: 'manual',
         isSharingLocation: false,
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('driver', 'name phone');
 
     if (!vehicle) return res.status(404).json({ success: false, message: 'Truck not found in your fleet' });
@@ -190,6 +216,10 @@ const addTruck = async (req, res, next) => {
         message: 'Vehicle number, type, and capacity are required',
       });
     }
+    const kg = Number(capacityWeight);
+    if (!Number.isFinite(kg) || kg <= 0) {
+      return res.status(400).json({ success: false, message: 'Capacity must be a positive number of kg' });
+    }
 
     const existing = await Vehicle.findOne({ registrationNumber: registrationNumber.toUpperCase() });
     if (existing) {
@@ -200,7 +230,7 @@ const addTruck = async (req, res, next) => {
       agency: req.user._id,
       registrationNumber,
       type,
-      capacityWeight,
+      capacityWeight: kg,
       locationLabel: locationLabel || '',
       photos: photos || [],
       documents: {
@@ -222,10 +252,24 @@ const updateTruck = async (req, res, next) => {
     const truck = await Vehicle.findOne({ _id: req.params.id, agency: req.user._id });
     if (!truck) return res.status(404).json({ success: false, message: 'Truck not found in your fleet' });
 
+    if (req.body.capacityWeight !== undefined) {
+      const kg = Number(req.body.capacityWeight);
+      if (!Number.isFinite(kg) || kg <= 0) {
+        return res.status(400).json({ success: false, message: 'Capacity must be a weight in kg above 0' });
+      }
+    }
+
+    // A verified truck that changes what it can carry must be checked again,
+    // or it could be matched to loads it was never verified for.
+    const before = { type: truck.type, capacityWeight: truck.capacityWeight };
+
     const editable = ['type', 'capacityWeight', 'locationLabel', 'photos', 'documents', 'isActive'];
     editable.forEach((field) => {
       if (req.body[field] !== undefined) truck[field] = req.body[field];
     });
+    if (truck.type !== before.type || Number(truck.capacityWeight) !== Number(before.capacityWeight)) {
+      truck.isVerified = false;
+    }
 
     await truck.save();
     res.status(200).json({ success: true, truck });
@@ -252,7 +296,7 @@ const assignTruckDriver = async (req, res, next) => {
     if (driverId === null || driverId === '' || driverId === undefined) {
       const busy = await Shipment.exists({
         assignedVehicle: truck._id,
-        status: { $in: ['assigned', 'accepted', 'picked_up', 'in_transit'] },
+        status: { $in: ACTIVE_TRIP },
       });
       if (busy) {
         return res.status(409).json({ success: false, message: 'This truck has an active shipment; its driver cannot be removed now' });
@@ -288,8 +332,12 @@ const assignTruckDriver = async (req, res, next) => {
 /** DELETE /api/agency/trucks/:id — remove a truck from the fleet */
 const deleteTruck = async (req, res, next) => {
   try {
-    const truck = await Vehicle.findOneAndDelete({ _id: req.params.id, agency: req.user._id });
+    const truck = await Vehicle.findOne({ _id: req.params.id, agency: req.user._id });
     if (!truck) return res.status(404).json({ success: false, message: 'Truck not found in your fleet' });
+    if (await Shipment.exists({ assignedVehicle: truck._id, status: { $in: ACTIVE_TRIP } })) {
+      return res.status(409).json({ success: false, message: 'This truck is on a trip; remove it after the trip ends' });
+    }
+    await truck.deleteOne();
     res.status(200).json({ success: true, message: 'Truck removed from your fleet' });
   } catch (err) {
     next(err);

@@ -159,9 +159,10 @@ const listenOnPort = (port) =>
         // position directly.
         socket.on("join-tracking", async ({ vehicleId, fleet } = {}) => {
           try {
-            if (fleet && ["admin", "agency"].includes(socket.user?.role)) {
-              socket.join("fleet");
-            }
+            // Whole-network positions are for admins only. An agency's fleet
+            // map gets its own room, fed only with its own trucks.
+            if (fleet && socket.user?.role === "admin") socket.join("fleet");
+            if (fleet && socket.user?.role === "agency") socket.join(`agency:${socket.user._id}`);
             if (!vehicleId || !mongoose.isValidObjectId(vehicleId)) return;
             if (socket.user.role === "admin") {
               socket.join(`vehicle:${vehicleId}`);
@@ -196,7 +197,10 @@ const listenOnPort = (port) =>
 
         socket.on("leave-tracking", ({ vehicleId, fleet } = {}) => {
           if (vehicleId) socket.leave(`vehicle:${vehicleId}`);
-          if (fleet) socket.leave("fleet");
+          if (fleet) {
+            socket.leave("fleet");
+            if (socket.user?.role === "agency") socket.leave(`agency:${socket.user._id}`);
+          }
         });
 
         socket.on("join-chat", async (shipmentId) => {

@@ -1,348 +1,326 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { CircleAlert, Route, Search, Star, Trash2, Truck, Users } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
-import { getAgencyDrivers, lookupDriverByPhone, addAgencyDriver, removeAgencyDriver } from '../../services/agencyService';
+import BottomSheet from '../../components/ui/BottomSheet';
+import PersonCard from '../../components/ui/PersonCard';
+import StickyActionBar from '../../components/ui/StickyActionBar';
+import Field from '../../components/booking/Field';
+import { SkeletonList } from '../../components/ui/Skeleton';
+import { ErrorState } from '../../components/ui/ScreenStates';
+import useAgencyFleet from '../../hooks/useAgencyFleet';
+import { lookupDriverByPhone, addAgencyDriver, removeAgencyDriver } from '../../services/agencyService';
+import { flash } from '../../utils/flash';
 
+const PHONE = /^[6-9]\d{9}$/;
+
+/** Approval state of a driver's account, as a key under agency.account_*. */
+const accountState = (d) => (d.isSuspended ? 'suspended' : d.isApproved ? 'approved' : 'pending');
+
+/** The agency's drivers: which truck each one drives and what they are doing now. */
 export default function AgencyDrivers() {
-  const [drivers, setDrivers] = useState(null);
-  const [error, setError] = useState('');
-  const [showModal, setShowModal] = useState(false);
-  const [busyId, setBusyId] = useState(null);
+  const { t } = useTranslation('common');
+  const { loading, failed, reload, drivers, truckByDriver, activeTripByTruck, setList } = useAgencyFleet();
+  const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
 
-  const load = () => {
-    setError('');
-    getAgencyDrivers()
-      .then(({ data }) => setDrivers(data.drivers || []))
-      .catch((err) => {
-        setDrivers([]);
-        setError(err?.response?.data?.message || 'Could not load your drivers right now.');
-      });
-  };
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return drivers;
+    return drivers.filter((d) => d.name?.toLowerCase().includes(q) || String(d.phone || '').includes(q));
+  }, [drivers, query]);
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  const handleRemove = async (driverId) => {
-    setBusyId(driverId);
+  const remove = async () => {
+    const driver = removeTarget;
+    setRemoving(true);
     try {
-      await removeAgencyDriver(driverId);
-      setDrivers((prev) => prev.filter((d) => d._id !== driverId));
-    } catch {
-      setError('Could not remove that driver right now.');
+      await removeAgencyDriver(driver._id);
+      setList('drivers', (list) => list.filter((d) => d._id !== driver._id));
+      // The server also takes them off their truck.
+      setList('trucks', (list) => list.map((tr) => (String(tr.driver?._id || tr.driver) === driver._id ? { ...tr, driver: null } : tr)));
+      setRemoveTarget(null);
+      flash.success(t('agency.driverRemoved', { name: driver.name }));
+    } catch (err) {
+      flash.error(err?.response?.data?.message || t('agency.driverRemoveFailed'));
     } finally {
-      setBusyId(null);
+      setRemoving(false);
     }
   };
 
-  const closeModal = () => setShowModal(false);
-
-  const handleAdded = (driver) => {
-    setDrivers((prev) => [driver, ...(prev || [])]);
-    setShowModal(false);
+  const added = (driver) => {
+    setList('drivers', (list) => [driver, ...list.filter((d) => d._id !== driver._id)]);
+    setAdding(false);
+    flash.success(t('agency.driverAdded', { name: driver.name }));
   };
 
-  return (
-    <div className="p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-primary/10 pb-6 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-primary font-display">Drivers Management</h1>
-          <p className="text-sm text-[#5B7A70] mt-1">
-            Drivers linked to your agency's fleet.
-          </p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="rounded-lg bg-accent hover:opacity-90 px-4 py-2.5 text-xs font-semibold text-[#0A110E] transition duration-150 self-start md:self-auto shadow-sm flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Onboard Driver
-        </button>
-      </div>
+  if (loading) return <SkeletonList count={3} label={t('ui.loading')} />;
+  if (failed) return <ErrorState body={failed === 'forbidden' ? t('agency.notAgency') : undefined} onRetry={reload} />;
 
-      {/* Main content */}
-      {drivers === null ? (
-        <p className="text-sm text-[#5B7A70]">Loading…</p>
-      ) : error && !drivers.length ? (
-        <p className="text-sm text-red-500">{error}</p>
-      ) : drivers.length === 0 ? (
-        <EmptyState
-          title="No drivers yet"
-          body="Onboard a driver who already has an account on the platform, using their registered phone number."
-          actionLabel="Onboard a driver"
-          onAction={() => setShowModal(true)}
-        />
+  return (
+    <div className="mx-auto max-w-2xl">
+      {drivers.length === 0 ? (
+        <EmptyState icon={Users} title={t('agency.noDriversTitle')} body={t('agency.noDriversBody')} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {drivers.map((driver) => (
-            <DriverCard
-              key={driver._id}
-              driver={driver}
-              busy={busyId === driver._id}
-              onRemove={() => handleRemove(driver._id)}
-            />
-          ))}
-        </div>
+        <>
+          {drivers.length > 5 && (
+            <div className="relative">
+              <label htmlFor="driver-search" className="sr-only">
+                {t('agency.searchDrivers')}
+              </label>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <input
+                id="driver-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('agency.searchDrivers')}
+                className="min-h-[48px] w-full rounded-xl border border-primary/15 bg-background pl-12 pr-4 text-base text-primary outline-none focus:border-primary"
+              />
+            </div>
+          )}
+          {shown.length === 0 ? (
+            <p className="mt-6 text-center text-base text-muted">{t('agency.noDriverMatch')}</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {shown.map((driver) => {
+                const truck = truckByDriver.get(String(driver._id));
+                const trip = truck ? activeTripByTruck.get(String(truck._id)) : null;
+                return (
+                  <li key={driver._id}>
+                    <DriverItem driver={driver} truck={truck} trip={trip} onRemove={() => setRemoveTarget(driver)} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
 
-      {error && drivers?.length > 0 && <p className="mt-4 text-xs text-amber-600">{error}</p>}
+      <StickyActionBar keepTabs primary={{ label: t('agency.addDriver'), onClick: () => setAdding(true) }} />
 
-      {showModal && <OnboardDriverModal onClose={closeModal} onAdded={handleAdded} />}
-    </div>
-  );
-}
+      <AddDriverSheet open={adding} onClose={() => setAdding(false)} onAdded={added} />
 
-function DriverCard({ driver, busy, onRemove }) {
-  return (
-    <div className="relative rounded-xl border border-primary/10 bg-secondary/20 p-5 shadow-sm hover:shadow-md transition-shadow">
-      {/* Top row: avatar & status */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <DriverAvatar photo={driver.profileImage} name={driver.name} />
-          <div>
-            <h3 className="font-bold text-primary text-sm">{driver.name}</h3>
-            <span className="text-[11px] text-[#5B7A70] font-medium">{driver.phone}</span>
+      <BottomSheet
+        open={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        title={t('agency.removeDriverTitle', { name: removeTarget?.name || '' })}
+        footer={
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setRemoveTarget(null)}
+              className="min-h-[48px] rounded-xl border border-primary/20 px-5 text-base font-semibold text-primary transition hover:bg-secondary"
+            >
+              {t('agency.keepDriver')}
+            </button>
+            <button
+              type="button"
+              onClick={remove}
+              disabled={removing}
+              className="min-h-[48px] rounded-xl border-2 border-danger px-5 text-base font-semibold text-danger transition hover:bg-secondary disabled:opacity-50"
+            >
+              {t('agency.removeDriverConfirm')}
+            </button>
           </div>
-        </div>
-        <span
-          className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${
-            driver.driverProfile?.isAvailable
-              ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-              : 'bg-amber-50 text-amber-600 border-amber-100'
-          }`}
-        >
-          {driver.driverProfile?.isAvailable ? 'Available' : 'Unavailable'}
-        </span>
-      </div>
-
-      {/* Info */}
-      <div className="space-y-2 border-t border-gray-50 pt-3">
-        <div className="flex items-center justify-between text-xs text-[#5B7A70]">
-          <span className="font-medium text-[#5B7A70]">License:</span>
-          <span className="font-semibold text-primary/90">
-            {driver.driverProfile?.licenseNumber || 'Not on file'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-xs text-[#5B7A70]">
-          <span className="font-medium text-[#5B7A70]">Rating:</span>
-          <span className="font-semibold text-primary/90">
-            {driver.driverProfile?.rating ? `${driver.driverProfile.rating.toFixed(1)} ★` : 'No ratings yet'}
-            {driver.driverProfile?.reviewsCount ? ` (${driver.driverProfile.reviewsCount})` : ''}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-xs text-[#5B7A70]">
-          <span className="font-medium text-[#5B7A70]">Account:</span>
-          <span
-            className={`font-semibold ${
-              driver.isSuspended ? 'text-red-500' : driver.isApproved ? 'text-emerald-600' : 'text-amber-600'
-            }`}
-          >
-            {driver.isSuspended ? 'Suspended' : driver.isApproved ? 'Approved' : 'Pending approval'}
-          </span>
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="mt-4 pt-3 border-t border-gray-50 flex gap-2">
-        <button
-          onClick={onRemove}
-          disabled={busy}
-          className="w-full min-h-[44px] sm:min-h-0 text-center py-2 text-[11px] font-bold text-red-500 hover:bg-red-50 rounded-lg transition duration-150 border border-red-100 disabled:opacity-60"
-        >
-          {busy ? 'Removing…' : 'Remove from fleet'}
-        </button>
-      </div>
+        }
+      >
+        <p className="text-base text-primary">{t('agency.removeDriverBody')}</p>
+      </BottomSheet>
     </div>
   );
 }
 
-function DriverAvatar({ photo, name, size = 'w-10 h-10' }) {
-  if (photo) {
-    return <img src={photo} alt={name} className={`${size} rounded-full object-cover border border-primary/10`} />;
-  }
+function DriverItem({ driver, truck, trip, onRemove }) {
+  const { t } = useTranslation('common');
+  const account = accountState(driver);
+  const profile = driver.driverProfile || {};
+  const online = account === 'approved' && profile.isAvailable;
+
   return (
-    <div className={`${size} bg-secondary/20 border border-primary/10 rounded-full flex items-center justify-center text-[#5B7A70] font-bold`}>
-      {name?.charAt(0)?.toUpperCase() || '?'}
-    </div>
+    <article className={`rounded-2xl ${trip ? 'ring-2 ring-accent' : ''}`}>
+      <PersonCard
+        name={driver.name}
+        subtitle={account === 'approved' ? t(online ? 'agency.online' : 'agency.offline') : t(`agency.account_${account}`)}
+        photoUrl={driver.profileImage || undefined}
+        phone={driver.phone}
+      >
+        <div className="mt-2 space-y-1 text-sm text-primary">
+          {account !== 'approved' && (
+            <p className="flex items-start gap-2">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {t(`agency.accountHelp_${account}`)}
+            </p>
+          )}
+          <p className="flex items-start gap-2">
+            <Truck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {truck ? truck.registrationNumber : t('agency.noTruckYet')}
+          </p>
+          {trip && (
+            <p className="flex items-start gap-2 font-medium">
+              <Route className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('agency.onTripTo', { from: trip.pickup?.city || '—', to: trip.drop?.city || '—' })}
+            </p>
+          )}
+          {profile.rating > 0 && (
+            <p className="flex items-center gap-2 text-muted">
+              <Star className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('agency.rating', { rating: Number(profile.rating).toFixed(1), count: profile.reviewsCount || 0 })}
+            </p>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+        {trip && (
+          <Link
+            to={`/agency/fleet/map?truck=${truck._id}`}
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-secondary"
+          >
+            {t('agency.seeOnMap')}
+          </Link>
+        )}
+        {!truck && account === 'approved' && (
+          <Link
+            to="/agency/fleet"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-secondary"
+          >
+            {t('agency.giveTruck')}
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={Boolean(trip)}
+          title={trip ? t('agency.cannotRemoveDriverOnTrip') : undefined}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold text-danger transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          {t('agency.remove')}
+        </button>
+        </div>
+        {trip && <p className="mt-1 text-sm text-muted">{t('agency.cannotRemoveDriverOnTrip')}</p>}
+      </PersonCard>
+    </article>
   );
 }
 
 /**
- * Two-step onboarding modal:
- *  1. Search by phone -> preview the driver's real account (photo, name, license, rating).
- *  2. Confirm -> link them to this agency's fleet.
- * There is no field here that isn't backed by real account data — the platform
- * doesn't let an agency set a driver's name/license/photo; those live on the
- * driver's own account and are only shown here, not edited.
+ * Look a driver up by the phone number they registered with, check it is the
+ * right person, then link them. Drivers make their own accounts; the agency
+ * can't create or edit one here.
  */
-function OnboardDriverModal({ onClose, onAdded }) {
+function AddDriverSheet({ open, onClose, onAdded }) {
+  const { t } = useTranslation('common');
   const [phone, setPhone] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(null); // { driver, alreadyLinkedToUs, alreadyLinkedElsewhere }
-  const [linking, setLinking] = useState(false);
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    setSearchError('');
+  const reset = () => {
+    setPhone('');
+    setError('');
     setPreview(null);
+  };
+  const close = () => {
+    reset();
+    onClose();
+  };
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      setSearchError('Enter a valid 10-digit phone number.');
+  const find = async (e) => {
+    e?.preventDefault();
+    setError('');
+    if (!PHONE.test(phone)) {
+      setError(t('agency.phoneInvalid'));
       return;
     }
-
-    setSearching(true);
+    setBusy(true);
     try {
       const { data } = await lookupDriverByPhone(phone);
       setPreview(data);
     } catch (err) {
-      setSearchError(err?.response?.data?.message || 'Could not find a driver with that phone number.');
+      setError(err?.response?.status === 404 ? t('agency.driverNotFound') : err?.response?.data?.message || t('agency.lookupFailed'));
     } finally {
-      setSearching(false);
+      setBusy(false);
     }
   };
 
-  const handleConfirm = async () => {
-    setLinking(true);
-    setSearchError('');
+  const link = async () => {
+    setBusy(true);
+    setError('');
     try {
       const { data } = await addAgencyDriver(phone);
+      reset();
       onAdded(data.driver);
     } catch (err) {
-      setSearchError(err?.response?.data?.message || 'Could not add that driver right now.');
+      setError(err?.response?.data?.message || t('agency.addDriverFailed'));
     } finally {
-      setLinking(false);
+      setBusy(false);
     }
   };
 
-  const resetSearch = () => {
-    setPreview(null);
-    setSearchError('');
-  };
+  const canLink = preview && !preview.alreadyLinkedToUs && !preview.alreadyLinkedElsewhere;
+  const action = !preview
+    ? { label: busy ? t('agency.finding') : t('agency.findDriver'), type: 'submit', form: 'add-driver-form' }
+    : canLink
+    ? { label: busy ? t('agency.adding') : t('agency.addToFleet'), onClick: link }
+    : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-sm transition-all">
-      <div className="bg-secondary/10 rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-xl border border-primary/10 pb-safe">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-primary/10 bg-secondary/10">
-          <h2 className="text-base font-bold text-primary">Onboard Driver</h2>
-          <button onClick={onClose} className="text-[#5B7A70] hover:text-[#5B7A70] transition">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
+    <BottomSheet
+      open={open}
+      onClose={close}
+      title={t('agency.addDriverTitle')}
+      footer={
+        action && (
+          <button
+            type={action.type || 'button'}
+            form={action.form}
+            onClick={action.onClick}
+            disabled={busy}
+            className="min-h-[48px] w-full rounded-xl bg-accent px-5 text-base font-semibold text-navy transition hover:brightness-95 disabled:opacity-60"
+          >
+            {action.label}
+          </button>
+        )
+      }
+    >
+      <p className="text-base text-muted">{t('agency.addDriverHelp')}</p>
+
+      {!preview ? (
+        <form id="add-driver-form" onSubmit={find} noValidate className="mt-4">
+          <Field
+            id="driver-phone"
+            label={t('agency.driverPhone')}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="off"
+            value={phone}
+            error={error}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+          />
+        </form>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <PersonCard
+            name={preview.driver.name}
+            subtitle={t(`agency.account_${accountState(preview.driver)}`)}
+            photoUrl={preview.driver.profileImage || undefined}
+          >
+            <p className="text-sm text-muted">{preview.driver.phone}</p>
+          </PersonCard>
+          {preview.alreadyLinkedElsewhere && <p className="text-base text-danger">{t('agency.driverElsewhere')}</p>}
+          {preview.alreadyLinkedToUs && <p className="text-base text-primary">{t('agency.driverAlreadyOurs')}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <button
+            type="button"
+            onClick={() => setPreview(null)}
+            className="min-h-[44px] rounded-xl px-2 text-base font-semibold text-primary underline underline-offset-4"
+          >
+            {t('agency.changeNumber')}
           </button>
         </div>
-
-        <div className="p-6 space-y-4">
-          <p className="text-xs text-[#5B7A70]">
-            Drivers register their own account and profile on the platform. Look them up by phone
-            number to add them to your fleet.
-          </p>
-
-          {/* Step 1: search */}
-          <form onSubmit={handleSearch} className="space-y-2">
-            <label className="block text-xs font-bold tracking-wider text-[#5B7A70] uppercase mb-2">
-              Driver's Phone Number
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="tel"
-                required
-                disabled={!!preview}
-                placeholder="10-digit mobile number"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className="flex-1 min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm rounded-lg border border-primary/15 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition disabled:bg-secondary/20 disabled:text-[#5B7A70]"
-              />
-              {preview ? (
-                <button
-                  type="button"
-                  onClick={resetSearch}
-                  className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-bold border border-primary/15 text-[#5B7A70] rounded-lg hover:bg-secondary/20 transition"
-                >
-                  Change
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={searching}
-                  className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-bold bg-primary text-[#0A110E] rounded-lg hover:opacity-90 transition disabled:opacity-60"
-                >
-                  {searching ? 'Searching…' : 'Search'}
-                </button>
-              )}
-            </div>
-          </form>
-
-          {searchError && <p className="text-xs text-red-500">{searchError}</p>}
-
-          {/* Step 2: preview + confirm */}
-          {preview && (
-            <div className="rounded-xl border border-primary/10 bg-secondary/20 p-4">
-              <div className="flex items-center gap-3">
-                <DriverAvatar photo={preview.driver.profileImage} name={preview.driver.name} size="w-14 h-14" />
-                <div>
-                  <h3 className="font-bold text-primary text-sm">{preview.driver.name}</h3>
-                  <span className="text-[11px] text-[#5B7A70] font-medium">{preview.driver.phone}</span>
-                </div>
-              </div>
-
-              <div className="mt-3 space-y-1.5 border-t border-primary/15 pt-3">
-                <div className="flex items-center justify-between text-xs text-[#5B7A70]">
-                  <span className="font-medium text-[#5B7A70]">License:</span>
-                  <span className="font-semibold text-primary/90">
-                    {preview.driver.driverProfile?.licenseNumber || 'Not on file'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-[#5B7A70]">
-                  <span className="font-medium text-[#5B7A70]">Rating:</span>
-                  <span className="font-semibold text-primary/90">
-                    {preview.driver.driverProfile?.rating
-                      ? `${preview.driver.driverProfile.rating.toFixed(1)} ★`
-                      : 'No ratings yet'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-[#5B7A70]">
-                  <span className="font-medium text-[#5B7A70]">Account:</span>
-                  <span
-                    className={`font-semibold ${
-                      preview.driver.isSuspended
-                        ? 'text-red-500'
-                        : preview.driver.isApproved
-                        ? 'text-emerald-600'
-                        : 'text-amber-600'
-                    }`}
-                  >
-                    {preview.driver.isSuspended
-                      ? 'Suspended'
-                      : preview.driver.isApproved
-                      ? 'Approved'
-                      : 'Pending approval'}
-                  </span>
-                </div>
-              </div>
-
-              {preview.alreadyLinkedElsewhere ? (
-                <p className="mt-3 text-xs font-medium text-amber-600">
-                  This driver already belongs to another agency and can't be added.
-                </p>
-              ) : preview.alreadyLinkedToUs ? (
-                <p className="mt-3 text-xs font-medium text-emerald-600">This driver is already in your fleet.</p>
-              ) : (
-                <button
-                  onClick={handleConfirm}
-                  disabled={linking}
-                  className="mt-4 w-full py-2.5 text-xs font-bold bg-accent hover:opacity-90 text-[#0A110E] rounded-lg transition shadow-sm disabled:opacity-60"
-                >
-                  {linking ? 'Adding…' : 'Add to Fleet'}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      )}
+    </BottomSheet>
   );
 }
