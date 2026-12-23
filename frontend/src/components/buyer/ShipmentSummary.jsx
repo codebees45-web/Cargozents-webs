@@ -35,7 +35,6 @@ export default function ShipmentSummary({
             refrigerated: formData.refrigerated,
             deliveryType: formData.deliveryType,
             insurance: formData.insurance,
-            couponDiscount: Number(formData.couponDiscount || 0),
           })
         : null,
     [selectedVehicle, distance, formData]

@@ -5,6 +5,10 @@ const pricingService = {
     const response = await api.post("/pricing/calculate", payload);
     return response.data;
   },
+  getVehicleCatalog: async () => {
+    const response = await api.get("/pricing/vehicles");
+    return response.data;
+  },
 };
 
 export default pricingService;

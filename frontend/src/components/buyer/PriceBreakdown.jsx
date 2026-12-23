@@ -12,7 +12,6 @@ export default function PriceBreakdown({
   refrigerated = false,
   deliveryType = "Standard",
   insurance = "Standard",
-  couponDiscount = 0,
   onContinue,
 }) {
   const pricing = useMemo(
@@ -27,9 +26,8 @@ export default function PriceBreakdown({
         refrigerated,
         deliveryType,
         insurance,
-        couponDiscount,
       }),
-    [distance, selectedVehicle, weight, goodsCategory, fragile, hazardous, refrigerated, deliveryType, insurance, couponDiscount]
+    [distance, selectedVehicle, weight, goodsCategory, fragile, hazardous, refrigerated, deliveryType, insurance]
   );
 
   const Row = ({ label, value }) => (
@@ -90,20 +88,6 @@ export default function PriceBreakdown({
         )}
         <Row label="Insurance" value={pricing.insuranceCharge} />
         <Row label="GST (5% GTA)" value={pricing.gst} />
-
-        {couponDiscount > 0 && (
-
-          <div className="flex justify-between py-2 text-success">
-
-            <span>Coupon Discount</span>
-
-            <span>
-              - ₹ {couponDiscount}
-            </span>
-
-          </div>
-
-        )}
 
       </div>
 

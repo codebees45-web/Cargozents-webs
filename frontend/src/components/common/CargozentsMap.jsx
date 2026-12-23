@@ -316,7 +316,7 @@ const CargozentsMap = ({
   return (
     <div
       style={height ? { height, width: '100%' } : undefined}
-      className={`relative overflow-hidden rounded-xl border border-primary/10 ${className}`}
+      className={`relative isolate overflow-hidden rounded-xl border border-primary/10 ${className}`}
     >
       <MapStyleToggle mode={mapMode} onChange={setMapMode} />
       <div ref={containerRef} style={{ height: '100%', width: '100%' }} />

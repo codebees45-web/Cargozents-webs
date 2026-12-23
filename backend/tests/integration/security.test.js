@@ -104,10 +104,10 @@ describe('Access control and input safety', () => {
 
   it('rejects invalid distance, weight, or overweight pricing requests', async () => {
     const { auth } = await makeUser('buyer');
-    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 0, weight: 10, vehicleType: 'Bike' }).expect(400);
-    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: -5, vehicleType: 'Bike' }).expect(400);
-    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: 500, vehicleType: 'Bike' }).expect(400);
-    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: 10, vehicleType: 'Bike' }).expect(200);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 0, weight: 10, vehicleType: 'Mini Truck' }).expect(400);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: -5, vehicleType: 'Mini Truck' }).expect(400);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: 1600, vehicleType: 'Mini Truck' }).expect(400);
+    await request(app).post('/api/pricing/calculate').set(auth).send({ distance: 50, weight: 10, vehicleType: 'Mini Truck' }).expect(200);
   });
 
   it('clears auth cookie on POST /api/auth/logout', async () => {

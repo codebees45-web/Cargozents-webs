@@ -98,15 +98,6 @@ export default function BillDetails({ pricing, compact = false }) {
         </div>
       ))}
 
-      {meta.couponDiscount > 0 && (
-        <div className={rowCls}>
-          <span className="text-success font-medium">Coupon discount</span>
-          <span className="shrink-0 font-semibold text-success tabular-nums">
-            − ₹{Number(meta.couponDiscount).toLocaleString("en-IN")}
-          </span>
-        </div>
-      )}
-
       <div className="my-2 border-t border-dashed border-primary/20" />
 
       <div className="flex items-center justify-between gap-3 pt-1">

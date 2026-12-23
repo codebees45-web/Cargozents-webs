@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/common/DashboardLayout";
-import StatusBadge from "../../components/buyer/StatusBadge";
+import StatusBadge from "../../components/ui/StatusBadge";
 
 const sampleOrders = [
   {

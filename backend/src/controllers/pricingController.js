@@ -1,40 +1,11 @@
-const VEHICLE_PRICING = {
-  Bike: {
-    baseFare: 60,
-    perKm: 9,
-    maxWeight: 20,
-  },
+const { VEHICLE_CLASSES, publicCatalog } = require("../config/vehicleCatalog");
 
-  "Mini Truck": {
-    baseFare: 400,
-    perKm: 24,
-    maxWeight: 1500,
-  },
-
-  "Pickup Truck": {
-    baseFare: 500,
-    perKm: 28,
-    maxWeight: 3000,
-  },
-
-  "Light Commercial Truck": {
-    baseFare: 700,
-    perKm: 34,
-    maxWeight: 3500,
-  },
-
-  "Container Truck": {
-    baseFare: 1200,
-    perKm: 48,
-    maxWeight: 15000,
-  },
-
-  Trailer: {
-    baseFare: 1800,
-    perKm: 65,
-    maxWeight: 30000,
-  },
-};
+// Pricing table derived from the shared catalog (keyed by booking name).
+const VEHICLE_PRICING = Object.freeze(
+  Object.fromEntries(
+    VEHICLE_CLASSES.map((c) => [c.name, { baseFare: c.baseFare, perKm: c.perKm, maxWeight: c.maxWeightKg }])
+  )
+);
 
 const CATEGORY_SURCHARGE = {
   "Construction Materials": 200,
@@ -153,6 +124,12 @@ const calculatePricing = ({
 
 exports.calculatePricing = calculatePricing;
 exports.VEHICLE_PRICING = VEHICLE_PRICING;
+
+/** GET /api/pricing/vehicles — the shared truck catalog for booking screens. */
+exports.getVehicleCatalog = (req, res) => {
+  res.set("Cache-Control", "public, max-age=300");
+  res.json({ success: true, vehicles: publicCatalog() });
+};
 
 exports.calculatePrice = async (req, res) => {
   try {

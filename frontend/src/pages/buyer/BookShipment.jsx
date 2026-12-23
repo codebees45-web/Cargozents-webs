@@ -19,15 +19,6 @@ import AIRouteVisualizer from "../../components/buyer/AIRouteVisualizer";
 import AIPricePredictor from "../../components/common/AIPricePredictor";
 import { flash } from "../../utils/flash";
 
-const mapBuyerVehicleToBackendType = (name) => {
-  if (!name) return 'other';
-  const n = name.toLowerCase();
-  if (n.includes('van')) return 'cargo_van';
-  if (n.includes('pickup')) return 'pickup_truck';
-  if (n.includes('box')) return 'box_truck';
-  if (n.includes('semi')) return 'semi_truck';
-  return 'other';
-};
 
 export default function BookShipment() {
   const navigate = useNavigate();
@@ -48,7 +39,6 @@ export default function BookShipment() {
   const [formData, setFormData] = useState({
     deliveryType: "Standard",
     pickupSchedule: "",
-    coupon: "",
     notes: "",
 
     receiverName: "",
@@ -84,14 +74,6 @@ export default function BookShipment() {
 
     documents: [],
   });
-  const mapVehicleNameToBackendType = (name = "") => {
-    const n = name.toLowerCase();
-    if (n.includes("container")) return "container";
-    if (n.includes("light commercial")) return "tempo";
-    if (n.includes("pickup")) return "open_body";
-    if (n.includes("mini")) return "mini_truck";
-    return "mini_truck";
-  };
 
   const submitBooking = async () => {
         // The server computes the real fare, but don't let the buyer book
@@ -147,9 +129,7 @@ export default function BookShipment() {
             },
 
             vehicle: {
-              type: mapBuyerVehicleToBackendType(selectedVehicle?.name),
               name: selectedVehicle?.name,
-              capacity: selectedVehicle?.capacity,
             },
 
             insurance: formData.insurance,
@@ -212,7 +192,6 @@ export default function BookShipment() {
         refrigerated: formData.refrigerated,
         insurance: formData.insurance,
         deliveryType: formData.deliveryType,
-        couponDiscount: Number(formData.couponDiscount || 0),
       });
 
       setEstimatedPrice(pricing?.pricing?.total ?? pricing?.total ?? 0);
@@ -275,7 +254,6 @@ export default function BookShipment() {
     formData.refrigerated,
     formData.insurance,
     formData.deliveryType,
-    formData.couponDiscount,
   ]);
 
   const swapLocations = () => {
@@ -358,13 +336,6 @@ export default function BookShipment() {
                 <ShipmentOptions
                   formData={formData}
                   handleChange={handleChange}
-                  onApplyCoupon={(discount, code) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      couponDiscount: discount,
-                      appliedCoupon: code,
-                    }))
-                  }
                 />
 
                 <DeliveryContact
@@ -454,11 +425,7 @@ export default function BookShipment() {
                 selectedVehicle
               }
               distance={distance}
-              eta={
-                duration ||
-                selectedVehicle?.eta ||
-                "--"
-              }
+              eta={duration || ""}
               estimatedPrice={estimatedPrice}
             />
             {formData.pickupLatitude &&
@@ -486,7 +453,6 @@ export default function BookShipment() {
               refrigerated={formData.refrigerated}
               deliveryType={formData.deliveryType}
               insurance={formData.insurance}
-              couponDiscount={formData.couponDiscount || 0}
               onContinue={step < TOTAL_STEPS ? nextStep : undefined}
             />
             {selectedVehicle &&
@@ -496,7 +462,7 @@ export default function BookShipment() {
                   pickupCoordinates={[Number(formData.pickupLongitude), Number(formData.pickupLatitude)]}
                   dropCoordinates={[Number(formData.deliveryLongitude), Number(formData.deliveryLatitude)]}
                   weight={Number(formData.weight)}
-                  vehicleType={mapVehicleNameToBackendType(selectedVehicle.name)}
+                  vehicleType={selectedVehicle.vehicleType}
                   insuranceOpted={formData.insurance !== "None"}
                   isBackhaulMatch={false}
                 />

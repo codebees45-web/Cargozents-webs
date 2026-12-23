@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import NotificationDropdown from '../dashboard/NotificationDropdown';
+import { OfflineBanner } from '../ui/ScreenStates';
 
 const navByRole = {
   buyer: [
@@ -166,7 +167,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
                   `flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-300 ${
                     isActive
                       ? 'bg-primary/20 text-primary font-semibold shadow-[0_0_15px_rgba(var(--color-primary-rgb),0.15)] border border-primary/20 backdrop-blur-md'
-                      : 'text-[#5B7A70] hover:bg-secondary/40 hover:text-primary hover:translate-x-1'
+                      : 'text-muted hover:bg-secondary/40 hover:text-primary hover:translate-x-1'
                   }`
                 }
               >
@@ -218,7 +219,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
               <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-3.5 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-primary">{user?.name || 'User'}</p>
-                  <p className="font-mono-ls text-[10px] uppercase tracking-wider text-[#5B7A70]">
+                  <p className="font-mono-ls text-[10px] uppercase tracking-wider text-muted">
                     {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }) : ''}
                   </p>
                 </div>
@@ -234,7 +235,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
                       `flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition ${
                         isActive
                           ? 'border border-primary/20 bg-primary/15 font-semibold text-primary'
-                          : 'text-[#5B7A70] hover:bg-secondary/40 hover:text-primary'
+                          : 'text-muted hover:bg-secondary/40 hover:text-primary'
                       }`
                     }
                   >
@@ -335,11 +336,13 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
           </div>
         </header>
 
+        <OfflineBanner />
+
         {/* Mobile/Tablet Page Title Banner (<1024px) */}
         {(title || subtitle) && (
           <div className="border-b border-primary/10 px-4 py-4 sm:px-6 lg:hidden">
             <h1 className="font-display text-lg font-bold text-primary sm:text-xl">{title}</h1>
-            {subtitle && <p className="mt-1 text-xs text-[#5B7A70] sm:text-sm">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-xs text-muted sm:text-sm">{subtitle}</p>}
           </div>
         )}
 
@@ -347,7 +350,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
         <header className="hidden items-center justify-between border-b border-primary/10 px-6 py-5 md:px-10 lg:flex">
           <div>
             <h1 className="font-display text-xl font-bold text-primary">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-[#5B7A70]">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-4">
             {user?.role === 'buyer' && (
@@ -366,7 +369,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
             )}
             <NotificationDropdown />
             <ThemeToggle className="scale-[0.85] mr-2" />
-            <span className="font-mono-ls text-[11px] text-[#5B7A70]">
+            <span className="font-mono-ls text-[11px] text-muted">
               {user?.name?.toUpperCase() || ''} &middot; {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }).toUpperCase() : ''}
             </span>
             <button
@@ -396,7 +399,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
       {/* Mobile Bottom Tab Bar (<640px, max 5 items per role) */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden"
+        className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden"
       >
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;
@@ -405,23 +408,27 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
               key={tab.href}
               to={tab.href}
               className={({ isActive }) =>
-                `flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium transition ${
-                  isActive ? 'text-accent font-bold' : 'text-[#5B7A70]'
+                `flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium transition ${
+                  isActive ? 'text-primary font-bold' : 'text-muted'
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-full">{tab.label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon className={`h-5 w-5 ${isActive ? 'text-accent' : ''}`} aria-hidden="true" />
+                  <span className="truncate max-w-full">{tab.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium text-[#5B7A70] transition hover:text-primary"
+          className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium text-muted transition hover:text-primary"
         >
-          <MoreHorizontal className="h-4 w-4" />
-          <span>More</span>
+          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+          <span>{t('common:ui.more')}</span>
         </button>
       </nav>
     </div>

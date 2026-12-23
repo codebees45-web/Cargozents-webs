@@ -161,6 +161,19 @@ describe('Freight price is computed by the server', () => {
     expect(res.body.order.vehicle.name).toBe('Mini Truck');
   });
 
+  it('takes vehicle type and class limit from the catalog, not the client', async () => {
+    const buyer = await makeUser('buyer');
+    const body = freightBody({ vehicle: { name: 'Mini Truck', type: 'trailer', capacity: 99999 } });
+    const res = await request(app).post('/api/orders').set(buyer.auth).send(body).expect(201);
+    expect(res.body.order.vehicle.type).toBe('mini_truck');
+    expect(res.body.order.vehicle.capacity).toBe(1500);
+  });
+
+  it('refuses Bike for freight', async () => {
+    const buyer = await makeUser('buyer');
+    await request(app).post('/api/orders').set(buyer.auth).send(freightBody({ vehicle: { name: 'Bike' } })).expect(400);
+  });
+
   it('rejects a 12-tonne load on a vehicle that cannot carry it', async () => {
     const buyer = await makeUser('buyer');
     const body = freightBody();

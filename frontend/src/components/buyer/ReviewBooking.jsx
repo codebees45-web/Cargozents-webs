@@ -24,7 +24,6 @@ export default function ReviewBooking({
         refrigerated: formData.refrigerated,
         deliveryType: formData.deliveryType,
         insurance: formData.insurance,
-        couponDiscount: Number(formData.couponDiscount || 0),
       }),
     [distance, selectedVehicle, formData]
   );

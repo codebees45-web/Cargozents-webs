@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import DashboardLayout from "../../components/common/DashboardLayout";
-import StatusBadge from "../../components/buyer/StatusBadge";
+import StatusBadge from "../../components/ui/StatusBadge";
 import TruckLoader from "../../components/common/TruckLoader";
 import RazorpayButton from "../../components/payment/RazorpayButton";
 import orderService from "../../services/orderService";

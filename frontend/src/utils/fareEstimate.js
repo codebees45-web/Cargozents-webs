@@ -1,14 +1,25 @@
 // Shared realistic Indian freight pricing estimator (mirrors backend/src/controllers/pricingController.js)
 // Ensures VehicleRecommendation, PriceBreakdown, and ReviewBooking always show the same fair fare.
 
+// Display-only fallback. The backend catalog (GET /pricing/vehicles) replaces
+// these values at runtime via setVehicleCatalog(), and the server always
+// recomputes the real price at booking.
 export const VEHICLE_PRICING = {
-  Bike: { baseFare: 60, perKm: 9, maxWeight: 20 },
   "Mini Truck": { baseFare: 400, perKm: 24, maxWeight: 1500 },
-  "Pickup Truck": { baseFare: 500, perKm: 28, maxWeight: 3000 },
+  "Pickup Truck": { baseFare: 500, perKm: 28, maxWeight: 2000 },
   "Light Commercial Truck": { baseFare: 700, perKm: 34, maxWeight: 3500 },
   "Container Truck": { baseFare: 1200, perKm: 48, maxWeight: 15000 },
   Trailer: { baseFare: 1800, perKm: 65, maxWeight: 30000 },
 };
+
+/** Replace the display table with the server catalog. */
+export function setVehicleCatalog(vehicles) {
+  if (!Array.isArray(vehicles) || vehicles.length === 0) return;
+  Object.keys(VEHICLE_PRICING).forEach((k) => delete VEHICLE_PRICING[k]);
+  vehicles.forEach((v) => {
+    VEHICLE_PRICING[v.name] = { baseFare: v.baseFare, perKm: v.perKm, maxWeight: v.maxWeightKg };
+  });
+}
 
 export const CATEGORY_SURCHARGE = {
   "Construction Materials": 200,
@@ -33,7 +44,6 @@ export function estimateFreightFare({
   refrigerated = false,
   insurance = "Standard",
   deliveryType = "Standard",
-  couponDiscount = 0,
 }) {
   const vehicle = VEHICLE_PRICING[vehicleType] || VEHICLE_PRICING["Mini Truck"];
   const dist = Math.max(0, Number(distance || 0));
@@ -66,7 +76,7 @@ export function estimateFreightFare({
     expressCharge;
 
   const gst = Math.round(subtotal * 0.05);
-  const total = Math.max(0, subtotal + gst - Number(couponDiscount || 0));
+  const total = subtotal + gst;
 
   return {
     baseFare,
@@ -87,7 +97,6 @@ export function estimateFreightFare({
       weight: wt,
       goodsCategory,
       deliveryType,
-      couponDiscount: Number(couponDiscount || 0),
     },
   };
 }

@@ -5,6 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const { resolveCoupon } = require("../config/coupons");
 const { calculatePricing, VEHICLE_PRICING } = require("./pricingController");
+const { getVehicleClass } = require("../config/vehicleCatalog");
 const { haversineKm } = require("../utils/geo");
 
 /**
@@ -177,10 +178,11 @@ exports.createOrder = async (req, res) => {
 
       goods: req.body.goods,
 
+      // Type and class limit come from the shared catalog, never the client.
       vehicle: {
-        type: req.body.vehicle.type,
+        type: getVehicleClass(vehicleName).vehicleType,
         name: vehicleName,
-        capacity: req.body.vehicle.capacity,
+        capacity: getVehicleClass(vehicleName).maxWeightKg,
       },
 
       shipment: {

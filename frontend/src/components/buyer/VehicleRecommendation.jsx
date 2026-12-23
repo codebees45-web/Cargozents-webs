@@ -5,52 +5,17 @@ import {
   ShieldCheck,
   Clock3,
   IndianRupee,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
 import { estimateFreightFare, formatDuration } from "../../utils/fareEstimate";
 import BillDetails from "./BillDetails";
+import useVehicleCatalog, { smallestFittingClass } from "../../hooks/useVehicleCatalog";
+import Skeleton from "../ui/Skeleton";
+import { ErrorState } from "../ui/ScreenStates";
 
-const vehicleDatabase = [
-  {
-    id: 1,
-    name: "Pickup Truck",
-    capacity: 750,
-    maxVolume: 80,
-    pricePerKm: 28,
-    eta: "35 mins",
-    insurance: true,
-  },
-  {
-    id: 2,
-    name: "Mini Truck",
-    capacity: 1500,
-    maxVolume: 180,
-    pricePerKm: 24,
-    eta: "28 mins",
-    insurance: true,
-  },
-  {
-    id: 3,
-    name: "Light Commercial Truck",
-    capacity: 3500,
-    maxVolume: 450,
-    pricePerKm: 34,
-    eta: "32 mins",
-    insurance: true,
-  },
-  {
-    id: 4,
-    name: "Container Truck",
-    capacity: 12000,
-    maxVolume: 1200,
-    pricePerKm: 48,
-    eta: "45 mins",
-    insurance: true,
-  },
-];
-
+// Suggests the smallest catalog truck class whose limit fits the cargo
+// weight. Truck classes and limits come from the backend catalog.
 export default function VehicleRecommendation({
   formData,
   distance = 0,
@@ -58,22 +23,12 @@ export default function VehicleRecommendation({
   onSelectVehicle,
 }) {
   const [showBill, setShowBill] = useState(false);
+  const { vehicles, loading, error, retry } = useVehicleCatalog();
 
   const recommendation = useMemo(() => {
     const weight = Number(formData.weight || 0);
-
-    const length = Number(formData.length || 0);
-    const width = Number(formData.width || 0);
-    const height = Number(formData.height || 0);
-
-    const volume = (length * width * height) / 1000;
-
-    let vehicle =
-      vehicleDatabase.find(
-        (item) =>
-          item.capacity >= weight &&
-          item.maxVolume >= volume
-      ) || vehicleDatabase[vehicleDatabase.length - 1];
+    const vehicle = smallestFittingClass(vehicles, weight);
+    if (!vehicle) return null;
 
     const fare = estimateFreightFare({
       distance: Math.max(distance, 1),
@@ -85,16 +40,31 @@ export default function VehicleRecommendation({
       refrigerated: formData.refrigerated,
       insurance: formData.insurance,
       deliveryType: formData.deliveryType,
-      couponDiscount: Number(formData.couponDiscount || 0),
     });
 
-    return {
-      vehicle,
-      volume,
-      fare,
-      estimatedPrice: fare.total,
-    };
-  }, [formData, distance]);
+    return { vehicle, fare, estimatedPrice: fare.total };
+  }, [formData, distance, vehicles]);
+
+  if (loading) {
+    return (
+      <div className="rounded-xl border border-primary/10 bg-background p-6" role="status" aria-live="polite">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="mt-6 h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (error) return <ErrorState onRetry={retry} />;
+
+  if (!recommendation) {
+    const largest = vehicles.reduce((m, v) => Math.max(m, v.maxWeightKg), 0);
+    return (
+      <div role="alert" className="rounded-xl border border-danger/30 bg-background p-6 text-sm text-primary">
+        No truck class carries {Number(formData.weight || 0).toLocaleString("en-IN")} kg. The largest takes{" "}
+        {largest.toLocaleString("en-IN")} kg. Split the load into smaller bookings.
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl border border-primary/10 shadow-sm p-6">
@@ -104,11 +74,11 @@ export default function VehicleRecommendation({
         <div>
 
           <h2 className="text-xl font-semibold text-primary">
-            AI Vehicle Recommendation
+            Suggested truck
           </h2>
 
-          <p className="text-sm text-[#5B7A70] mt-1">
-            Based on cargo dimensions, weight and distance.
+          <p className="text-sm text-muted mt-1">
+            The smallest truck class that fits your cargo weight.
           </p>
 
         </div>
@@ -140,9 +110,6 @@ export default function VehicleRecommendation({
                 {recommendation.vehicle.name}
               </h3>
 
-              <p className="text-[#5B7A70]">
-                Best suitable vehicle for this shipment.
-              </p>
 
             </div>
 
@@ -153,13 +120,13 @@ export default function VehicleRecommendation({
             <InfoCard
               icon={<Package size={18} />}
               title="Capacity"
-              value={`${recommendation.vehicle.capacity} KG`}
+              value={`Up to ${recommendation.vehicle.maxWeightKg.toLocaleString("en-IN")} kg`}
             />
 
             <InfoCard
               icon={<Clock3 size={18} />}
               title="Estimated Travel Time"
-              value={duration ? formatDuration(duration) : recommendation.vehicle.eta}
+              value={formatDuration(duration)}
             />
 
             <InfoCard
@@ -171,11 +138,7 @@ export default function VehicleRecommendation({
             <InfoCard
               icon={<ShieldCheck size={18} />}
               title="Insurance"
-              value={
-                recommendation.vehicle.insurance
-                  ? "Included"
-                  : "Unavailable"
-              }
+              value={formData.insurance || "None"}
             />
 
           </div>
@@ -188,7 +151,7 @@ export default function VehicleRecommendation({
               className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-primary hover:bg-primary/5 transition"
             >
               <span>How is ₹{Number(recommendation.estimatedPrice || 0).toLocaleString("en-IN")} calculated?</span>
-              <span className="inline-flex items-center gap-1 text-xs text-[#5B7A70]">
+              <span className="inline-flex items-center gap-1 text-xs text-muted">
                 {showBill ? "Hide bill" : "View bill"}
                 {showBill ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
               </span>
@@ -198,26 +161,6 @@ export default function VehicleRecommendation({
                 <BillDetails pricing={recommendation.fare} compact />
               </div>
             )}
-          </div>
-
-          <div className="mt-6 rounded-lg bg-background border border-primary/10 p-5">
-
-            <h4 className="font-semibold text-primary mb-4">
-              Recommendation Reason
-            </h4>
-
-            <div className="space-y-3">
-
-              <Reason text="Cargo fits safely within capacity." />
-
-              <Reason text="Lowest estimated transportation cost." />
-
-              <Reason text="Available nearby with minimum waiting time." />
-
-              <Reason text="Suitable for shipment dimensions." />
-
-            </div>
-
           </div>
 
           <button
@@ -253,7 +196,7 @@ function InfoCard({
 
         <div>
 
-          <p className="text-xs text-[#5B7A70]">
+          <p className="text-xs text-muted">
             {title}
           </p>
 
@@ -264,21 +207,6 @@ function InfoCard({
         </div>
 
       </div>
-
-    </div>
-  );
-}
-
-function Reason({ text }) {
-  return (
-    <div className="flex items-center gap-3">
-
-      <CheckCircle2
-        size={18}
-        className="text-success"
-      />
-
-      <span>{text}</span>
 
     </div>
   );

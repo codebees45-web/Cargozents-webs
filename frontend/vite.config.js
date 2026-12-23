@@ -14,19 +14,10 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
+            // Never cache API responses: order status, prices and personal
+            // data must always come from the server.
             urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname.includes('/api/'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'cargozents-api-cache',
-              networkTimeoutSeconds: 10,
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
+            handler: 'NetworkOnly',
           },
           {
             urlPattern: ({ url }) => url.hostname.includes('tile.openstreetmap.org'),
