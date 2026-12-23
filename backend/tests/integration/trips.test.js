@@ -449,3 +449,49 @@ describe('Customer permissions on their trip', () => {
     expect(after.body.tracking.driver.phone).toBeUndefined();
   });
 });
+
+describe('Phone numbers reach the driver only during the trip', () => {
+  const phonesIn = (obj) => JSON.stringify(obj).match(/9876543210|93\d{8}/g) || [];
+
+  it('hides customer and receiver phones on offers, shows them after accepting, hides them after delivery', async () => {
+    const customer = await makeUser('buyer');
+    const d = await makeDriver();
+    const { shipmentId } = await book(customer);
+
+    // Open offer: no phone numbers, and never any trip codes.
+    const offers = await request(app).get('/api/shipments/available-loads').set(d.auth).expect(200);
+    const offer = offers.body.loads.find((l) => String(l.shipment._id) === String(shipmentId));
+    expect(offer.shipment.drop.contactName).toBe('Receiver');
+    expect(phonesIn(offer)).toEqual([]);
+    expect(JSON.stringify(offer)).not.toMatch(/codes|cipher/);
+
+    // Accepted: the driver can reach the customer and the receiver.
+    const claimed = await claim(d, shipmentId).expect(200);
+    expect(claimed.body.shipment.drop.contactPhone).toBe('9876543210');
+    const mine = await request(app).get('/api/shipments/assigned-to-me').set(d.auth).expect(200);
+    expect(mine.body.shipments[0].customer.phone).toBe(customer.user.phone);
+    expect(JSON.stringify(mine.body)).not.toMatch(/codes|cipher/);
+
+    // Delivered: phones are gone again.
+    const pin = (await codesFor(customer, shipmentId)).body.pickup.code;
+    await advance(d, shipmentId, pin).expect(200);
+    await advance(d, shipmentId).expect(200);
+    const otp = (await codesFor(customer, shipmentId)).body.delivery.code;
+    const done = await advance(d, shipmentId, otp).expect(200);
+    expect(done.body.shipment.status).toBe('delivered');
+    expect(phonesIn(done.body)).toEqual([]);
+    const byId = await request(app).get(`/api/shipments/${shipmentId}`).set(d.auth).expect(200);
+    expect(phonesIn(byId.body.shipment.drop)).toEqual([]);
+    expect(byId.body.shipment.customer.phone).toBeUndefined();
+  });
+
+  it('another driver cannot open the trip', async () => {
+    const customer = await makeUser('buyer');
+    const d = await makeDriver();
+    const other = await makeDriver();
+    const { shipmentId } = await book(customer);
+    await claim(d, shipmentId).expect(200);
+    await request(app).get(`/api/shipments/${shipmentId}`).set(other.auth).expect(403);
+    await request(app).get(`/api/shipments/${shipmentId}/track`).set(other.auth).expect(403);
+  });
+});

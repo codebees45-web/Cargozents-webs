@@ -6,6 +6,10 @@ const geoPointSchema = new mongoose.Schema(
     city: { type: String, required: true },
     state: { type: String, required: true },
     pincode: { type: String, required: true },
+    // Person at this point (freight drop: the receiver). The phone reaches
+    // the driver only while the trip is under way (see redactForDriver).
+    contactName: { type: String },
+    contactPhone: { type: String },
     location: {
       type: { type: String, enum: ['Point'], default: 'Point' },
       coordinates: { type: [Number], default: [0, 0] }, // [lng, lat]

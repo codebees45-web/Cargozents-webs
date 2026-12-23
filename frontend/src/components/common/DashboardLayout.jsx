@@ -55,7 +55,6 @@ const navByRole = {
   ],
   driver: [
     { labelKey: 'sidebar.overview', href: '/driver/dashboard' },
-    { labelKey: 'sidebar.loads', href: '/driver/loads' },
     { labelKey: 'sidebar.preBooking', href: '/driver/prebooking' },
     { labelKey: 'sidebar.trips', href: '/driver/trips' },
     { labelKey: 'sidebar.wallet', href: '/driver/wallet' },
@@ -109,10 +108,9 @@ const mobileTabsByRole = {
     { label: 'Orders', href: '/shipper/orders', icon: Package },
   ],
   driver: [
-    { label: 'Home', href: '/driver/dashboard', icon: LayoutDashboard },
-    { label: 'Loads', href: '/driver/loads', icon: Truck },
-    { label: 'Trips', href: '/driver/trips', icon: MapPin },
-    { label: 'Wallet', href: '/driver/wallet', icon: Wallet },
+    { labelKey: 'common:tabs.home', label: 'Home', href: '/driver/dashboard', icon: LayoutDashboard },
+    { labelKey: 'common:tabs.trips', label: 'Trips', href: '/driver/trips', icon: MapPin },
+    { labelKey: 'common:tabs.wallet', label: 'Wallet', href: '/driver/wallet', icon: Wallet },
   ],
   agency: [
     { label: 'Home', href: '/agency/overview', icon: LayoutDashboard },
@@ -130,6 +128,7 @@ const mobileTabsByRole = {
 
 const isDetailPath = (pathname) =>
   /\/(track|post-shipment|checkout)/.test(pathname) ||
+  /\/driver\/trip\//.test(pathname) ||
   /\/buyer\/orders\/[^/]+$/.test(pathname) ||
   /\/shipper\/shipments\/[^/]+/.test(pathname);
 
@@ -402,7 +401,8 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
       {/* Mobile Bottom Tab Bar (<640px, max 5 items per role) */}
       <nav
         aria-label="Mobile quick navigation"
-        className={`mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid ${showMoreTab ? 'grid-cols-5' : 'grid-cols-4'} border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden`}
+        style={{ gridTemplateColumns: `repeat(${mobileTabs.length + (showMoreTab ? 1 : 0)}, minmax(0, 1fr))` }}
+        className={`mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden`}
       >
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;

@@ -1,141 +1,204 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Power, Truck, ChevronRight, Star, Inbox } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
-import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
-import LoadCard from '../components/common/LoadCard';
-import StarRating from '../components/common/StarRating';
-import api from '../services/api';
+import WebRTCCallModal from '../components/common/WebRTCCallModal';
+import TripRequestScreen from '../components/driver/TripRequestScreen';
+import StatusBadge from '../components/ui/StatusBadge';
+import { SkeletonList } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
+import useDriverJobs from '../hooks/useDriverJobs';
+import useIncomingCalls from '../hooks/useIncomingCalls';
 import { useAuth } from '../hooks/useAuth';
+import { flash } from '../utils/flash';
 
-const StatField = ({ label, value }) => (
-  <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-    <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</p>
-    <p className="mt-1 font-display text-2xl font-bold text-primary">{value}</p>
-  </div>
-);
+/** Driver home: go online, see the current trip, answer trip requests. */
+export default function DriverDashboard() {
+  const { t } = useTranslation('common');
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const jobs = useDriverJobs();
+  const { isAvailable, toggling, active, requests } = jobs;
+  const [openId, setOpenId] = useState(null);
+  const [toggleError, setToggleError] = useState('');
+  const seen = useRef(new Set());
+  const { incomingCall, clearCall } = useIncomingCalls(active ? [active._id] : []);
 
-const DriverDashboard = () => {
-  const { user, updateUser } = useAuth();
-  const { t } = useTranslation(['dashboard', 'common']);
-  const [assignedLoads, setAssignedLoads] = useState(null);
-  const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
-  const [availabilityError, setAvailabilityError] = useState('');
-  const [toggling, setToggling] = useState(false);
-
+  // A new request opens full screen by itself once, like a ride app; after
+  // that it stays in the list until the driver answers it.
   useEffect(() => {
-    let cancelled = false;
-    api
-      .get('/shipments/assigned-to-me')
-      .then((res) => !cancelled && setAssignedLoads(res.data.shipments || []))
-      .catch(() => !cancelled && setAssignedLoads([]));
-    api
-      .get('/auth/me')
-      .then((res) => {
-        if (!cancelled && res.data?.user) {
-          setIsAvailable(res.data.user?.driverProfile?.isAvailable ?? false);
-          updateUser({ ...user, ...res.data.user });
-        }
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!requests || active || openId || !isAvailable) return;
+    const fresh = requests.find((r) => !seen.current.has(r.id));
+    requests.forEach((r) => seen.current.add(r.id));
+    if (fresh) setOpenId(fresh.id);
+  }, [requests, active, openId, isAvailable]);
 
-  const updateShipmentInList = (updated) => {
-    setAssignedLoads((prev) => prev.map((s) => (s._id === updated._id ? updated : s)));
-  };
+  const open = requests?.find((r) => r.id === openId) || null;
 
-  const pendingResponse = assignedLoads?.filter((s) => s.status === 'assigned').length ?? 0;
-  const activeLoads = assignedLoads?.filter((s) => ['accepted', 'picked_up', 'in_transit'].includes(s.status)).length ?? 0;
-  const deliveredLoads = assignedLoads?.filter((s) => s.status === 'delivered').length ?? 0;
-
-  const toggleAvailability = async () => {
-    if (toggling) return;
-    const next = !isAvailable;
-    setAvailabilityError('');
-    setToggling(true);
-    setIsAvailable(next);
+  const accept = async (req) => {
     try {
-      const { data } = await api.patch('/drivers/availability', { isAvailable: next });
-      const saved = typeof data?.isAvailable === 'boolean' ? data.isAvailable : next;
-      setIsAvailable(saved);
-      updateUser({
-        ...user,
-        driverProfile: { ...(user?.driverProfile || {}), isAvailable: saved },
-      });
+      const shipment = await jobs.accept(req);
+      setOpenId(null);
+      navigate(`/driver/trip/${shipment._id}`);
     } catch (err) {
-      setIsAvailable(!next); // revert on failure
-      setAvailabilityError(err.response?.data?.message || 'Could not update availability. Please try again.');
-    } finally {
-      setToggling(false);
+      if (err.response?.status === 409) {
+        jobs.forget(req.id);
+        setOpenId(null);
+        flash.error(err.response?.data?.message || t('driver.takenByOther'));
+        return;
+      }
+      throw err;
     }
   };
 
+  const reject = async (req) => {
+    try {
+      await jobs.reject(req);
+    } catch (err) {
+      if (err.response?.status !== 409) throw err;
+      jobs.forget(req.id); // already gone
+    }
+    setOpenId(null);
+  };
+
+  const toggle = async () => {
+    setToggleError('');
+    const r = await jobs.toggleAvailability();
+    if (!r.ok) setToggleError(r.message || t('driver.toggleFailed'));
+  };
+
+  const rating = user?.driverProfile?.rating || 0;
+  const reviews = user?.driverProfile?.reviewsCount || 0;
+
   return (
-    <DashboardLayout 
-      title={t('dashboard:driver.welcome', { name: user?.name?.split(' ')[0] || '', defaultValue: `Welcome back, ${user?.name?.split(' ')[0] || ''}` })} 
-      subtitle={t('dashboard:driver.subtitle', 'Manage your loads and earnings.')}
-    >
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-        <div>
-          <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t('dashboard:driver.availability', 'AVAILABILITY')}</p>
-          <p className="mt-1 text-sm text-primary">
-            {isAvailable 
-              ? t('dashboard:driver.visible', 'You’re visible for new loads') 
-              : t('dashboard:driver.notVisible', 'You’re not accepting loads right now')}
-          </p>
-          {availabilityError && (
-            <p className="mt-1 text-xs text-danger">{availabilityError}</p>
-          )}
-        </div>
-        <button
-          onClick={toggleAvailability}
-          disabled={toggling}
-          className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${
-            isAvailable ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
-          }`}
+    <DashboardLayout title={t('tabs.home')} subtitle={user?.name || ''}>
+      <div className="mx-auto max-w-2xl space-y-5">
+        <section
+          className={`flex items-center gap-4 rounded-3xl border-2 p-4 ${isAvailable ? 'border-accent bg-secondary' : 'border-primary/10 bg-background'}`}
         >
-          {isAvailable ? t('dashboard:driver.available', 'Available') : t('dashboard:driver.goAvailable', 'Go available')}
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-        <StatField label={t('dashboard:driver.awaitingResponse', 'AWAITING RESPONSE')} value={assignedLoads === null ? '—' : pendingResponse} />
-        <StatField label={t('dashboard:driver.activeLoads', 'ACTIVE LOADS')} value={assignedLoads === null ? '—' : activeLoads} />
-        <StatField label={t('dashboard:driver.delivered', 'DELIVERED')} value={assignedLoads === null ? '—' : deliveredLoads} />
-        <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-          <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:driver.yourRating', 'YOUR RATING')}</p>
-          <div className="mt-2">
-            <StarRating value={user?.driverProfile?.rating || 0} size="text-base" showValue />
+          <span
+            aria-hidden="true"
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${isAvailable ? 'bg-accent text-navy' : 'bg-secondary text-primary'}`}
+          >
+            <Power className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-bold text-primary" aria-live="polite">
+              {isAvailable ? t('driver.online') : t('driver.offline')}
+            </p>
+            <p className="text-sm text-muted">
+              {active ? t('driver.busyHint') : isAvailable ? t('driver.onlineHint') : t('driver.offlineHint')}
+            </p>
+            {toggleError && (
+              <p role="alert" className="mt-1 text-sm text-danger">
+                {toggleError}
+              </p>
+            )}
           </div>
-          <p className="mt-1 font-mono-ls text-[10px] text-[#5B7A70]">
-            {user?.driverProfile?.reviewsCount || 0} {t('dashboard:driver.reviewsCount', { count: user?.driverProfile?.reviewsCount || 0, defaultValue: `review${user?.driverProfile?.reviewsCount === 1 ? '' : 's'}` })}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isAvailable}
+            onClick={toggle}
+            disabled={toggling}
+            className={`min-h-[48px] shrink-0 rounded-xl px-4 text-base font-bold transition disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              isAvailable ? 'border-2 border-primary/20 text-primary hover:bg-background' : 'bg-accent text-navy hover:brightness-95'
+            }`}
+          >
+            {isAvailable ? t('driver.goOffline') : t('driver.goOnline')}
+          </button>
+        </section>
+
+        {active && (
+          <Link
+            to={`/driver/trip/${active._id}`}
+            className="flex items-center gap-3 rounded-3xl bg-primary p-4 text-background transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Truck className="h-7 w-7 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{t('driver.activeTrip')}</span>
+              <span className="block truncate font-display text-lg font-bold">
+                {active.pickup?.city} → {active.drop?.city}
+              </span>
+            </span>
+            <span className="text-sm font-semibold">{t('driver.openTrip')}</span>
+            <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+          </Link>
+        )}
+
+        <section aria-labelledby="requests-heading">
+          <h2 id="requests-heading" className="font-display text-lg font-semibold text-primary">
+            {t('driver.requests')}
+          </h2>
+          <div className="mt-3">
+            {requests === null && !jobs.failed ? (
+              <SkeletonList count={2} label={t('ui.loading')} />
+            ) : jobs.failed && requests === null ? (
+              <ErrorState onRetry={jobs.refresh} />
+            ) : !isAvailable && !requests.some((r) => r.kind === 'assignment') ? (
+              <EmptyState icon={Power} title={t('driver.offlineTitle')} body={t('driver.offlineHint')} />
+            ) : requests.length === 0 ? (
+              <EmptyState icon={Inbox} title={t('driver.noRequests')} body={t('driver.noRequestsBody')} />
+            ) : (
+              <ul className="space-y-3">
+                {requests.map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(r.id)}
+                      className="flex w-full items-center gap-3 rounded-2xl border border-primary/10 bg-background p-4 text-left transition hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-primary">
+                          {r.shipment.pickup?.city} → {r.shipment.drop?.city}
+                        </span>
+                        <span className="mt-0.5 block truncate text-sm text-muted">
+                          {[
+                            `${r.shipment.goodsType} · ${Number(r.shipment.weight || 0).toLocaleString('en-IN')} kg`,
+                            typeof r.distanceToPickupKm === 'number' ? t('driver.toPickup', { km: r.distanceToPickupKm }) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                        {r.kind === 'assignment' && <StatusBadge status="assigned" label={t('driver.assignedByAdmin')} className="mt-2" />}
+                      </span>
+                      {typeof (r.shipment.finalPrice ?? r.shipment.estimatedPrice) === 'number' && (
+                        <span className="shrink-0 font-display text-lg font-bold text-primary">
+                          ₹{(r.shipment.finalPrice ?? r.shipment.estimatedPrice).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                      <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="flex items-center gap-3 rounded-2xl border border-primary/10 p-4">
+          <Star className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <p className="text-sm text-primary">
+            <span className="font-semibold">{t('driver.rating')}: </span>
+            {rating ? rating.toFixed(1) : '—'} · {t('driver.reviews', { count: reviews })}
           </p>
-        </div>
+        </section>
       </div>
 
-      <section className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:driver.assignedLoads', 'Assigned loads')}</h2>
-        <div className="mt-4">
-          {assignedLoads === null ? (
-            <TruckLoader fullScreen={false} />
-          ) : assignedLoads.length === 0 ? (
-            <EmptyState
-              title={t('dashboard:driver.noLoadsTitle', 'No loads assigned yet')}
-              body={t('dashboard:driver.noLoadsBody', 'Go available and the admin will match you with a nearby shipment — especially useful for your return leg.')}
-            />
-          ) : (
-            <div className="space-y-4">
-              {assignedLoads.map((s) => (
-                <LoadCard key={s._id} shipment={s} onUpdated={updateShipmentInList} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      {open && <TripRequestScreen request={open} onAccept={accept} onReject={reject} onClose={() => setOpenId(null)} />}
+
+      {incomingCall && (
+        <WebRTCCallModal
+          isOpen
+          onClose={clearCall}
+          roomId={incomingCall.roomId}
+          isInitiator={false}
+          incomingCallData={incomingCall}
+          callerName={incomingCall.callerName || t('driver.customer')}
+        />
+      )}
     </DashboardLayout>
   );
-};
-
-export default DriverDashboard;
+}

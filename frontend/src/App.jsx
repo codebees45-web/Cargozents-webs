@@ -38,7 +38,7 @@ import DashboardLayout from './components/common/DashboardLayout';
 
 // --- DRIVER IMPORTS ---
 import DriverDashboard from './pages/DriverDashboard';
-import DriverLoads from './pages/DriverLoads';
+import DriverActiveTrip from './pages/DriverActiveTrip';
 import DriverTrips from './pages/DriverTrips';
 import DriverWallet from './pages/DriverWallet';
 import DocumentCenter from './pages/DocumentCenter';
@@ -365,9 +365,13 @@ function App() {
               />
               <Route
                 path="/driver/loads"
+                element={<Navigate to="/driver/dashboard" replace />}
+              />
+              <Route
+                path="/driver/trip/:id"
                 element={
                   <ProtectedRoute allowedRoles={['driver']}>
-                    <DriverLoads />
+                    <DriverActiveTrip />
                   </ProtectedRoute>
                 }
               />

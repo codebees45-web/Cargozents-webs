@@ -107,7 +107,11 @@ const buildFreightShipment = (order, now = new Date()) => {
     weight: Number(order.goods?.weight),
     vehicleRequired: vehicleClass.vehicleType,
     pickup: place(order.pickup),
-    drop: place(order.delivery),
+    drop: {
+      ...place(order.delivery),
+      contactName: order.delivery?.contactName || undefined,
+      contactPhone: order.delivery?.contactPhone || undefined,
+    },
     scheduledDate: pickupAt || now,
     specialInstructions: order.goods?.notes || '',
     insuranceOpted: !!order.pricing?.insuranceCharge,

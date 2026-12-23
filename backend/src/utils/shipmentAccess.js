@@ -26,4 +26,34 @@ const canViewShipment = async (shipment, user) => {
   return isOrderBuyer(shipment, user._id);
 };
 
-module.exports = { idOf, sameId, partyId, isParty, isAssignedDriver, isOrderBuyer, canViewShipment };
+// Phone numbers are shared with the driver only while the trip is under way.
+const DRIVER_CONTACT_STATUSES = ['accepted', 'picked_up', 'in_transit'];
+
+/**
+ * A shipment as a driver may see it: no trip codes (stripped by the model's
+ * toJSON) and no phone numbers before acceptance or after the trip ends.
+ */
+const redactForDriver = (shipment) => {
+  if (!shipment) return shipment;
+  const obj = typeof shipment.toJSON === 'function' ? shipment.toJSON() : { ...shipment };
+  if (DRIVER_CONTACT_STATUSES.includes(obj.status)) return obj;
+  for (const key of ['shipper', 'customer']) {
+    if (obj[key] && typeof obj[key] === 'object' && 'phone' in obj[key]) obj[key] = { ...obj[key], phone: undefined };
+  }
+  for (const key of ['pickup', 'drop']) {
+    if (obj[key]?.contactPhone) obj[key] = { ...obj[key], contactPhone: undefined };
+  }
+  return obj;
+};
+
+module.exports = {
+  idOf,
+  sameId,
+  partyId,
+  isParty,
+  isAssignedDriver,
+  isOrderBuyer,
+  canViewShipment,
+  redactForDriver,
+  DRIVER_CONTACT_STATUSES,
+};

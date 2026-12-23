@@ -1,90 +1,100 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { Wallet, CalendarDays, Banknote, CheckCircle2 } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
-import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
+import StatCard from '../components/ui/StatCard';
+import StatusBadge from '../components/ui/StatusBadge';
+import { SkeletonList } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
 import api from '../services/api';
 
-const StatField = ({ label, value }) => (
-  <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-    <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</p>
-    <p className="mt-1 font-display text-2xl font-bold text-primary">{value}</p>
-  </div>
-);
+const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const formatDate = (d, lng) =>
+  new Date(d).toLocaleDateString(lng === 'en' ? 'en-IN' : lng, { day: 'numeric', month: 'short', year: 'numeric' });
 
-const DriverWallet = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
+/** Driver wallet: earnings from delivered trips and withdrawal requests. */
+export default function DriverWallet() {
+  const { t, i18n } = useTranslation('common');
   const [wallet, setWallet] = useState(null);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  const load = useCallback(() => {
+    setFailed(false);
     api
       .get('/drivers/wallet')
-      .then((res) => !cancelled && setWallet(res.data.wallet))
-      .catch(() => !cancelled && setError('Could not load your wallet.'));
-    return () => {
-      cancelled = true;
-    };
+      .then((res) => setWallet(res.data.wallet))
+      .catch(() => setFailed(true));
   }, []);
 
+  useEffect(load, [load]);
+
+  const loading = wallet === null && !failed;
+
   return (
-    <DashboardLayout title={t('dashboard:auto.wallet', "Wallet")} subtitle={t('dashboard:auto.earningsfromyou', "Earnings from your completed deliveries.")}>
-      {error && <p className="mb-6 text-sm text-danger">{error}</p>}
+    <DashboardLayout title={t('driver.walletTitle')} subtitle={t('driver.walletSubtitle')}>
+      <div className="mx-auto max-w-2xl space-y-6">
+        {failed ? (
+          <ErrorState onRetry={load} />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard icon={Wallet} label={t('driver.available')} value={wallet && rupees(wallet.availableBalance)} loading={loading} />
+              <StatCard icon={CalendarDays} label={t('driver.thisMonth')} value={wallet && rupees(wallet.thisMonthEarnings)} loading={loading} />
+              <StatCard icon={Banknote} label={t('driver.totalEarnings')} value={wallet && rupees(wallet.totalEarnings)} loading={loading} />
+              <StatCard icon={CheckCircle2} label={t('driver.completedTrips')} value={wallet?.completedTrips} loading={loading} />
+            </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatField label={t('dashboard:auto.totalearnings', "TOTAL EARNINGS")} value={wallet === null ? '—' : `₹${wallet.totalEarnings.toLocaleString('en-IN')}`} />
-        <StatField
-          label={t('dashboard:auto.thismonth', "THIS MONTH")}
-          value={wallet === null ? '—' : `₹${wallet.thisMonthEarnings.toLocaleString('en-IN')}`}
-        />
-        <StatField label={t('dashboard:auto.completedtrips', "COMPLETED TRIPS")} value={wallet === null ? '—' : wallet.completedTrips} />
+            <section aria-labelledby="tx-heading">
+              <h2 id="tx-heading" className="font-display text-lg font-semibold text-primary">
+                {t('driver.transactions')}
+              </h2>
+              <div className="mt-3">
+                {loading ? (
+                  <SkeletonList count={3} label={t('ui.loading')} />
+                ) : wallet.transactions.length === 0 ? (
+                  <EmptyState icon={Wallet} title={t('driver.noEarnings')} body={t('driver.noEarningsBody')} />
+                ) : (
+                  <ul className="divide-y divide-primary/10 rounded-2xl border border-primary/10">
+                    {wallet.transactions.map((tx) => (
+                      <li key={tx.shipmentId} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-primary">{tx.route}</p>
+                          <p className="text-sm text-muted">
+                            {[tx.goodsType, tx.isBackhaulMatch ? t('driver.onWayBack') : null, formatDate(tx.deliveredAt, i18n.language)]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-display text-lg font-bold text-primary">+{rupees(tx.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            {wallet?.payouts?.length > 0 && (
+              <section aria-labelledby="payout-heading">
+                <h2 id="payout-heading" className="font-display text-lg font-semibold text-primary">
+                  {t('driver.payouts')}
+                </h2>
+                <ul className="mt-3 divide-y divide-primary/10 rounded-2xl border border-primary/10">
+                  {wallet.payouts.map((p) => (
+                    <li key={p._id} className="flex items-center justify-between gap-3 px-4 py-3">
+                      <span className="text-sm text-muted">{formatDate(p.createdAt, i18n.language)}</span>
+                      <StatusBadge status={p.status} />
+                      <span className="font-semibold text-primary">{rupees(p.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <p className="text-sm text-muted">{t('driver.walletNote')}</p>
+          </>
+        )}
       </div>
-
-      <section className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.transactions', "Transactions")}</h2>
-        <div className="mt-4">
-          {wallet === null ? (
-            <TruckLoader fullScreen={false} />
-          ) : wallet.transactions.length === 0 ? (
-            <EmptyState
-              title={t('dashboard:auto.noearningsyet', "No earnings yet")}
-              body={t('dashboard:auto.completeadelive', "Complete a delivery and it'll show up here as a credited transaction.")}
-            />
-          ) : (
-            <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
-              {wallet.transactions.map((t) => (
-                <li key={t.shipmentId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-                  <div>
-                    <p className="font-mono-ls text-[11px] text-[#5B7A70]">{t.route}</p>
-                    <p className="mt-1 text-sm text-primary">
-                      {t.goodsType}
-                      {t.isBackhaulMatch && <span className="ml-2 text-success">{t('dashboard:auto.backhaulmatch', "BACKHAUL MATCH")}</span>}
-                    </p>
-                    <p className="mt-1 font-mono-ls text-[10px] text-[#5B7A70]">
-                      {new Date(t.deliveredAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                  <span className="font-display text-lg font-semibold text-success">
-                    +₹{t.amount.toLocaleString('en-IN')}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      <p className="mt-8 text-xs text-[#5B7A70]">
-        Earnings shown here are computed directly from completed delivery prices. Payout scheduling and withdrawal
-        aren't wired up yet — this is a running earnings ledger for now.
-      </p>
     </DashboardLayout>
   );
-};
-
-export default DriverWallet;
+}

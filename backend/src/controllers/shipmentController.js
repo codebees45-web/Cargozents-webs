@@ -13,7 +13,7 @@ const {
   BUSY_STATUSES,
 } = require('../utils/matchingEngine');
 const { issueCodes, newCodeFor, decrypt, matches, MAX_ATTEMPTS } = require('../utils/tripCodes');
-const { isParty, isAssignedDriver, isOrderBuyer, canViewShipment } = require('../utils/shipmentAccess');
+const { isParty, isAssignedDriver, isOrderBuyer, canViewShipment, redactForDriver } = require('../utils/shipmentAccess');
 const { syncOrderFromShipment } = require('../utils/tripSync');
 const { initialOffer, notifyDrivers } = require('../utils/offerScheduler');
 const { RADIUS_STEPS } = require('../config/offers');
@@ -391,7 +391,7 @@ const getAvailableLoads = async (req, res, next) => {
       success: true,
       isAvailable: !!req.user.driverProfile?.isAvailable,
       loads: loads.map((l) => ({
-        shipment: l.shipment,
+        shipment: redactForDriver(l.shipment),
         vehicleId: l.vehicleId,
         registrationNumber: l.registrationNumber,
         distanceToPickupKm: l.distanceToPickupKm,
@@ -488,7 +488,7 @@ const claimShipment = async (req, res, next) => {
     await Vehicle.updateOne({ _id: vehicle._id }, { $set: { isOnEmptyReturn: false, emptyReturnSince: null } });
     await syncOrderFromShipment(claimed, { io: req.app.get('io'), actor: req.user._id });
 
-    res.status(200).json({ success: true, shipment: claimed });
+    res.status(200).json({ success: true, shipment: redactForDriver(claimed) });
   } catch (err) {
     next(err);
   }
@@ -520,7 +520,7 @@ const declineShipment = async (req, res, next) => {
 const getAssignedShipments = async (req, res, next) => {
   try {
     const shipments = await populateParties(Shipment.find({ assignedDriver: req.user._id }).sort({ createdAt: -1 }));
-    res.status(200).json({ success: true, shipments });
+    res.status(200).json({ success: true, shipments: shipments.map(redactForDriver) });
   } catch (err) {
     next(err);
   }
@@ -554,7 +554,8 @@ const getShipmentById = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Not authorized to view this shipment' });
     }
 
-    res.status(200).json({ success: true, shipment });
+    const asDriver = req.user.role === 'driver';
+    res.status(200).json({ success: true, shipment: asDriver ? redactForDriver(shipment) : shipment });
   } catch (err) {
     next(err);
   }
@@ -602,7 +603,7 @@ const respondToAssignment = async (req, res, next) => {
     }
     await syncOrderFromShipment(updated, { io: req.app.get('io'), actor: req.user._id });
 
-    res.status(200).json({ success: true, shipment: updated });
+    res.status(200).json({ success: true, shipment: redactForDriver(updated) });
   } catch (err) {
     next(err);
   }
@@ -719,7 +720,7 @@ const advanceShipmentStatus = async (req, res, next) => {
 
     await syncOrderFromShipment(advanced, { io: req.app.get('io'), actor: req.user._id });
 
-    res.status(200).json({ success: true, shipment: advanced });
+    res.status(200).json({ success: true, shipment: redactForDriver(advanced) });
   } catch (err) {
     next(err);
   }
@@ -942,13 +943,14 @@ const getShipmentTracking = async (req, res, next) => {
     if (!(await canViewShipment(shipment, req.user))) {
       return res.status(403).json({ success: false, message: 'Not authorized to track this shipment' });
     }
+    const places = req.user.role === 'driver' ? redactForDriver(shipment) : shipment;
 
     res.status(200).json({
       success: true,
       tracking: {
         status: shipment.status,
-        pickup: shipment.pickup,
-        drop: shipment.drop,
+        pickup: places.pickup,
+        drop: places.drop,
         scheduledDate: shipment.scheduledDate,
         driver: shipment.assignedDriver
           ? { name: shipment.assignedDriver.name, phone: shipment.assignedDriver.phone }
