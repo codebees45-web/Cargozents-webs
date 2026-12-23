@@ -12,7 +12,8 @@ export default {
         secondary: 'rgb(var(--color-secondary) / <alpha-value>)',
         success: '#00C853',
         warning: '#F59E0B',
-        danger: '#EF4444',
+        // Per-mode so error text passes 4.5:1 on light and dark backgrounds.
+        danger: 'rgb(var(--color-danger) / <alpha-value>)',
         background: 'rgb(var(--color-background) / <alpha-value>)',
         muted: 'rgb(var(--color-muted) / <alpha-value>)',
         

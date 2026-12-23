@@ -74,8 +74,6 @@ import BuyerOrderTracking from './pages/BuyerOrderTracking';
 import BuyerShop from './pages/BuyerShop';
 import BuyerCheckout from './pages/BuyerCheckout';
 import BookShipment from "./pages/buyer/BookShipment";
-import VehicleSelection from "./pages/buyer/VehicleSelection";
-import OrderConfirmation from "./pages/buyer/OrderConfirmation";
 import OrderDetails from "./pages/buyer/OrderDetails";
 import PaymentHistory from "./pages/buyer/PaymentHistory";
 import Notifications from "./pages/buyer/Notifications";
@@ -196,11 +194,7 @@ function App() {
               />
               <Route
                 path="/buyer/vehicle-selection"
-                element={
-                  <ProtectedRoute allowedRoles={['buyer']}>
-                    <VehicleSelection />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to="/buyer/book-shipment" replace />}
               />
               <Route
                 path="/buyer/orders"
@@ -212,11 +206,7 @@ function App() {
               />
               <Route
                 path="/buyer/order-confirmation"
-                element={
-                  <ProtectedRoute allowedRoles={["buyer"]}>
-                    <OrderConfirmation />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to="/buyer/orders" replace />}
               />
               <Route
                 path="/buyer/book-shipment"

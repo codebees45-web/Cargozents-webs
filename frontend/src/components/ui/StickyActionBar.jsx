@@ -16,24 +16,27 @@ const sync = () => {
  * primary: { label, onClick?, type?, form?, disabled?, loading? }
  * secondary: same shape, optional, shown as a quieter button.
  * children: optional summary shown beside/above the button (e.g. price).
+ * keepTabs: on a tab's first screen, sit just above the bottom tabs instead
+ *   of hiding them, so the customer can still switch tabs.
  */
-export default function StickyActionBar({ primary, secondary, children }) {
+export default function StickyActionBar({ primary, secondary, children, keepTabs = false }) {
   useEffect(() => {
+    if (keepTabs) return undefined;
     mounted += 1;
     sync();
     return () => {
       mounted -= 1;
       sync();
     };
-  }, []);
+  }, [keepTabs]);
 
   const busy = Boolean(primary?.loading);
 
   return (
     <>
       {/* Reserves space so the fixed bar never hides the last content on phones. */}
-      <div aria-hidden="true" className="h-28 sm:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-primary/10 bg-background px-4 pb-safe pt-3 shadow-[0_-8px_24px_rgb(0_0_0/0.08)] sm:static sm:z-auto sm:mt-6 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:shadow-none">
+      <div aria-hidden="true" className={`${keepTabs ? 'h-40' : 'h-28'} sm:hidden`} />
+      <div className={`fixed inset-x-0 z-50 ${keepTabs ? 'bottom-[calc(56px+env(safe-area-inset-bottom))]' : 'bottom-0'} border-t border-primary/10 bg-background px-4 ${keepTabs ? '' : 'pb-safe'} pt-3 shadow-[0_-8px_24px_rgb(0_0_0/0.08)] sm:static sm:z-auto sm:mt-6 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:shadow-none`}>
         <div className="mx-auto flex max-w-3xl flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:pb-0">
           {children && <div className="min-w-0 text-sm text-primary sm:mr-auto">{children}</div>}
           {secondary && (

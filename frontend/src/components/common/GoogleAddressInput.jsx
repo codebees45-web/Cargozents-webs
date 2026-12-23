@@ -15,6 +15,9 @@ export default function GoogleAddressInput({
   value,
   onAddressSelect,
   onChange,
+  id,
+  invalid = false,
+  describedBy,
 }) {
   const [query, setQuery] = useState(value || "");
   const [suggestions, setSuggestions] = useState([]);
@@ -96,23 +99,35 @@ export default function GoogleAddressInput({
 
       <div className="relative">
         <input
+          id={id}
+          type="text"
+          enterKeyHint="search"
+          autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showDropdown && suggestions.length > 0}
+          aria-controls={id ? `${id}-list` : undefined}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           value={query}
           onChange={handleInputChange}
           onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
           placeholder={placeholder}
-          className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/10 bg-white px-4 py-3 text-base sm:text-sm outline-none transition focus:border-primary"
+          className={`w-full min-h-[48px] rounded-xl border bg-background px-4 py-3 text-base text-primary outline-none transition focus:border-primary ${
+            invalid ? "border-danger" : "border-primary/15"
+          }`}
         />
 
         {loading && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#5B7A70]">
+          <span role="status" className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">
             Searching...
           </span>
         )}
 
         {showDropdown && suggestions.length > 0 && (
-          <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-primary/10 bg-white shadow-lg">
+          <ul id={id ? `${id}-list` : undefined} role="listbox" className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-primary/10 bg-background shadow-lg">
             {suggestions.map((place) => (
-              <li key={place.place_id}>
+              <li key={place.place_id} role="option" aria-selected="false">
                 <button
                   type="button"
                   onClick={() => handleSelect(place)}

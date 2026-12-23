@@ -7,11 +7,17 @@ import { useTheme } from '../../context/ThemeContext';
 
 const SOCKET_URL = getSocketUrl();
 
-const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
+// `open` + `onOpenChange` let a screen open the chat from its own button
+// (e.g. a driver card); `hideLauncher` then drops the floating button so it
+// never sits on top of the screen's main action.
+const ShipmentChatWidget = ({ shipmentId, defaultOpen = false, open, onOpenChange, hideLauncher = false }) => {
   const { user } = useAuth();
   const { isDark } = useTheme();
-  
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const controlled = typeof open === 'boolean';
+  const isOpen = controlled ? open : ownOpen;
+  const setIsOpen = (v) => (controlled ? onOpenChange?.(v) : setOwnOpen(v));
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -98,9 +104,10 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
   };
 
   if (!shipmentId) return null;
+  if (hideLauncher && !isOpen) return null;
 
   return (
-    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end">
+    <div className={`fixed right-4 sm:bottom-6 sm:right-6 flex flex-col items-end ${hideLauncher ? 'bottom-4 z-[60]' : 'bottom-20 z-40'}`}>
       {/* Chat Window */}
       {isOpen && (
         <div className={`mb-3 sm:mb-4 w-[calc(100vw-2rem)] max-w-[350px] sm:w-[350px] overflow-hidden rounded-2xl border shadow-2xl transition-all duration-300 ease-in-out ${isDark ? 'border-primary/20 bg-[#0A110E]' : 'border-gray-200 bg-white'}`}>
@@ -182,6 +189,7 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
       )}
 
       {/* Floating Toggle Button */}
+      {!hideLauncher && (
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-accent shadow-lg shadow-accent/30 transition-all duration-300 hover:scale-105 hover:shadow-accent/50 focus:outline-none active:scale-95"
@@ -198,6 +206,7 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false }) => {
           </span>
         )}
       </button>
+      )}
     </div>
   );
 };

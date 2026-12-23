@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
  * One selectable truck class. Render several inside an element with
  * role="radiogroup". Price is shown only when a real quote is passed in.
  */
-export default function TruckOptionCard({ name, label, maxWeightKg, price, selected, disabled, disabledReason, onSelect }) {
+export default function TruckOptionCard({ name, label, maxWeightKg, price, note, selected, disabled, disabledReason, onSelect }) {
   const { t } = useTranslation('common');
   const kg = Number(maxWeightKg || 0).toLocaleString('en-IN');
 
@@ -26,6 +26,7 @@ export default function TruckOptionCard({ name, label, maxWeightKg, price, selec
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-semibold text-primary">{label || name}</span>
         <span className="block text-sm text-muted">{disabled && disabledReason ? disabledReason : t('ui.upTo', { kg })}</span>
+        {note && !disabled && <span className="mt-0.5 block text-xs font-semibold text-primary">{note}</span>}
       </span>
       {typeof price === 'number' && Number.isFinite(price) && (
         <span className="shrink-0 text-base font-bold text-primary">₹{price.toLocaleString('en-IN')}</span>

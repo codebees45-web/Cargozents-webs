@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 
 const roleRedirect = {
-  buyer: '/buyer/dashboard',
+  buyer: '/buyer/book-shipment',
   shipper: '/shipper/dashboard',
   driver: '/driver/dashboard',
   agency: '/agency/dashboard',

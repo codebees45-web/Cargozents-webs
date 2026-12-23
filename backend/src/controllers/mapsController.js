@@ -63,6 +63,7 @@ exports.getDistance = async (req, res) => {
         success: true,
         distance: distanceKm,
         distanceText: `${distanceKm.toFixed(1)} km`,
+        estimated: false,
         duration: durationSec,
         durationText: formatDuration(durationSec),
       });
@@ -78,6 +79,8 @@ exports.getDistance = async (req, res) => {
         success: true,
         distance: adjustedKm,
         distanceText: `${adjustedKm.toFixed(1)} km (estimated)`,
+        // No road route was found; this is straight-line distance x 1.3.
+        estimated: true,
         duration: durationSec,
         durationText: formatDuration(durationSec),
       });

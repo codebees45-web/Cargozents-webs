@@ -6,7 +6,7 @@ import { verifyOtp, resendOtp } from '../services/authService';
 import { useAuth } from '../hooks/useAuth';
 
 const roleRedirect = {
-  buyer: '/buyer/dashboard',
+  buyer: '/buyer/book-shipment',
   shipper: '/shipper/dashboard',
   driver: '/driver/dashboard',
   agency: '/agency',

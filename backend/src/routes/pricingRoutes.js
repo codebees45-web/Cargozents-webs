@@ -17,6 +17,9 @@ router.post(
   pricingController.calculatePrice
 );
 
+// Every truck class priced for one trip (booking screen truck list)
+router.post("/quotes", protect, pricingController.getQuotes);
+
 // AI Price Predictor — any authenticated user (shipper/buyer/agency) can
 // request a prediction while booking.
 router.post("/predict", protect, aiPricingController.predict);

@@ -7,7 +7,8 @@
   --color-accent: 0 230 118;       /* #00E676 — Vibrant Light Bright Green */
   --color-secondary: 238 244 241;  /* #EEF4F1 */
   --color-background: 255 255 255; /* #FFFFFF */
-  --color-muted: 91 122 112;       /* #5B7A70 */
+  --color-muted: 79 107 98;        /* #4F6B62 — 5.2:1 on #EEF4F1, 5.8:1 on white */
+  --color-danger: 185 28 28;       /* #B91C1C — 6.5:1 on white */
   --color-border: 218 226 222;     
   --color-input: 244 247 245;      
 }
@@ -35,6 +36,7 @@ body[data-actionbar] .mobile-tabbar {
   --color-border: 35 57 49;        /* #233931 — Ultra-low contrast divider line */
   --color-primary: 226 234 230;    /* #E2EAE6 — Soft cream main text */
   --color-muted: 138 163 153;      /* #8AA399 — Soothing matte gray-green */
+  --color-danger: 248 113 113;     /* #F87171 — 6.9:1 on the dark canvas */
   --color-accent: 0 230 118;       /* #00E676 — Forced Light Bright Green in Dark Mode */
 }
 

@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { completeProfile } from '../services/authService';
 
 const roleRedirect = {
-  buyer: '/buyer/dashboard',
+  buyer: '/buyer/book-shipment',
   shipper: '/shipper/dashboard',
   driver: '/driver/dashboard',
   agency: '/agency/dashboard',

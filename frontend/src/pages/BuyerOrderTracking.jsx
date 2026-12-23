@@ -1,135 +1,260 @@
-import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import TrackingMap from '../components/common/TrackingMap';
 import ShipmentChatWidget from '../components/chat/ShipmentChatWidget';
-import { getOrderTracking } from '../services/orderService';
 import TripCodesCard from '../components/trip/TripCodesCard';
+import StatusTimeline from '../components/ui/StatusTimeline';
+import PersonCard from '../components/ui/PersonCard';
+import StickyActionBar from '../components/ui/StickyActionBar';
+import BottomSheet from '../components/ui/BottomSheet';
+import Skeleton, { SkeletonText } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
+import { getOrderTracking, cancelOrder } from '../services/orderService';
+import useOrderPayment from '../hooks/useOrderPayment';
 import { formatLocationFreshness } from '../utils/locationFreshness';
+import { flash } from '../utils/flash';
 
-const POLL_INTERVAL_MS = 15000;
+const POLL_MS = 15000;
 
-const formatStatus = (status) => (status || '').replace(/_/g, ' ');
+// Order-side status names (written by the server) that can still be cancelled.
+const CANCELLABLE = ['Draft', 'Submitted', 'Admin Review', 'Approved', 'Driver Assigned', 'Driver Accepted'];
+const AFTER_ASSIGN = ['assigned', 'accepted', 'picked_up', 'in_transit', 'delivered'];
+const AFTER_PICKUP = ['picked_up', 'in_transit', 'delivered'];
 
-/**
- * "Where is my order" for a buyer. An Order only has something to show on
- * a map once the Shipper has requested a truck for it (order.shipment is
- * set) and a driver has come online and started sharing location — until
- * then this shows a plain status timeline instead of an empty map.
- */
-const BuyerOrderTracking = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
+const HEADLINE = {
+  requested: 'track.headRequested',
+  assigned: 'track.headAssigned',
+  accepted: 'track.headAccepted',
+  picked_up: 'track.headPickedUp',
+  in_transit: 'track.headInTransit',
+  delivered: 'track.headDelivered',
+  cancelled: 'track.headCancelled',
+};
+
+const timeOf = (timeline, names, lng) => {
+  const hit = [...(timeline || [])].reverse().find((e) => names.includes(e.status) && e.createdAt);
+  return hit ? new Date(hit.createdAt).toLocaleString(lng === 'en' ? 'en-IN' : lng, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+};
+
+/** "Where is my truck": map, status, PIN, driver and payment on one screen. */
+export default function BuyerOrderTracking() {
+  const { t, i18n } = useTranslation('common');
   const { orderId } = useParams();
 
-  const [order, setOrder] = useState(null);
-  const [tracking, setTracking] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [detailsOpen, setDetailsOpen] = useState(true);
-  const pollRef = useRef(null);
+  const [data, setData] = useState(null); // { order, tracking }
+  const [status, setStatus] = useState('loading'); // loading | ready | error | notfound
+  const [chatOpen, setChatOpen] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const timer = useRef(null);
 
   const load = useCallback(async () => {
     try {
-      const { order: o, tracking: t } = await getOrderTracking(orderId);
-      setOrder(o);
-      setTracking(t);
-      setError('');
-    } catch {
-      setError('Could not load tracking for this order.');
-    } finally {
-      setLoading(false);
+      const res = await getOrderTracking(orderId);
+      setData({ order: res.order, tracking: res.tracking });
+      setStatus('ready');
+    } catch (err) {
+      // Keep showing what we had if a background refresh fails.
+      setStatus((s) => (s === 'ready' ? s : err.response?.status === 404 ? 'notfound' : 'error'));
     }
   }, [orderId]);
 
+  // Poll while the page is visible; stop while it's hidden.
   useEffect(() => {
+    const start = () => {
+      clearInterval(timer.current);
+      timer.current = setInterval(load, POLL_MS);
+    };
+    const onVisibility = () => {
+      if (document.hidden) clearInterval(timer.current);
+      else {
+        load();
+        start();
+      }
+    };
     load();
-    clearInterval(pollRef.current);
-    pollRef.current = setInterval(load, POLL_INTERVAL_MS);
-    return () => clearInterval(pollRef.current);
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(timer.current);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [load]);
 
+  const { pay, paying } = useOrderPayment(orderId, { onSuccess: load });
+
+  const order = data?.order;
+  const tracking = data?.tracking;
+  const trip = tracking?.shipment;
+  const tripStatus = trip?.status;
+  const orderStatus = order?.tracking?.currentStatus;
+  const cancelled = tripStatus === 'cancelled' || orderStatus === 'Cancelled';
+  const amount = Number(order?.pricing?.totalAmount) || 0;
+  const paid = order?.payment?.status === 'paid';
+  const canCancel = !cancelled && CANCELLABLE.includes(orderStatus);
+  const canPay = !cancelled && !paid && amount > 0;
+
+  const headline = cancelled
+    ? t('track.headCancelled')
+    : trip?.needsAdmin && tripStatus === 'requested'
+    ? t('track.headNoDriver')
+    : t(HEADLINE[tripStatus] || 'track.headWaiting');
+
+  const doneAt = (list) => !cancelled && list.includes(tripStatus);
+  const timeline = order?.tracking?.timeline;
+  const steps = [
+    { key: 'booked', label: t('track.booked'), done: true, time: timeOf(timeline, ['Submitted'], i18n.language) || '' },
+    { key: 'assigned', label: t('track.driverAssigned'), done: doneAt(AFTER_ASSIGN), time: timeOf(timeline, ['Driver Assigned', 'Driver Accepted'], i18n.language) },
+    { key: 'picked', label: t('track.pickedUp'), done: doneAt(AFTER_PICKUP), time: timeOf(timeline, ['Picked Up'], i18n.language) },
+    { key: 'delivered', label: t('track.delivered'), done: doneAt(['delivered']), time: timeOf(timeline, ['Delivered'], i18n.language) },
+  ];
+  const firstOpen = steps.findIndex((s) => !s.done);
+  const timelineSteps = steps.map((s, i) => ({
+    key: s.key,
+    label: s.label,
+    time: s.done ? s.time : '',
+    state: s.done ? 'done' : i === firstOpen && !cancelled ? 'current' : 'upcoming',
+  }));
+
   const freshness = tracking?.vehicle ? formatLocationFreshness(tracking.vehicle) : null;
+  const vehicleLine = tracking?.vehicle
+    ? [tracking.vehicle.type && t(`vehicleTypes.${tracking.vehicle.type}`, { defaultValue: tracking.vehicle.type.replace(/_/g, ' ') }), tracking.vehicle.registrationNumber]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
+  const doCancel = async () => {
+    setCancelling(true);
+    try {
+      await cancelOrder(orderId);
+      flash.success(t('track.cancelled'));
+      setConfirmCancel(false);
+      await load();
+    } catch (err) {
+      flash.error(err.response?.data?.message || t('track.cancelFailed'));
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
-    <DashboardLayout title={t('dashboard:auto.trackorder', "Track order")} subtitle={order ? `Order #${order._id.slice(-6).toUpperCase()}` : ''}>
-      <Link to="/buyer/dashboard" className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm text-primary underline">
-        &larr; Back to orders
-      </Link>
+    <DashboardLayout title={t('track.title')} subtitle={order ? t('trips.orderNo', { id: order._id.slice(-6).toUpperCase() }) : ''} showMobileTitle={false}>
+      <div className="mx-auto max-w-3xl">
+        <Link
+          to="/buyer/orders"
+          className="mb-3 hidden min-h-[44px] items-center gap-2 text-sm font-medium text-primary hover:underline sm:inline-flex"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t('track.backToTrips')}
+        </Link>
 
-      {loading && <p className="mt-6 text-sm text-gray-400">Loading…</p>}
-      {error && <p className="mt-6 text-sm text-danger">{error}</p>}
-
-      {!loading && !error && order && (
-        <div className="mt-4 sm:mt-6">
-          <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold capitalize text-primary">
-              {formatStatus(order.status)}
-            </span>
-            {freshness && <span className={`text-xs ${freshness.tone}`}>{freshness.text}</span>}
-            <span className="sm:ml-auto text-xs text-gray-400">Auto-refreshes every {POLL_INTERVAL_MS / 1000}s</span>
+        {status === 'loading' && (
+          <div role="status" className="space-y-4">
+            <span className="sr-only">{t('ui.loading')}</span>
+            <Skeleton className="h-[40dvh] w-full rounded-3xl" />
+            <Skeleton className="h-7 w-2/3" />
+            <SkeletonText lines={3} />
           </div>
+        )}
 
-          {!tracking?.vehicle && (
-            <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:p-6 text-sm text-gray-500">{t('dashboard:auto.theshipperhasnt', `The Shipper hasn't requested a truck for this order yet, or the driver hasn't started sharing
-              location. The map will populate automatically once live tracking begins.`)}</div>
-          )}
+        {status === 'error' && <ErrorState title={t('track.loadError')} onRetry={load} />}
+        {status === 'notfound' && <ErrorState title={t('track.notFound')} body=" " />}
 
-          {order && (
-            <>
-              <TrackingMap
-                tracking={tracking}
-                className="shadow border border-gray-200"
-                emptyMessage="No live tracking yet — this will appear once a driver is assigned and starts sharing their location."
+        {status === 'ready' && order && (
+          <div className="space-y-5">
+            <TrackingMap
+              tracking={tracking}
+              className="overflow-hidden rounded-3xl border border-primary/10"
+              emptyMessage={t('track.noLocation')}
+            />
+
+            <header>
+              <h1 className="font-display text-2xl font-bold text-primary" aria-live="polite">
+                {headline}
+              </h1>
+              {freshness && <p className="mt-1 text-sm text-muted">{freshness.text}</p>}
+              {trip?.needsAdmin && tripStatus === 'requested' && <p className="mt-1 text-sm text-muted">{t('trip.noDriverYet')}</p>}
+              {!trip?.needsAdmin && tripStatus === 'requested' && <p className="mt-1 text-sm text-muted">{t('trip.lookingForDriver')}</p>}
+            </header>
+
+            {!cancelled && <TripCodesCard shipmentId={trip?.id} status={tripStatus} />}
+
+            <section className="rounded-3xl border border-primary/10 bg-background p-4">
+              <StatusTimeline steps={timelineSteps} label={t('track.title')} />
+            </section>
+
+            {tracking?.driver?.name && (
+              <PersonCard
+                name={tracking.driver.name}
+                subtitle={vehicleLine}
+                phone={tracking.driver.phone}
+                onChat={trip?.id && !cancelled ? () => setChatOpen(true) : undefined}
               />
+            )}
 
-              <TripCodesCard shipmentId={tracking?.shipment?.id} status={tracking?.shipment?.status} />
-
-              {/* Stacked collapsible details panel below map */}
-              <div className="mt-4 rounded-xl border border-primary/15 bg-white shadow-sm overflow-hidden">
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-secondary p-4">
+              <div className="min-w-0">
+                <p className="font-display text-lg font-bold text-primary">
+                  {paid ? t('track.paid', { amount: amount.toLocaleString('en-IN') }) : t('track.toPay', { amount: amount.toLocaleString('en-IN') })}
+                </p>
+                <p className="truncate text-sm text-muted">
+                  {t('book.routeSummary', {
+                    from: order.pickup?.city || (order.pickup?.address || '').split(',')[0],
+                    to: order.delivery?.city || (order.delivery?.address || '').split(',')[0],
+                  })}
+                </p>
+              </div>
+              {canCancel && (
                 <button
                   type="button"
-                  onClick={() => setDetailsOpen((v) => !v)}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left min-h-[44px] sm:pointer-events-none"
+                  onClick={() => setConfirmCancel(true)}
+                  className="min-h-[44px] rounded-xl px-3 text-sm font-semibold text-danger hover:bg-danger/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger"
                 >
-                  <span className="font-mono-ls text-xs font-bold uppercase tracking-wider text-primary">
-                    Shipment Details
-                  </span>
-                  <span className="text-xs font-medium text-[#5B7A70] sm:hidden">
-                    {detailsOpen ? 'Hide' : 'Show'}
-                  </span>
+                  {t('track.cancel')}
                 </button>
-                <div className={`${detailsOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 gap-3 p-4 pt-0 sm:grid-cols-3`}>
-                  <div className="rounded-lg border border-gray-200 bg-white p-3">
-                    <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.shipmentstatus', "Shipment status")}</p>
-                    <p className="text-sm font-semibold capitalize text-gray-800">
-                      {tracking ? formatStatus(tracking.status) : 'Waiting for live tracking'}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 bg-white p-3">
-                    <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.driver', "Driver")}</p>
-                    <p className="text-sm font-semibold text-gray-800">
-                      {tracking?.driver?.name || 'Not yet assigned'}
-                    </p>
-                    {tracking?.driver?.phone && <p className="text-xs text-gray-400">{tracking.driver.phone}</p>}
-                  </div>
-                  <div className="rounded-lg border border-gray-200 bg-white p-3">
-                    <p className="text-[11px] uppercase text-gray-400">{t('dashboard:auto.vehicle', "Vehicle")}</p>
-                    <p className="text-sm font-semibold text-gray-800 break-words">
-                      {tracking?.vehicle ? `${tracking.vehicle.registrationNumber} (${tracking.vehicle.type})` : 'Not yet assigned'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+              )}
+            </section>
 
-      {/* Chat needs the linked trip's id (order.shipment is booking details, not an id). */}
-      {tracking?.shipment?.id && <ShipmentChatWidget shipmentId={tracking.shipment.id} />}
+            {canPay && <StickyActionBar primary={{ label: t('track.payNow'), onClick: pay, loading: paying }} />}
+          </div>
+        )}
+      </div>
+
+      <BottomSheet
+        open={confirmCancel}
+        onClose={() => !cancelling && setConfirmCancel(false)}
+        title={t('track.cancelConfirm')}
+        footer={
+          <div className="flex gap-2 pb-3">
+            <button
+              type="button"
+              onClick={() => setConfirmCancel(false)}
+              disabled={cancelling}
+              className="min-h-[48px] flex-1 rounded-xl border border-primary/20 text-base font-semibold text-primary hover:bg-secondary"
+            >
+              {t('ui.back')}
+            </button>
+            <button
+              type="button"
+              onClick={doCancel}
+              disabled={cancelling}
+              aria-busy={cancelling || undefined}
+              className="min-h-[48px] flex-1 rounded-xl border-2 border-danger text-base font-semibold text-danger hover:bg-danger/10 disabled:opacity-60"
+            >
+              {t('track.cancel')}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-sm text-muted">{t('book.routeSummary', { from: order?.pickup?.city || '', to: order?.delivery?.city || '' })}</p>
+      </BottomSheet>
+
+      {trip?.id && !cancelled && (
+        <ShipmentChatWidget shipmentId={trip.id} open={chatOpen} onOpenChange={setChatOpen} hideLauncher />
+      )}
     </DashboardLayout>
   );
-};
-
-export default BuyerOrderTracking;
+}

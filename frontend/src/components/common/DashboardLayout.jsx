@@ -17,9 +17,9 @@ import {
   Wallet,
   Users,
   BarChart3,
-  Bell,
   ShoppingBag,
   PlusCircle,
+  LifeBuoy,
   MoreHorizontal,
   LogOut,
 } from 'lucide-react';
@@ -92,13 +92,15 @@ const navByRole = {
   ],
 };
 
-// Primary 4 bottom-tab routes per role (+ 5th "More" button opens full drawer)
+// Bottom tabs per role, at most 5 including "More". Roles listed in
+// NO_MORE_TAB reach everything else through the header menu instead.
+const NO_MORE_TAB = new Set(['buyer']);
 const mobileTabsByRole = {
   buyer: [
-    { label: 'Shop', href: '/buyer/dashboard', icon: ShoppingBag },
-    { label: 'Book', href: '/buyer/book-shipment', icon: PlusCircle },
-    { label: 'Orders', href: '/buyer/orders', icon: Package },
-    { label: 'Alerts', href: '/buyer/notifications', icon: Bell },
+    { labelKey: 'common:tabs.book', label: 'Book', href: '/buyer/book-shipment', icon: PlusCircle },
+    { labelKey: 'common:tabs.trips', label: 'Trips', href: '/buyer/orders', icon: Package },
+    { labelKey: 'common:tabs.shop', label: 'Shop', href: '/buyer/dashboard', icon: ShoppingBag },
+    { labelKey: 'common:tabs.help', label: 'Help', href: '/buyer/support', icon: LifeBuoy },
   ],
   shipper: [
     { label: 'Home', href: '/shipper/dashboard', icon: LayoutDashboard },
@@ -127,11 +129,11 @@ const mobileTabsByRole = {
 };
 
 const isDetailPath = (pathname) =>
-  /\/(track|book-shipment|post-shipment|checkout|vehicle-selection|order-confirmation)/.test(pathname) ||
+  /\/(track|post-shipment|checkout)/.test(pathname) ||
   /\/buyer\/orders\/[^/]+$/.test(pathname) ||
   /\/shipper\/shipments\/[^/]+/.test(pathname);
 
-const DashboardLayout = ({ title, subtitle, backTo, children }) => {
+const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, children }) => {
   const { user, logout } = useAuth();
   const { t } = useTranslation(['dashboard', 'common']);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -139,6 +141,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
   const normalizedRole = user?.role ? String(user.role).toLowerCase().trim() : '';
   const nav = navByRole[normalizedRole] || navByRole.driver;
   const mobileTabs = mobileTabsByRole[normalizedRole] || mobileTabsByRole.driver;
+  const showMoreTab = !NO_MORE_TAB.has(normalizedRole);
   const { totalItems } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
@@ -339,7 +342,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
         <OfflineBanner />
 
         {/* Mobile/Tablet Page Title Banner (<1024px) */}
-        {(title || subtitle) && (
+        {showMobileTitle && (title || subtitle) && (
           <div className="border-b border-primary/10 px-4 py-4 sm:px-6 lg:hidden">
             <h1 className="font-display text-lg font-bold text-primary sm:text-xl">{title}</h1>
             {subtitle && <p className="mt-1 text-xs text-muted sm:text-sm">{subtitle}</p>}
@@ -399,7 +402,7 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
       {/* Mobile Bottom Tab Bar (<640px, max 5 items per role) */}
       <nav
         aria-label="Mobile quick navigation"
-        className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden"
+        className={`mobile-tabbar fixed inset-x-0 bottom-0 z-40 grid ${showMoreTab ? 'grid-cols-5' : 'grid-cols-4'} border-t border-primary/10 bg-background/95 pb-safe backdrop-blur-md sm:hidden`}
       >
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;
@@ -416,20 +419,22 @@ const DashboardLayout = ({ title, subtitle, backTo, children }) => {
               {({ isActive }) => (
                 <>
                   <Icon className={`h-5 w-5 ${isActive ? 'text-accent' : ''}`} aria-hidden="true" />
-                  <span className="truncate max-w-full">{tab.label}</span>
+                  <span className="truncate max-w-full">{tab.labelKey ? t(tab.labelKey, { defaultValue: tab.label }) : tab.label}</span>
                 </>
               )}
             </NavLink>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium text-muted transition hover:text-primary"
-        >
-          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-          <span>{t('common:ui.more')}</span>
-        </button>
+        {showMoreTab && (
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-medium text-muted transition hover:text-primary"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+            <span>{t('common:ui.more')}</span>
+          </button>
+        )}
       </nav>
     </div>
   );

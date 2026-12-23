@@ -123,6 +123,29 @@ const calculatePricing = ({
 };
 
 exports.calculatePricing = calculatePricing;
+
+/**
+ * POST /api/pricing/quotes — the same trip priced for every truck class, so
+ * the booking screen can list real server prices side by side. Classes the
+ * weight doesn't fit come back with fits:false and no price.
+ */
+exports.getQuotes = (req, res) => {
+  const { couponDiscount, vehicleType, ...input } = req.body || {};
+  const dist = Number(input.distance);
+  const wt = Number(input.weight);
+  if (!Number.isFinite(dist) || dist <= 0) {
+    return res.status(400).json({ success: false, message: "Distance must be a positive number" });
+  }
+  if (!Number.isFinite(wt) || wt <= 0) {
+    return res.status(400).json({ success: false, message: "Weight must be a positive number" });
+  }
+  const quotes = VEHICLE_CLASSES.map((c) => {
+    const base = { name: c.name, vehicleType: c.vehicleType, maxWeightKg: c.maxWeightKg };
+    if (wt > c.maxWeightKg) return { ...base, fits: false, pricing: null };
+    return { ...base, fits: true, pricing: calculatePricing({ ...input, vehicleType: c.name }) };
+  });
+  return res.json({ success: true, quotes });
+};
 exports.VEHICLE_PRICING = VEHICLE_PRICING;
 
 /** GET /api/pricing/vehicles — the shared truck catalog for booking screens. */
