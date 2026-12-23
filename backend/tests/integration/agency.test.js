@@ -138,6 +138,30 @@ describe('fleet rules', () => {
     await request(app).patch(`/api/agency/trucks/${truck._id}`).set(a.auth).send({ capacityWeight: -5 }).expect(400);
   });
 
+  it("sends a truck back for checks when its photo or papers change, and clears the admin's note", async () => {
+    const a = await makeUser('agency');
+    const other = await makeUser('agency');
+    const papers = { rcBook: 'data:image/jpeg;base64,AAAA', insurance: 'data:image/jpeg;base64,BBBB', permit: '' };
+    const truck = await makeTruck(a, { photos: ['data:image/jpeg;base64,CCCC'], documents: papers });
+    const url = `/api/agency/trucks/${truck._id}`;
+
+    // Sending the same papers again changes nothing.
+    await request(app).patch(url).set(a.auth).send({ documents: papers }).expect(200);
+    expect((await Vehicle.findById(truck._id)).isVerified).toBe(true);
+
+    await request(app).patch(url).set(other.auth).send({ documents: { ...papers, insurance: 'data:image/jpeg;base64,DDDD' } }).expect(404);
+    expect((await Vehicle.findById(truck._id)).isVerified).toBe(true);
+
+    await request(app).patch(url).set(a.auth).send({ documents: { ...papers, insurance: 'data:image/jpeg;base64,DDDD' } }).expect(200);
+    expect((await Vehicle.findById(truck._id)).isVerified).toBe(false);
+
+    // A rejected truck goes back to the review queue once its papers change.
+    await Vehicle.updateOne({ _id: truck._id }, { $set: { reviewNote: 'RC photo is blurred' } });
+    const res = await request(app).patch(url).set(a.auth).send({ photos: ['data:image/jpeg;base64,EEEE'] }).expect(200);
+    expect(res.body.truck.reviewNote).toBe('');
+    expect(res.body.truck.isVerified).toBe(false);
+  });
+
   it('needs a positive capacity to add a truck, and starts it unverified', async () => {
     const a = await makeUser('agency');
     const base = { registrationNumber: 'MH12ZZ0001', type: 'mini_truck' };

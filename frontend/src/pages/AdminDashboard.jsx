@@ -1,209 +1,166 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ChevronRight, FileCheck2, MessageSquareWarning, Truck, Wallet } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
-import TruckLoader from '../components/common/TruckLoader';
-import EmptyState from '../components/common/EmptyState';
-import MapView from '../components/common/MapView';
-import AnalyticsWidgetCard from '../components/dashboard/AnalyticsWidgetCard';
-import RevenueTrendChart from '../components/dashboard/RevenueTrendChart';
-import StatusDoughnutChart from '../components/dashboard/StatusDoughnutChart';
-import TopShippersBarChart from '../components/dashboard/TopShippersBarChart';
-import { LineChart, PieChart, BarChart } from 'lucide-react';
+import StickyActionBar from '../components/ui/StickyActionBar';
+import Skeleton from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
 import api from '../services/api';
+import useVisiblePolling from '../hooks/useVisiblePolling';
+import { rupees, timeSince } from '../utils/adminFormat';
 
-const StatField = ({ label, value }) => (
-  <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-    <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</p>
-    <p className="mt-1 font-display text-2xl font-bold text-primary">{value}</p>
-  </div>
-);
+const POLL_MS = 60000;
 
-const AdminDashboard = () => {
-  const { t } = useTranslation(['dashboard', 'common']);
-  const [analytics, setAnalytics] = useState(null);
-  const [trend, setTrend] = useState(null);
-  const [fleetDensity, setFleetDensity] = useState(null);
-  const [shipmentAnalytics, setShipmentAnalytics] = useState(null);
-  const [pendingShipments, setPendingShipments] = useState(null);
-  const [pendingDrivers, setPendingDrivers] = useState(null);
-  const [openComplaints, setOpenComplaints] = useState(null);
-  const [activeVehicles, setActiveVehicles] = useState(null);
+function QueueCard({ to, icon: Icon, label, count, detail, oldest, loading }) {
+  const { t } = useTranslation('common');
+  return (
+    <Link
+      to={to}
+      className={`flex min-h-[148px] flex-col rounded-2xl border bg-background p-4 transition hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+        count > 0 ? 'border-primary/25' : 'border-primary/10'
+      }`}
+    >
+      <span className="flex items-center gap-2 text-sm font-semibold text-primary">
+        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+        {label}
+        <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+      </span>
+      {loading ? (
+        <>
+          <Skeleton className="mt-3 h-8 w-16" />
+          <Skeleton className="mt-3 h-4 w-3/4" />
+        </>
+      ) : (
+        <>
+          <span className="mt-2 font-display text-3xl font-bold text-primary">{count}</span>
+          {detail && <span className="mt-1 text-sm text-primary">{detail}</span>}
+          <span className="mt-auto pt-2 text-sm text-muted">{count > 0 && oldest ? t('admin.oldest', { item: oldest }) : t('admin.nothingWaiting')}</span>
+        </>
+      )}
+    </Link>
+  );
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([
-      api.get('/admin/shipments?status=requested'),
-      api.get('/admin/drivers?approved=false'),
-      api.get('/complaints'),
-      api.get('/admin/vehicles?verified=true'),
-      api.get('/admin/analytics/overview'),
-      api.get('/admin/analytics/trend?days=14'),
-      api.get('/admin/fleet-density'),
-      api.get('/shipment-analytics/summary')
-    ])
-      .then(([shipmentsRes, driversRes, complaintsRes, vehiclesRes, analyticsRes, trendRes, densityRes, shipmentAnalyticsRes]) => {
-        if (cancelled) return;
-        setPendingShipments(shipmentsRes.data.shipments || []);
-        setPendingDrivers(driversRes.data.drivers || []);
-        const complaints = complaintsRes.data.data || [];
-        setOpenComplaints(complaints.filter((c) => c.status === 'open').length);
-        const vehicles = vehiclesRes.data.vehicles || [];
-        setActiveVehicles(vehicles.filter((v) => v.isActive).length);
-        setAnalytics(analyticsRes.data.analytics);
-        setTrend(trendRes.data.trend);
-        setFleetDensity(densityRes.data);
-        setShipmentAnalytics(shipmentAnalyticsRes.data.data);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setPendingShipments([]);
-        setPendingDrivers([]);
-        setOpenComplaints(0);
-        setActiveVehicles(0);
-        setAnalytics(null);
-        setTrend([]);
-        setFleetDensity({ trucks: [], shipments: [] });
-      });
-    return () => { cancelled = true; };
+/** Admin home: the four queues to clear, each with its count and oldest item. */
+export default function AdminDashboard() {
+  const { t, i18n } = useTranslation('common');
+  const navigate = useNavigate();
+  const [queue, setQueue] = useState(null);
+  const [urgent, setUrgent] = useState(null);
+  const [failed, setFailed] = useState(null);
+  const loaded = useRef(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [q, u] = await Promise.all([
+        api.get('/admin/queue'),
+        api.get('/admin/shipments', { params: { view: 'needsAdmin', page: 1, limit: 5 } }),
+      ]);
+      setQueue(q.data.queue);
+      setUrgent(u.data.shipments || []);
+      loaded.current = true;
+      setFailed(null);
+    } catch (err) {
+      // A failed refresh keeps what is on screen.
+      if (!loaded.current) setFailed(err?.response?.status === 403 ? 'forbidden' : 'error');
+    }
   }, []);
+  useVisiblePolling(load, POLL_MS);
+
+  const loading = !queue && !failed;
+  const ago = (d) => timeSince(d, i18n.language);
+  const trucks = queue?.trucks;
+  const review = queue?.review;
+
+  const truckOldest = trucks?.oldest && `${t('admin.route', { from: trucks.oldest.from || '—', to: trucks.oldest.to || '—' })} · ${ago(trucks.oldest.since)}`;
+  const reviewOldest = review?.oldest && `${t(`admin.kind_${review.oldest.kind}`)}${review.oldest.name ? ` · ${review.oldest.name}` : ''} · ${ago(review.oldest.since)}`;
+  const payoutOldest = queue?.payouts?.oldest && `${queue.payouts.oldest.name || '—'} · ${rupees(queue.payouts.oldest.amount)} · ${ago(queue.payouts.oldest.since)}`;
+  const complaintOldest = queue?.complaints?.oldest && `${queue.complaints.oldest.subject} · ${ago(queue.complaints.oldest.since)}`;
+
+  const next =
+    trucks?.oldest
+      ? { label: t('admin.assignOldest'), to: `/admin/shipments/${trucks.oldest.id}` }
+      : review?.count
+      ? { label: t('admin.reviewNext'), to: review.oldest ? `/admin/drivers?open=${review.oldest.kind}:${review.oldest.id}` : '/admin/drivers' }
+      : null;
 
   return (
-    <DashboardLayout title={t('dashboard:admin.title')} subtitle={t('dashboard:admin.subtitle')}>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatField label={t('dashboard:admin.totalRevenue')} value={analytics === null ? '—' : `₹${analytics.totalRevenue.toLocaleString()}`} />
-        <StatField label={t('dashboard:admin.todaysRevenue')} value={analytics === null ? '—' : `₹${analytics.todaysRevenue.toLocaleString()}`} />
-        <StatField label={t('dashboard:admin.activeShipments')} value={analytics === null ? '—' : analytics.activeShipments} />
-        <StatField label={t('dashboard:admin.awaitingAssignment')} value={pendingShipments === null ? '—' : pendingShipments.length} />
-        <StatField label={t('dashboard:admin.pendingVerifications')} value={analytics === null ? '—' : analytics.pendingVerifications} />
-        <StatField label={t('dashboard:admin.openComplaints')} value={openComplaints === null ? '—' : openComplaints} />
-        <StatField label={t('dashboard:admin.activeVehicles')} value={activeVehicles === null ? '—' : activeVehicles} />
-        <StatField label={t('dashboard:admin.backhaulMatchRate')} value={analytics === null ? '—' : `${analytics.backhaulMatchRate}%`} />
-      </div>
-
-      <section className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-primary mb-4">{t('dashboard:admin.analyticsOverview', 'Analytics & Insights')}</h2>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          
-          <AnalyticsWidgetCard 
-            title="Revenue Trend" 
-            subtitle="Last 14 days" 
-            icon={LineChart} 
-            className="lg:col-span-2"
-          >
-            {trend ? (
-              <RevenueTrendChart data={trend} />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <TruckLoader fullScreen={false} />
-              </div>
-            )}
-          </AnalyticsWidgetCard>
-
-          <AnalyticsWidgetCard 
-            title="Shipment Status" 
-            subtitle="All time distribution" 
-            icon={PieChart}
-          >
-            {shipmentAnalytics?.byStatus ? (
-              <StatusDoughnutChart data={shipmentAnalytics.byStatus} />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <TruckLoader fullScreen={false} />
-              </div>
-            )}
-          </AnalyticsWidgetCard>
-
-          <AnalyticsWidgetCard 
-            title="Top Shippers" 
-            subtitle="By revenue volume" 
-            icon={BarChart} 
-            className="lg:col-span-3 h-[300px] sm:h-[350px]"
-          >
-            {shipmentAnalytics?.topShippers ? (
-              <TopShippersBarChart data={shipmentAnalytics.topShippers} />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <TruckLoader fullScreen={false} />
-              </div>
-            )}
-          </AnalyticsWidgetCard>
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.shipmentRequests')}</h2>
-          <a href="/admin/shipments" className="text-xs text-primary hover:underline">{t('common:buttons.viewAll')}</a>
-        </div>
-        <div className="mt-4">
-          {pendingShipments === null ? (
-            <TruckLoader fullScreen={false} />
-          ) : pendingShipments.length === 0 ? (
-            <EmptyState title={t('dashboard:admin.nothingWaiting')} body={t('dashboard:admin.shipmentRequestsEmpty')} />
-          ) : (
-            <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
-              {pendingShipments.map((s) => (
-                <li key={s._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <span className="font-mono-ls text-xs text-[#5B7A70]">
-                    {s.pickup?.city} → {s.drop?.city} · {s.vehicleRequired}
-                  </span>
-                  <a href="/admin/shipments" className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-primary">
-                    {t('dashboard:admin.assignDriver')}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.driverVerification')}</h2>
-          <a href="/admin/drivers" className="text-xs text-primary hover:underline">{t('common:buttons.viewAll')}</a>
-        </div>
-        <div className="mt-4">
-          {pendingDrivers === null ? (
-            <TruckLoader fullScreen={false} />
-          ) : pendingDrivers.length === 0 ? (
-            <EmptyState title={t('dashboard:admin.noDriversWaiting')} body={t('dashboard:admin.driversEmpty')} />
-          ) : (
-            <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
-              {pendingDrivers.map((d) => (
-                <li key={d._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <span className="font-mono-ls text-xs text-[#5B7A70]">{d.name}</span>
-                  <a href="/admin/drivers" className="min-h-[40px] sm:min-h-0 inline-flex items-center rounded-lg border border-primary/20 px-3 py-1 text-xs text-primary">
-                    {t('dashboard:admin.reviewDocuments')}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:admin.liveFleetDensity')}</h2>
-        </div>
-        <div className="h-[55dvh] min-h-[280px] sm:h-80 lg:h-96 rounded-xl border border-primary/10 bg-secondary/10 overflow-hidden">
-          {fleetDensity ? (
-            <MapView 
-              markers={[
-                ...(fleetDensity.trucks || []).map((t, i) => ({ id: `truck-${i}`, lng: t[0], lat: t[1], label: 'Idle Truck' })),
-                ...(fleetDensity.shipments || []).map((s, i) => ({ id: `ship-${i}`, lng: s[0], lat: s[1], label: 'Pending Shipment' }))
-              ]} 
-              height="100%" 
+    <DashboardLayout title={t('admin.homeTitle')} subtitle={t('admin.homeSubtitle')}>
+      {failed ? (
+        <ErrorState body={failed === 'forbidden' ? t('admin.notAdmin') : undefined} onRetry={load} />
+      ) : (
+        <div className="space-y-8">
+          <section aria-label={t('admin.queues')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <QueueCard
+              to="/admin/shipments"
+              icon={Truck}
+              label={t('admin.qTrucks')}
+              loading={loading}
+              count={trucks?.count || 0}
+              detail={trucks?.needsAdmin ? t('admin.qTrucksDetail', { count: trucks.needsAdmin }) : null}
+              oldest={truckOldest}
             />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <TruckLoader fullScreen={false} />
-            </div>
+            <QueueCard
+              to="/admin/drivers"
+              icon={FileCheck2}
+              label={t('admin.qReview')}
+              loading={loading}
+              count={review?.count || 0}
+              detail={review?.count ? t('admin.qReviewDetail', { documents: review.documents, trucks: review.trucks, drivers: review.drivers }) : null}
+              oldest={reviewOldest}
+            />
+            <QueueCard
+              to="/admin/payouts"
+              icon={Wallet}
+              label={t('admin.qPayouts')}
+              loading={loading}
+              count={queue?.payouts?.count || 0}
+              detail={queue?.payouts?.count ? t('admin.qPayoutsDetail', { amount: rupees(queue.payouts.amount) }) : null}
+              oldest={payoutOldest}
+            />
+            <QueueCard
+              to="/admin/complaints"
+              icon={MessageSquareWarning}
+              label={t('admin.qComplaints')}
+              loading={loading}
+              count={queue?.complaints?.count || 0}
+              oldest={complaintOldest}
+            />
+          </section>
+
+          {urgent?.length > 0 && (
+            <section aria-labelledby="urgent-heading">
+              <h2 id="urgent-heading" className="font-display text-lg font-semibold text-primary">
+                {t('admin.urgentTitle')}
+              </h2>
+              <p className="mt-1 text-sm text-muted">{t('admin.urgentBody')}</p>
+              <ul className="mt-3 divide-y divide-primary/10 rounded-2xl border border-primary/10 bg-background">
+                {urgent.map((s) => (
+                  <li key={s._id}>
+                    <Link
+                      to={`/admin/shipments/${s._id}`}
+                      className="flex min-h-[56px] items-center gap-3 px-4 py-3 transition hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-primary">
+                          {t('admin.route', { from: s.pickup?.city || '—', to: s.drop?.city || '—' })}
+                        </span>
+                        <span className="block text-sm text-muted">
+                          {t(s.source === 'freight' ? 'admin.freightBooking' : 'admin.shipment')} · {t('admin.waitingSince', { time: ago(s.createdAt) })}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold text-primary underline underline-offset-4">{t('admin.assign')}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
-      </section>
+      )}
+
+      {next && <StickyActionBar keepTabs primary={{ label: next.label, onClick: () => navigate(next.to) }} />}
     </DashboardLayout>
   );
-};
-
-export default AdminDashboard;
+}

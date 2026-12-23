@@ -33,10 +33,11 @@ exports.createComplaint = async (req, res, next) => {
 // @access  Private (admin)
 exports.getAllComplaints = async (req, res, next) => {
   try {
+    // Just what the admin list shows, not whole orders and shipments.
     const complaints = await Complaint.find()
-      .populate('user', 'name email')
-      .populate('order')
-      .populate('shipment')
+      .populate('user', 'name email phone role')
+      .populate('order', 'orderId status')
+      .populate('shipment', 'pickup.city drop.city status')
       .sort({ createdAt: -1 });
 
     res.status(200).json({ success: true, count: complaints.length, data: complaints });

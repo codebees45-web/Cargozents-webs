@@ -115,6 +115,10 @@ const userSchema = new mongoose.Schema(
       rating: { type: Number, default: 0, min: 0, max: 5 },
       reviewsCount: { type: Number, default: 0 },
       agency: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      // Why an admin didn't approve the account; cleared when the driver
+      // sends new details, which puts them back in the review queue.
+      reviewNote: { type: String, default: '' },
+      reviewedAt: { type: Date, default: null },
     },
 
     profileImage: {

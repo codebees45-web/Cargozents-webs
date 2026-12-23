@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { List, Map as MapIcon, Truck } from 'lucide-react';
 import EmptyState from '../components/common/EmptyState';
-import AddTruckSheet from '../components/agency/AddTruckSheet';
+import AddTruckSheet, { TruckPapersSheet } from '../components/agency/AddTruckSheet';
 import BottomSheet from '../components/ui/BottomSheet';
 import StickyActionBar from '../components/ui/StickyActionBar';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -44,6 +44,8 @@ export default function AvailableTrucks() {
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [removeTarget, setRemoveTarget] = useState(null);
+  const [papersTarget, setPapersTarget] = useState(null);
+  const closePapers = useCallback(() => setPapersTarget(null), []);
 
   // Home's "Add truck" opens the form straight away.
   useEffect(() => {
@@ -103,6 +105,13 @@ export default function AvailableTrucks() {
     setList('trucks', (list) => [data.truck, ...list]);
   };
 
+  // Errors are shown inside the sheet; success sends the truck for checks.
+  const savePapers = async (payload) => {
+    const { data } = await updateAgencyTruck(papersTarget._id, payload);
+    replaceTruck(data.truck);
+    flash.success(t('agency.papersSent', { reg: data.truck.registrationNumber }));
+  };
+
   if (loading) return <SkeletonList count={3} label={t('ui.loading')} />;
   if (failed) return <ErrorState body={failed === 'forbidden' ? t('agency.notAgency') : undefined} onRetry={reload} />;
 
@@ -124,6 +133,7 @@ export default function AvailableTrucks() {
                   onAssignDriver={(driverId) => assignDriver(truck, driverId)}
                   onTogglePaused={() => togglePaused(truck)}
                   onRemove={() => setRemoveTarget(truck)}
+                  onUpdatePapers={() => setPapersTarget(truck)}
                 />
               </li>
             ))}
@@ -161,6 +171,7 @@ export default function AvailableTrucks() {
       </BottomSheet>
 
       <AddTruckSheet open={adding} onSubmit={add} onClose={() => setAdding(false)} />
+      <TruckPapersSheet key={papersTarget?._id || 'none'} truck={papersTarget} onSubmit={savePapers} onClose={closePapers} />
     </div>
   );
 }

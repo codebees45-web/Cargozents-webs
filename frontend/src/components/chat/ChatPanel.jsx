@@ -80,16 +80,16 @@ const ChatPanel = ({ shipmentId, onClose }) => {
       {/* Messages Area */}
       <div className="flex-1 p-4 overflow-y-auto bg-secondary/5" ref={scrollRef}>
         {loading ? (
-          <p className="text-center text-xs text-[#5B7A70] mt-4">Loading messages...</p>
+          <p className="text-center text-xs text-muted mt-4">Loading messages...</p>
         ) : messages.length === 0 ? (
-          <p className="text-center text-xs text-[#5B7A70] mt-4">No messages yet. Say hello!</p>
+          <p className="text-center text-xs text-muted mt-4">No messages yet. Say hello!</p>
         ) : (
           <div className="space-y-4">
             {messages.map((msg, idx) => {
               const isMine = msg.sender?._id === user?._id;
               return (
                 <div key={msg._id || idx} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                  {!isMine && <span className="text-[10px] text-[#5B7A70] mb-1 ml-1">{msg.sender?.name} ({msg.sender?.role})</span>}
+                  {!isMine && <span className="text-xs text-muted mb-1 ml-1">{msg.sender?.name} ({msg.sender?.role})</span>}
                   <div 
                     className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm ${
                       isMine 
@@ -99,7 +99,7 @@ const ChatPanel = ({ shipmentId, onClose }) => {
                   >
                     {msg.content}
                   </div>
-                  <span className="text-[9px] text-[#5B7A70] mt-1 mr-1">
+                  <span className="text-xs text-muted mt-1 mr-1">
                     {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>

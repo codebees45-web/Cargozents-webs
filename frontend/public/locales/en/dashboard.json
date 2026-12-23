@@ -35,7 +35,10 @@
     "prebookings": "Prebookings",
     "overview": "Overview",
     "fleetTracking": "Fleet Tracking",
-    "logout": "Logout"
+    "logout": "Logout",
+    "home": "Home",
+    "driversDocs": "Drivers & documents",
+    "lessOften": "Less often"
   },
   "admin": {
     "title": "Admin overview",

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, CircleAlert, Pause, Play, Route, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleAlert, FileUp, Pause, Play, Route, Trash2 } from 'lucide-react';
 import useVehicleCatalog from '../../hooks/useVehicleCatalog';
 import { truckBlocker } from '../../hooks/useAgencyFleet';
 
@@ -18,7 +18,7 @@ export function useTruckTypeLabel() {
 }
 
 /** One fleet truck with its driver and whether it can get loads. */
-export default function TruckCard({ truck, drivers, trip, busy, onAssignDriver, onTogglePaused, onRemove }) {
+export default function TruckCard({ truck, drivers, trip, busy, onAssignDriver, onTogglePaused, onRemove, onUpdatePapers }) {
   const { t } = useTranslation('common');
   const typeLabel = useTruckTypeLabel();
   const blocker = truckBlocker(truck);
@@ -49,6 +49,26 @@ export default function TruckCard({ truck, drivers, trip, busy, onAssignDriver, 
         </div>
       </div>
 
+      {!truck.isVerified && onUpdatePapers && (
+        <div className="mt-4 space-y-2">
+          {truck.reviewNote && (
+            <p className="flex gap-2 rounded-xl border border-warning/60 bg-secondary p-3 text-sm text-primary">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('agency.checksFailed', { note: truck.reviewNote })}</span>
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={onUpdatePapers}
+            disabled={busy}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-secondary disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <FileUp className="h-4 w-4" aria-hidden="true" />
+            {t('agency.updatePapers')}
+          </button>
+        </div>
+      )}
+
       <div className="mt-4">
         <label htmlFor={selectId} className="block text-sm font-medium text-primary">
           {t('agency.driver')}
@@ -76,7 +96,7 @@ export default function TruckCard({ truck, drivers, trip, busy, onAssignDriver, 
         )}
       </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={onTogglePaused}
@@ -96,6 +116,17 @@ export default function TruckCard({ truck, drivers, trip, busy, onAssignDriver, 
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           {t('agency.remove')}
         </button>
+        {truck.isVerified && onUpdatePapers && (
+          <button
+            type="button"
+            onClick={onUpdatePapers}
+            disabled={busy}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary underline-offset-4 transition hover:underline disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <FileUp className="h-4 w-4" aria-hidden="true" />
+            {t('agency.changePapers')}
+          </button>
+        )}
       </div>
     </article>
   );

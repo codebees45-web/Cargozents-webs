@@ -1,255 +1,213 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { CalendarClock, CircleCheck, RefreshCw } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
-import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
+import ListControls from '../components/admin/ListControls';
+import { SkeletonList } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
+import { useTruckTypeLabel } from '../components/agency/TruckCard';
 import api from '../services/api';
+import { dateTime, rupees } from '../utils/adminFormat';
 
-const AdminPrebookings = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
+const btn =
+  'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-4 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+function TruckRow({ match, prebook, busy, onAssign }) {
+  const { t } = useTranslation('common');
+  const d = match.driver || {};
+  const facts = [
+    // A pre-booking's distance runs through the drop of the trip it is on.
+    prebook
+      ? t('admin.kmViaDrop', { km: match.distanceToPickupKm, city: match.currentShipmentDropCity || '—' })
+      : t('admin.kmFromPickup', { km: match.distanceToPickupKm }),
+    match.isBackhaulMatch ? t('admin.returnTrip') : null,
+    d.rating ? t('admin.ratingShort', { rating: Number(d.rating).toFixed(1) }) : null,
+  ].filter(Boolean);
+
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-primary/10 bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="font-semibold text-primary">
+          {match.registrationNumber}
+          {d.name ? ` · ${d.name}` : ''}
+        </p>
+        <p className="mt-1 text-sm text-muted">{facts.join(' · ')}</p>
+        {d.phone && (
+          <a href={`tel:${d.phone}`} className="mt-1 inline-block text-sm font-semibold text-primary underline underline-offset-4">
+            {d.phone}
+          </a>
+        )}
+      </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onAssign}
+        className={`${btn} ${prebook ? 'border border-primary/20 text-primary hover:bg-secondary' : 'bg-accent text-navy hover:brightness-95'}`}
+      >
+        {busy ? t('admin.assigning') : prebook ? t('admin.prebookThis') : t('admin.assign')}
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Waiting jobs with trucks that are free now, or about to finish a trip
+ * near the pickup and can be pre-booked. The Assign screen does the same
+ * for one job; this is the across-the-board view.
+ */
+export default function AdminPrebookings() {
+  const { t, i18n } = useTranslation('common');
+  const typeLabel = useTruckTypeLabel();
   const [suggestions, setSuggestions] = useState(null);
-  const [error, setError] = useState('');
+  const [waitingTotal, setWaitingTotal] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [filter, setFilter] = useState('prebookable');
   const [assigningKey, setAssigningKey] = useState(null);
-  const [filter, setFilter] = useState('prebookable'); // 'prebookable' | 'all'
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const load = () => {
-    setSuggestions(null);
-    setError('');
-    api
-      .get('/shipments/prebooking-suggestions')
-      .then(({ data }) => setSuggestions(data.suggestions || []))
-      .catch((err) => {
-        setSuggestions([]);
-        setError(err?.response?.data?.message || 'Could not load pre-booking suggestions.');
-      });
-  };
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const { data } = await api.get('/shipments/prebooking-suggestions');
+      setSuggestions(data.suggestions || []);
+      setWaitingTotal(data.waitingTotal || 0);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  useEffect(load, []);
-
-  // prebook: the truck is finishing another trip; the server only allows
-  // that when asked explicitly.
-  const assign = async (shipmentId, vehicleId, prebook = false) => {
-    const key = `${shipmentId}-${vehicleId}`;
+  // Pre-booking is only allowed when asked for explicitly.
+  const assign = async (shipment, match, prebook) => {
+    const key = `${shipment._id}-${match.vehicleId}`;
     setAssigningKey(key);
     setError('');
+    setNotice('');
     try {
-      await api.patch(`/shipments/${shipmentId}/assign`, { vehicleId, ...(prebook ? { prebook: true } : {}) });
-      load(); // Reload after assignment
+      await api.patch(`/shipments/${shipment._id}/assign`, { vehicleId: match.vehicleId, ...(prebook ? { prebook: true } : {}) });
+      setNotice(t('admin.assignedNotice', { reg: match.registrationNumber, from: shipment.pickupCity, to: shipment.dropCity }));
+      await load();
     } catch (err) {
-      setError(err.response?.data?.message || 'Assignment failed.');
+      setError(err?.response?.data?.message || t('admin.assignFailed'));
+      if (err?.response?.status === 409) load();
+    } finally {
       setAssigningKey(null);
     }
   };
 
-  const filtered =
-    suggestions?.filter((s) =>
-      filter === 'prebookable' ? s.hasPrebookOption : true
-    ) || [];
-
-  const prebookableCount = suggestions?.filter((s) => s.hasPrebookOption).length || 0;
+  const all = suggestions || [];
+  const prebookable = all.filter((s) => s.hasPrebookOption);
+  const shown = filter === 'prebookable' ? prebookable : all;
 
   return (
-    <DashboardLayout
-      title={t('dashboard:auto.aiprebooking', "AI Pre-Booking")}
-      subtitle={t('dashboard:auto.trucksfinishing', "Trucks finishing their current trip near a new shipment's pickup — pre-assign them before they go idle.")}
-    >
-      {/* Stats Bar */}
-      {suggestions && (
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-primary/10 bg-secondary/10 p-4">
-            <p className="font-mono-ls text-[10px] tracking-wider text-[#5B7A70]">{t('dashboard:auto.pendingshipment', "PENDING SHIPMENTS")}</p>
-            <p className="mt-1 text-2xl font-bold text-primary">{suggestions.length}</p>
-          </div>
-          <div className="rounded-xl border border-warning/20 bg-warning/5 p-4">
-            <p className="font-mono-ls text-[10px] tracking-wider text-warning">{t('dashboard:auto.prebookable', "PRE-BOOKABLE")}</p>
-            <p className="mt-1 text-2xl font-bold text-warning">{prebookableCount}</p>
-            <p className="mt-0.5 text-[11px] text-[#5B7A70]">{t('dashboard:auto.shipmentswithac', "Shipments with active trucks finishing nearby")}</p>
-          </div>
-          <div className="rounded-xl border border-success/20 bg-success/5 p-4">
-            <p className="font-mono-ls text-[10px] tracking-wider text-success">{t('dashboard:auto.matchrate', "MATCH RATE")}</p>
-            <p className="mt-1 text-2xl font-bold text-success">
-              {suggestions.length > 0 ? Math.round((prebookableCount / suggestions.length) * 100) : 0}%
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#5B7A70]">{t('dashboard:auto.ofpendingshipme', "Of pending shipments have pre-book candidates")}</p>
-          </div>
-        </div>
+    <DashboardLayout title={t('admin.prebookTitle')} subtitle={t('admin.prebookSubtitle')}>
+      <div role="status" aria-live="polite" className={notice ? 'mb-4 flex items-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm font-semibold text-primary' : 'sr-only'}>
+        {notice && <CircleCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
+        {notice}
+      </div>
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-danger">
+          {error}
+        </p>
       )}
 
-      {/* Filter Tabs */}
-      <div className="mb-5 flex gap-2">
-        {[
-          { value: 'prebookable', label: `Pre-bookable (${prebookableCount})` },
-          { value: 'all', label: `All pending (${suggestions?.length || 0})` },
-        ].map((f) => (
-          <button
-            key={f.value}
-            onClick={() => setFilter(f.value)}
-            className={`rounded-full border px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
-              filter === f.value
-                ? 'border-primary bg-primary text-white'
-                : 'border-primary/15 text-[#5B7A70] hover:border-primary/40'
-            }`}
-          >
-            {f.label.toUpperCase()}
-          </button>
-        ))}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="min-w-0 flex-1">
+          <ListControls
+            filters={[
+              { value: 'prebookable', label: t('admin.prebookFilter_prebookable'), count: prebookable.length },
+              { value: 'all', label: t('admin.prebookFilter_all'), count: all.length },
+            ]}
+            filter={filter}
+            onFilter={setFilter}
+            filterLabel={t('admin.showOnly')}
+          />
+        </div>
         <button
+          type="button"
           onClick={load}
-          className="ml-auto rounded-lg border border-primary/15 px-3 py-1.5 font-mono-ls text-[11px] text-[#5B7A70] transition hover:border-primary/40"
+          className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
-          ↻ REFRESH
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          {t('admin.refresh')}
         </button>
       </div>
 
-      {/* Content */}
-      <div>
-        {suggestions === null ? (
-          <TruckLoader fullScreen={false} />
-        ) : error ? (
-          <p className="text-sm text-danger">{error}</p>
-        ) : filtered.length === 0 ? (
+      {suggestions && waitingTotal > all.length && (
+        <p className="mt-3 text-sm text-muted">{t('admin.prebookCapped', { shown: all.length, total: waitingTotal })}</p>
+      )}
+
+      <div className="mt-4">
+        {failed && !suggestions ? (
+          <ErrorState onRetry={load} />
+        ) : !suggestions ? (
+          <SkeletonList count={3} label={t('ui.loading')} />
+        ) : shown.length === 0 ? (
           <EmptyState
-            title={filter === 'prebookable' ? 'No pre-booking opportunities right now' : 'No pending shipments'}
-            body={
-              filter === 'prebookable'
-                ? 'Pre-booking matches appear when a truck is actively delivering a load to a city where a new shipment needs pickup. Post more shipments or wait for active trucks to approach their destinations.'
-                : 'No shipments are awaiting assignment right now.'
-            }
+            icon={CalendarClock}
+            title={t(filter === 'prebookable' ? 'admin.noPrebookTitle' : 'admin.noShipmentsTitle')}
+            body={t(filter === 'prebookable' ? 'admin.noPrebookBody' : 'admin.noShipments_waiting')}
           />
         ) : (
-          <div className="space-y-4">
-            {filtered.map((s) => (
-              <div
-                key={s.shipment._id}
-                className={`rounded-xl border p-5 transition ${
-                  s.hasPrebookOption
-                    ? 'border-warning/30 bg-warning/5'
-                    : 'border-primary/10 bg-secondary/10'
-                }`}
-              >
-                {/* Shipment Header */}
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-primary">
-                        {s.shipment.pickupCity} → {s.shipment.dropCity}
+          <ul className="space-y-4">
+            {shown.map((s) => {
+              const sh = s.shipment;
+              return (
+                <li key={sh._id} className="rounded-2xl border border-primary/10 bg-secondary p-4 sm:p-5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <Link to={`/admin/shipments/${sh._id}`} className="font-display text-base font-bold text-primary underline-offset-4 hover:underline">
+                        {t('admin.route', { from: sh.pickupCity || '—', to: sh.dropCity || '—' })}
+                      </Link>
+                      <p className="mt-1 text-sm text-muted">
+                        {[
+                          typeLabel(sh.vehicleRequired),
+                          sh.weight ? t('ui.kg', { kg: Number(sh.weight).toLocaleString('en-IN') }) : null,
+                          sh.goodsType,
+                          sh.shipper?.name,
+                          sh.estimatedPrice ? rupees(sh.estimatedPrice) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </p>
-                      {s.hasPrebookOption && (
-                        <span className="rounded-full bg-warning/15 px-2.5 py-0.5 font-mono-ls text-[10px] font-bold text-warning">{t('dashboard:auto.prebookavailabl', "PRE-BOOK AVAILABLE")}</span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-[#5B7A70]">
-                      {s.shipment.goodsType} · {s.shipment.weight}kg · {s.shipment.vehicleRequired?.replace('_', ' ')}
-                      {' · '}Shipper: {s.shipment.shipper?.name}
-                      {' · '}₹{s.shipment.estimatedPrice?.toLocaleString('en-IN')}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#5B7A70]">
-                      Scheduled: {new Date(s.shipment.scheduledDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      {' · '}{s.totalMatches} total match{s.totalMatches !== 1 ? 'es' : ''} found
-                    </p>
-                  </div>
-                </div>
-
-                {/* Pre-Book Matches */}
-                {s.prebookMatches.length > 0 && (
-                  <div className="mt-4">
-                    <p className="mb-2 font-mono-ls text-[10px] tracking-wider text-warning">
-                      PRE-BOOKING CANDIDATES — trucks currently in transit, finishing near {s.shipment.pickupCity}
-                    </p>
-                    <div className="space-y-2">
-                      {s.prebookMatches.map((m, idx) => (
-                        <div
-                          key={m.vehicleId}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-warning/20 bg-background px-4 py-3"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono-ls text-xs font-medium text-primary">{m.registrationNumber}</span>
-                              <span className="rounded-full bg-warning/10 px-2 py-0.5 font-mono-ls text-[10px] text-warning">{t('dashboard:auto.prebooking', "PRE-BOOKING")}</span>
-                              {idx === 0 && (
-                                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                                  🤖 AI TOP PICK
-                                </span>
-                              )}
-                              <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                                Score {m.priorityScore}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs text-[#5B7A70]">
-                              {m.driver.name} · {m.driver.phone}
-                              {' · '}Finishing load in <span className="font-semibold text-warning">{m.currentShipmentDropCity}</span>
-                              {' · '}{m.distanceToPickupKm} km to new pickup · ETA {m.etaMinutes} min
-                              {m.driver.rating ? ` · ★ ${m.driver.rating}` : ''}
-                            </p>
-                            <p className="mt-1 font-mono-ls text-[10px] text-[#5B7A70]">
-                              proximity {m.scoreBreakdown.proximity} · backhaul {m.scoreBreakdown.backhaul} · route overlap{' '}
-                              {m.scoreBreakdown.routeOverlap} · rating {m.scoreBreakdown.rating} · capacity fit {m.scoreBreakdown.capacityFit}
-                            </p>
-                          </div>
-                          <button
-                            disabled={assigningKey === `${s.shipment._id}-${m.vehicleId}`}
-                            onClick={() => assign(s.shipment._id, m.vehicleId, true)}
-                            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0 rounded-lg bg-warning px-4 py-2 text-xs font-bold text-[#0A261D] shadow-sm transition hover:shadow-md disabled:opacity-50"
-                          >
-                            {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : 'Pre-Book Now'}
-                          </button>
-                        </div>
-                      ))}
+                      {sh.scheduledDate && <p className="mt-0.5 text-sm text-muted">{t('admin.pickupAt', { time: dateTime(sh.scheduledDate, i18n.language) })}</p>}
                     </div>
                   </div>
-                )}
 
-                {/* Idle / Available Matches */}
-                {s.idleMatches.length > 0 && (
-                  <div className="mt-4">
-                    <p className="mb-2 font-mono-ls text-[10px] tracking-wider text-[#5B7A70]">
-                      AVAILABLE NOW — idle trucks near {s.shipment.pickupCity}
-                    </p>
-                    <div className="space-y-2">
-                      {s.idleMatches.map((m) => (
-                        <div
-                          key={m.vehicleId}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-primary/10 bg-background px-4 py-3"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono-ls text-xs text-primary">{m.registrationNumber}</span>
-                              {m.isBackhaulMatch && (
-                                <span className="rounded-full bg-success/10 px-2 py-0.5 font-mono-ls text-[10px] text-success">{t('dashboard:auto.backhaul', "BACKHAUL")}</span>
-                              )}
-                              <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                                Score {m.priorityScore}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs text-[#5B7A70]">
-                              {m.driver.name} · {m.driver.phone} · {m.distanceToPickupKm} km away · ETA {m.etaMinutes} min
-                              {m.driver.rating ? ` · ★ ${m.driver.rating}` : ''}
-                            </p>
-                          </div>
-                          <button
-                            disabled={assigningKey === `${s.shipment._id}-${m.vehicleId}`}
-                            onClick={() => assign(s.shipment._id, m.vehicleId)}
-                            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-primary transition hover:shadow-glow disabled:opacity-50"
-                          >
-                            {assigningKey === `${s.shipment._id}-${m.vehicleId}` ? 'Assigning…' : 'Assign'}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                  {s.prebookMatches.length > 0 && (
+                    <section className="mt-4">
+                      <h3 className="mb-2 text-sm font-semibold text-primary">{t('admin.prebookCandidates', { city: sh.pickupCity })}</h3>
+                      <ul className="space-y-2">
+                        {s.prebookMatches.map((m) => (
+                          <TruckRow key={m.vehicleId} match={m} prebook busy={assigningKey === `${sh._id}-${m.vehicleId}`} onAssign={() => assign(sh, m, true)} />
+                        ))}
+                      </ul>
+                    </section>
+                  )}
 
-                {/* No matches at all */}
-                {s.prebookMatches.length === 0 && s.idleMatches.length === 0 && (
-                  <p className="mt-3 text-xs text-[#5B7A70]">{t('dashboard:auto.nomatchingvehic', "No matching vehicles found within range right now.")}</p>
-                )}
-              </div>
-            ))}
-          </div>
+                  {s.idleMatches.length > 0 && (
+                    <section className="mt-4">
+                      <h3 className="mb-2 text-sm font-semibold text-primary">{t('admin.freeNow', { city: sh.pickupCity })}</h3>
+                      <ul className="space-y-2">
+                        {s.idleMatches.map((m) => (
+                          <TruckRow key={m.vehicleId} match={m} busy={assigningKey === `${sh._id}-${m.vehicleId}`} onAssign={() => assign(sh, m, false)} />
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {s.prebookMatches.length === 0 && s.idleMatches.length === 0 && <p className="mt-3 text-sm text-primary">{t('admin.noMatchesBody')}</p>}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </DashboardLayout>
   );
-};
-
-export default AdminPrebookings;
+}

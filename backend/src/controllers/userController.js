@@ -92,6 +92,11 @@ const uploadDocument = async (req, res) => {
             doc.fileUrl = `/api/users/documents/${doc._id}/file`;
             doc.status = 'pending';
             doc.rejectionReason = '';
+            // A driver sending a new document after a rejection is reviewed again.
+            await User.updateOne(
+                { _id: req.user._id, role: 'driver', isApproved: false },
+                { $set: { 'driverProfile.reviewNote': '' } }
+            );
             await doc.save();
         } else {
             const _id = new mongoose.Types.ObjectId();

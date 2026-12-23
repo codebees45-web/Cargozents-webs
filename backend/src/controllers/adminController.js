@@ -4,6 +4,10 @@ const Vehicle = require('../models/Vehicle');
 const Document = require('../models/Document');
 const Shipment = require('../models/Shipment');
 const Notification = require('../models/Notification');
+const Payout = require('../models/Payout');
+const mongoose = require('mongoose');
+const { pageParams, pageBody, searchRegex } = require('../utils/listQuery');
+const { WAITING } = require('./adminQueueController');
 
 // parivahanService is an optional integration — if the module doesn't exist
 // (e.g. during development before the Sarathi/VAHAN API credentials are set)
@@ -32,18 +36,40 @@ const safeFind = async (label, queryBuilder, fallbackBuilder) => {
   }
 };
 
-/** GET /api/admin/drivers?approved=false */
+// Large or private fields left out of admin lists (onboarding photos are
+// data URLs). The review routes return them for one record at a time.
+const DRIVER_LIST_HIDDEN = '-password -driverProfile.licensePhoto -driverProfile.idProofPhoto';
+const VEHICLE_LIST_HIDDEN = '-documents -photos';
+
+/** A rejection must say why, so the person can fix it. */
+const reasonFrom = (body, key = 'reason') => {
+  const text = typeof body?.[key] === 'string' ? body[key].trim() : '';
+  return text.length >= 3 ? text.slice(0, 500) : null;
+};
+
+/** GET /api/admin/drivers?status=pending|approved|suspended&q=&page= */
 const getDrivers = async (req, res, next) => {
   try {
-    const { approved } = req.query;
+    const { approved, status, q } = req.query;
     const filter = { role: 'driver' };
-    if (approved !== undefined) {
-      filter.isApproved = approved === 'true';
+    if (approved !== undefined) filter.isApproved = approved === 'true';
+    if (status === 'pending') Object.assign(filter, { isApproved: false, isSuspended: { $ne: true } });
+    if (status === 'approved') Object.assign(filter, { isApproved: true, isSuspended: { $ne: true } });
+    if (status === 'suspended') filter.isSuspended = true;
+    const re = searchRegex(q);
+    if (re) filter.$or = [{ name: re }, { phone: re }, { email: re }];
+
+    const sort = req.query.sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+    const p = pageParams(req.query);
+    if (!p) {
+      const drivers = await User.find(filter).select(DRIVER_LIST_HIDDEN).sort(sort);
+      return res.status(200).json({ success: true, drivers });
     }
-
-    const drivers = await User.find(filter).select('-password').sort({ createdAt: -1 });
-
-    res.status(200).json({ success: true, drivers });
+    const [drivers, total] = await Promise.all([
+      User.find(filter).select(DRIVER_LIST_HIDDEN).sort(sort).skip(p.skip).limit(p.limit),
+      User.countDocuments(filter),
+    ]);
+    res.status(200).json(pageBody('drivers', drivers, total, p));
   } catch (err) {
     next(err);
   }
@@ -52,12 +78,22 @@ const getDrivers = async (req, res, next) => {
 /** PATCH /api/admin/drivers/:id/verify — Body: { isApproved: boolean } */
 const verifyDriver = async (req, res, next) => {
   try {
-    const { isApproved } = req.body;
+    const isApproved = req.body?.isApproved === true;
+    const reason = reasonFrom(req.body);
+    if (!isApproved && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the driver knows what to fix' });
+    }
     const driver = await User.findOneAndUpdate(
       { _id: req.params.id, role: 'driver' },
-      { isApproved: !!isApproved },
-      { new: true }
-    ).select('-password');
+      {
+        $set: {
+          isApproved,
+          'driverProfile.reviewNote': isApproved ? '' : reason,
+          'driverProfile.reviewedAt': new Date(),
+        },
+      },
+      { returnDocument: 'after' }
+    ).select(DRIVER_LIST_HIDDEN);
 
     if (!driver) {
       return res.status(404).json({ success: false, message: 'Driver not found' });
@@ -72,14 +108,15 @@ const verifyDriver = async (req, res, next) => {
 const suspendDriver = async (req, res, next) => {
   try {
     const { isSuspended } = req.body;
-    const driver = await User.findByIdAndUpdate(
-      req.params.id,
+    // Drivers only: admins are protected, other roles go through /users/:id/suspend.
+    const driver = await User.findOneAndUpdate(
+      { _id: req.params.id, role: 'driver' },
       { isSuspended: !!isSuspended },
-      { new: true }
-    ).select('-password');
+      { returnDocument: 'after' }
+    ).select(DRIVER_LIST_HIDDEN);
 
     if (!driver) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+      return res.status(404).json({ success: false, message: 'Driver not found' });
     }
     res.status(200).json({ success: true, driver });
   } catch (err) {
@@ -87,26 +124,33 @@ const suspendDriver = async (req, res, next) => {
   }
 };
 
-/** GET /api/admin/vehicles?verified=false */
+/** GET /api/admin/vehicles?verified=false&q=&sort=oldest&page= */
 const getVehicles = async (req, res, next) => {
   try {
-    const { verified } = req.query;
+    const { verified, q } = req.query;
     const filter = {};
     if (verified !== undefined) {
       filter.isVerified = verified === 'true';
     }
+    const re = searchRegex(q);
+    if (re) filter.registrationNumber = re;
 
-    const vehicles = await safeFind(
-      'getVehicles',
-      () =>
-        Vehicle.find(filter)
-          .populate('driver', 'name phone')
-          .populate('agency', 'name phone')
-          .sort({ createdAt: -1 }),
-      () => Vehicle.find(filter).sort({ createdAt: -1 })
-    );
+    const sort = req.query.sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+    const p = pageParams(req.query);
+    const list = (query) =>
+      safeFind(
+        'getVehicles',
+        () => query().populate('driver', 'name phone').populate('agency', 'name phone'),
+        () => query()
+      );
+    const base = () => Vehicle.find(filter).select(VEHICLE_LIST_HIDDEN).sort(sort);
 
-    res.status(200).json({ success: true, vehicles });
+    if (!p) {
+      const vehicles = await list(base);
+      return res.status(200).json({ success: true, vehicles });
+    }
+    const [vehicles, total] = await Promise.all([list(() => base().skip(p.skip).limit(p.limit)), Vehicle.countDocuments(filter)]);
+    res.status(200).json(pageBody('vehicles', vehicles, total, p));
   } catch (err) {
     next(err);
   }
@@ -115,12 +159,18 @@ const getVehicles = async (req, res, next) => {
 /** PATCH /api/admin/vehicles/:id/verify — Body: { isVerified: boolean } */
 const verifyVehicle = async (req, res, next) => {
   try {
-    const { isVerified } = req.body;
+    const isVerified = req.body?.isVerified === true;
+    const reason = reasonFrom(req.body);
+    if (!isVerified && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the agency knows what to fix' });
+    }
     const vehicle = await Vehicle.findByIdAndUpdate(
       req.params.id,
-      { isVerified: !!isVerified },
-      { new: true }
-    ).populate('driver', 'name phone').populate('agency', 'name phone');
+      { $set: { isVerified, reviewNote: isVerified ? '' : reason, reviewedAt: new Date() } },
+      { returnDocument: 'after', projection: VEHICLE_LIST_HIDDEN }
+    )
+      .populate('driver', 'name phone')
+      .populate('agency', 'name phone');
 
     if (!vehicle) {
       return res.status(404).json({ success: false, message: 'Vehicle not found' });
@@ -157,20 +207,24 @@ const getDocuments = async (req, res, next) => {
 /** PATCH /api/admin/documents/:id/review */
 const reviewDocument = async (req, res, next) => {
   try {
-    const { status, rejectionReason } = req.body;
+    const { status } = req.body;
     if (!['approved', 'rejected'].includes(status)) {
       return res.status(400).json({ success: false, message: "status must be 'approved' or 'rejected'" });
+    }
+    const reason = reasonFrom(req.body, 'rejectionReason');
+    if (status === 'rejected' && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the owner knows what to fix' });
     }
 
     const document = await Document.findByIdAndUpdate(
       req.params.id,
       {
         status,
-        rejectionReason: status === 'rejected' ? rejectionReason || '' : '',
+        rejectionReason: status === 'rejected' ? reason : '',
         reviewedBy: req.user?._id || null,
         reviewedAt: new Date(),
       },
-      { new: true }
+      { returnDocument: 'after' }
     )
       .populate('owner', 'name phone role')
       .populate('vehicle', 'registrationNumber type');
@@ -266,19 +320,55 @@ const reVerifyDocumentParivahan = async (req, res, next) => {
 };
 
 /** GET /api/admin/shipments?status=requested */
+const SHIPMENT_VIEWS = {
+  waiting: { filter: { status: { $in: WAITING } }, sort: { needsAdmin: -1, createdAt: 1 } },
+  needsAdmin: { filter: { status: { $in: WAITING }, needsAdmin: true }, sort: { escalatedAt: 1, createdAt: 1 } },
+  active: { filter: { status: { $in: ['assigned', 'accepted', 'picked_up', 'in_transit'] } }, sort: { assignedAt: -1, createdAt: -1 } },
+  delivered: { filter: { status: 'delivered' }, sort: { updatedAt: -1 } },
+  cancelled: { filter: { status: 'cancelled' }, sort: { updatedAt: -1 } },
+  all: { filter: {}, sort: { createdAt: -1 } },
+};
+
 const getShipments = async (req, res, next) => {
   try {
-    const { status } = req.query;
-    const filter = {};
+    const { status, view, q } = req.query;
+    const chosen = SHIPMENT_VIEWS[view] || SHIPMENT_VIEWS.all;
+    const filter = { ...chosen.filter };
     if (status) filter.status = status;
 
-    const shipments = await Shipment.find(filter)
-      .populate('shipper', 'name phone')
-      .populate('customer', 'name phone')
-      .populate('assignedDriver', 'name phone')
-      .sort({ createdAt: -1 });
+    const re = searchRegex(q);
+    if (re) {
+      const people = await User.find({ $or: [{ name: re }, { phone: re }] }).distinct('_id');
+      filter.$or = [
+        { 'pickup.city': re },
+        { 'drop.city': re },
+        { goodsType: re },
+        { shipper: { $in: people } },
+        { customer: { $in: people } },
+        { assignedDriver: { $in: people } },
+      ];
+      if (mongoose.Types.ObjectId.isValid(String(q).trim())) filter.$or.push({ _id: String(q).trim() });
+    }
 
-    res.status(200).json({ success: true, shipments });
+    let sort = chosen.sort;
+    if (req.query.sort === 'oldest') sort = { createdAt: 1 };
+    if (req.query.sort === 'newest') sort = { createdAt: -1 };
+
+    const query = () =>
+      Shipment.find(filter)
+        .populate('shipper', 'name phone')
+        .populate('customer', 'name phone')
+        .populate('assignedDriver', 'name phone')
+        .populate('assignedVehicle', 'registrationNumber')
+        .sort(sort);
+
+    const p = pageParams(req.query);
+    if (!p) {
+      const shipments = await query();
+      return res.status(200).json({ success: true, shipments });
+    }
+    const [shipments, total] = await Promise.all([query().skip(p.skip).limit(p.limit), Shipment.countDocuments(filter)]);
+    res.status(200).json(pageBody('shipments', shipments, total, p));
   } catch (err) {
     next(err);
   }
@@ -394,13 +484,21 @@ const getAnalyticsTrend = async (req, res, next) => {
 /** PATCH /api/admin/drivers/bulk-verify — Body: { ids: string[], isApproved: boolean } */
 const bulkVerifyDrivers = async (req, res, next) => {
   try {
-    const { ids, isApproved } = req.body;
+    const { ids } = req.body;
+    const isApproved = req.body?.isApproved === true;
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ success: false, message: 'ids must be a non-empty array' });
     }
+    const reason = reasonFrom(req.body);
+    if (!isApproved && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the drivers know what to fix' });
+    }
 
-    await User.updateMany({ _id: { $in: ids }, role: 'driver' }, { isApproved: !!isApproved });
-    const drivers = await User.find({ _id: { $in: ids }, role: 'driver' }).select('-password');
+    await User.updateMany(
+      { _id: { $in: ids }, role: 'driver' },
+      { $set: { isApproved, 'driverProfile.reviewNote': isApproved ? '' : reason, 'driverProfile.reviewedAt': new Date() } }
+    );
+    const drivers = await User.find({ _id: { $in: ids }, role: 'driver' }).select(DRIVER_LIST_HIDDEN);
 
     res.status(200).json({ success: true, drivers });
   } catch (err) {
@@ -411,13 +509,22 @@ const bulkVerifyDrivers = async (req, res, next) => {
 /** PATCH /api/admin/vehicles/bulk-verify — Body: { ids: string[], isVerified: boolean } */
 const bulkVerifyVehicles = async (req, res, next) => {
   try {
-    const { ids, isVerified } = req.body;
+    const { ids } = req.body;
+    const isVerified = req.body?.isVerified === true;
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ success: false, message: 'ids must be a non-empty array' });
     }
+    const reason = reasonFrom(req.body);
+    if (!isVerified && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the agencies know what to fix' });
+    }
 
-    await Vehicle.updateMany({ _id: { $in: ids } }, { isVerified: !!isVerified });
+    await Vehicle.updateMany(
+      { _id: { $in: ids } },
+      { $set: { isVerified, reviewNote: isVerified ? '' : reason, reviewedAt: new Date() } }
+    );
     const vehicles = await Vehicle.find({ _id: { $in: ids } })
+      .select(VEHICLE_LIST_HIDDEN)
       .populate('driver', 'name phone')
       .populate('agency', 'name phone');
 
@@ -437,10 +544,19 @@ const bulkReviewDocuments = async (req, res, next) => {
     if (!['approved', 'rejected'].includes(status)) {
       return res.status(400).json({ success: false, message: "status must be 'approved' or 'rejected'" });
     }
+    const reason = reasonFrom(req.body, 'rejectionReason');
+    if (status === 'rejected' && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the owners know what to fix' });
+    }
 
     await Document.updateMany(
       { _id: { $in: ids } },
-      { status, reviewedBy: req.user?._id || null, reviewedAt: new Date() }
+      {
+        status,
+        rejectionReason: status === 'rejected' ? reason : '',
+        reviewedBy: req.user?._id || null,
+        reviewedAt: new Date(),
+      }
     );
     const documents = await Document.find({ _id: { $in: ids } }).select('_id status');
 
@@ -453,18 +569,24 @@ const bulkReviewDocuments = async (req, res, next) => {
 /** GET /api/admin/users?role=buyer&suspended=false — general user directory (any role) */
 const getUsers = async (req, res, next) => {
   try {
-    const { role, suspended, search } = req.query;
+    const { role, suspended, search, q } = req.query;
     const filter = {};
     if (role) filter.role = role;
     if (suspended !== undefined) filter.isSuspended = suspended === 'true';
-    if (search) {
-      const re = new RegExp(escapeRegex(search), 'i');
-      filter.$or = [{ name: re }, { email: re }, { phone: re }];
+    const re = searchRegex(q ?? search);
+    if (re) filter.$or = [{ name: re }, { email: re }, { phone: re }];
+
+    const sort = req.query.sort === 'oldest' ? { createdAt: 1 } : req.query.sort === 'name' ? { name: 1 } : { createdAt: -1 };
+    const p = pageParams(req.query);
+    if (!p) {
+      const users = await User.find(filter).select(DRIVER_LIST_HIDDEN).sort(sort);
+      return res.status(200).json({ success: true, users });
     }
-
-    const users = await User.find(filter).select('-password').sort({ createdAt: -1 });
-
-    res.status(200).json({ success: true, users });
+    const [users, total] = await Promise.all([
+      User.find(filter).select(DRIVER_LIST_HIDDEN).sort(sort).skip(p.skip).limit(p.limit),
+      User.countDocuments(filter),
+    ]);
+    res.status(200).json(pageBody('users', users, total, p));
   } catch (err) {
     next(err);
   }
@@ -552,10 +674,11 @@ const getFleetDensity = async (req, res, next) => {
 
     // 1. Get idle trucks (vehicles that are verified, driver is approved, and not currently on an active shipment)
     // For simplicity right now, we'll just pull all vehicles with a current location and group them.
-    const vehicles = await Vehicle.find({ 'currentLocation.coordinates': { $exists: true, $ne: [] } });
+    // Coordinates only: whole vehicle records carry base64 photos and documents.
+    const vehicles = await Vehicle.find({ 'currentLocation.coordinates': { $exists: true, $ne: [] } }).select('currentLocation').lean();
 
     // 2. Get pending shipments (requested or assigned but not accepted)
-    const pendingShipments = await Shipment.find({ status: { $in: ['requested', 'assigned'] } });
+    const pendingShipments = await Shipment.find({ status: { $in: ['requested', 'assigned'] } }).select('pickup.location').lean();
 
     // Grouping by city. We'll use the driver's current city if available, otherwise just use coordinates.
     // To make it easy for the frontend, we'll return raw arrays of coordinates for trucks and shipments,
@@ -579,22 +702,36 @@ const getFleetDensity = async (req, res, next) => {
   }
 };
 
-const Payout = require('../models/Payout');
-
-/** GET /api/admin/payouts */
+/** GET /api/admin/payouts?status=open|completed|rejected&q=&sort=oldest|newest&page= */
 const getPayouts = async (req, res, next) => {
   try {
-    const { status } = req.query;
+    const { status, q } = req.query;
     const filter = {};
-    if (status) filter.status = status;
+    if (status === 'open') filter.status = { $in: ['pending', 'processing'] };
+    else if (status) filter.status = status;
+    const re = searchRegex(q);
+    if (re) {
+      const drivers = await User.find({ role: 'driver', $or: [{ name: re }, { phone: re }] }).distinct('_id');
+      filter.driver = { $in: drivers };
+    }
 
-    const payouts = await safeFind(
-      'getPayouts',
-      () => Payout.find(filter).populate('driver', 'name phone').sort({ createdAt: -1 }),
-      () => Payout.find(filter).sort({ createdAt: -1 })
-    );
-
-    res.status(200).json({ success: true, payouts });
+    // Open requests are a queue (oldest first); history reads newest first.
+    const byAge = req.query.sort === 'oldest' ? 1 : req.query.sort === 'newest' ? -1 : status === 'open' ? 1 : -1;
+    const sort = { createdAt: byAge };
+    const query = () => Payout.find(filter).sort(sort);
+    const p = pageParams(req.query);
+    const run = (q2) =>
+      safeFind(
+        'getPayouts',
+        () => q2().populate('driver', 'name phone'),
+        () => q2()
+      );
+    if (!p) {
+      const payouts = await run(query);
+      return res.status(200).json({ success: true, payouts });
+    }
+    const [payouts, total] = await Promise.all([run(() => query().skip(p.skip).limit(p.limit)), Payout.countDocuments(filter)]);
+    res.status(200).json(pageBody('payouts', payouts, total, p));
   } catch (err) {
     next(err);
   }
@@ -603,26 +740,32 @@ const getPayouts = async (req, res, next) => {
 /** PATCH /api/admin/payouts/:id — Body: { status: 'completed' | 'rejected', notes?: string } */
 const processPayout = async (req, res, next) => {
   try {
-    const { status, notes } = req.body;
+    const { status } = req.body;
     if (!['completed', 'rejected'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Status must be completed or rejected' });
     }
-
-    const payout = await Payout.findById(req.params.id);
-    if (!payout) {
+    const reason = reasonFrom(req.body, 'notes');
+    if (status === 'rejected' && !reason) {
+      return res.status(400).json({ success: false, message: 'Give a reason so the driver knows why' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ success: false, message: 'Payout not found' });
     }
 
-    if (payout.status !== 'pending' && payout.status !== 'processing') {
-      return res.status(400).json({ success: false, message: `Cannot process a payout that is already ${payout.status}` });
+    // Only one decision per payout, even if two admins click at once.
+    const set = { status, processedAt: new Date(), processedBy: req.user._id };
+    if (reason) set.notes = reason;
+    const payout = await Payout.findOneAndUpdate(
+      { _id: req.params.id, status: { $in: ['pending', 'processing'] } },
+      { $set: set },
+      { returnDocument: 'after' }
+    ).populate('driver', 'name phone');
+
+    if (!payout) {
+      const existing = await Payout.findById(req.params.id).select('status');
+      if (!existing) return res.status(404).json({ success: false, message: 'Payout not found' });
+      return res.status(409).json({ success: false, message: `This payout is already ${existing.status}` });
     }
-
-    payout.status = status;
-    if (notes) payout.notes = notes;
-    payout.processedAt = new Date();
-    payout.processedBy = req.user._id;
-
-    await payout.save();
 
     res.status(200).json({ success: true, payout });
   } catch (err) {

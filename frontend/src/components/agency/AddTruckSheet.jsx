@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImagePlus } from 'lucide-react';
+import { CircleAlert, ImagePlus } from 'lucide-react';
 import BottomSheet from '../ui/BottomSheet';
 import Field from '../booking/Field';
 import useVehicleCatalog from '../../hooks/useVehicleCatalog';
@@ -271,6 +271,85 @@ export default function AddTruckSheet({ open, onClose, onSubmit }) {
           </p>
         )}
       </form>
+    </BottomSheet>
+  );
+}
+
+/**
+ * Replace a truck's photo and papers. Saving sends the truck for checks
+ * again (the server un-verifies it and clears any note from the admin), so
+ * the sheet says so before anything is saved.
+ */
+export function TruckPapersSheet({ truck, onClose, onSubmit }) {
+  const { t } = useTranslation('common');
+  const [files, setFiles] = useState(() => ({
+    photo: truck?.photos?.[0] || '',
+    rcBook: truck?.documents?.rcBook || '',
+    insurance: truck?.documents?.insurance || '',
+    permit: truck?.documents?.permit || '',
+  }));
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!truck) return <BottomSheet open={false} onClose={onClose} title="" />;
+
+  const setFile = (name) => (value) => setFiles((f) => ({ ...f, [name]: value }));
+  const changed =
+    files.photo !== (truck.photos?.[0] || '') ||
+    files.rcBook !== (truck.documents?.rcBook || '') ||
+    files.insurance !== (truck.documents?.insurance || '') ||
+    files.permit !== (truck.documents?.permit || '');
+
+  const save = async () => {
+    setSubmitting(true);
+    setError('');
+    try {
+      await onSubmit({
+        photos: files.photo ? [files.photo, ...(truck.photos || []).slice(1)] : (truck.photos || []).slice(1),
+        documents: { rcBook: files.rcBook, insurance: files.insurance, permit: files.permit },
+      });
+      onClose();
+    } catch (err) {
+      setError(err?.response?.data?.message || t('agency.truckUpdateFailed'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      open
+      onClose={onClose}
+      title={t('agency.papersTitle', { reg: truck.registrationNumber })}
+      footer={
+        <button
+          type="button"
+          onClick={save}
+          disabled={submitting || !changed}
+          className="min-h-[48px] w-full rounded-xl bg-accent px-5 text-base font-semibold text-navy transition hover:brightness-95 disabled:opacity-60"
+        >
+          {submitting ? t('agency.saving') : t('agency.sendForChecks')}
+        </button>
+      }
+    >
+      <div className="space-y-4">
+        {truck.reviewNote && !truck.isVerified && (
+          <p className="flex gap-2 rounded-xl border border-warning/60 bg-secondary p-3 text-sm text-primary">
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('agency.checksFailed', { note: truck.reviewNote })}</span>
+          </p>
+        )}
+        <p className="text-sm text-primary">{t(truck.isVerified ? 'agency.papersRecheck' : 'agency.papersHelp')}</p>
+        <PhotoSlot id="papers-photo" label={t('agency.truckPhoto')} value={files.photo} onChange={setFile('photo')} />
+        <PhotoSlot id="papers-rc" label={t('agency.rcBook')} value={files.rcBook} onChange={setFile('rcBook')} />
+        <PhotoSlot id="papers-insurance" label={t('agency.insurance')} value={files.insurance} onChange={setFile('insurance')} />
+        <PhotoSlot id="papers-permit" label={t('agency.permit')} value={files.permit} onChange={setFile('permit')} />
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </div>
     </BottomSheet>
   );
 }

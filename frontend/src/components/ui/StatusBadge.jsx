@@ -33,6 +33,10 @@ const STATUS_MAP = {
   success: ['paid', 'success'],
   failed: ['failed', 'danger'],
   refunded: ['refunded', 'neutral'],
+  processing: ['processing', 'progress'],
+  open: ['open', 'warning'],
+  in_progress: ['inProgress', 'progress'],
+  resolved: ['resolved', 'success'],
 };
 
 const DOT = {

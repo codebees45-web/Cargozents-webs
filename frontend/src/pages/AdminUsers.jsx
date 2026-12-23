@@ -1,131 +1,138 @@
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useState } from 'react';
+import { Users } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
-import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
+import DataTable from '../components/admin/DataTable';
+import ListControls from '../components/admin/ListControls';
+import Pager from '../components/admin/Pager';
+import ConfirmSheet from '../components/admin/ConfirmSheet';
+import { StatusChip } from '../components/admin/ReviewDetail';
+import { SkeletonList } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
+import useServerList from '../hooks/useServerList';
+import useDebouncedValue from '../hooks/useDebouncedValue';
 import api from '../services/api';
+import { timeSince } from '../utils/adminFormat';
 
-const ROLE_TABS = [
-  { value: '', label: 'All users' },
-  { value: 'buyer', label: 'Buyers' },
-  { value: 'shipper', label: 'Shippers' },
-  { value: 'agency', label: 'Agencies' },
-  { value: 'driver', label: 'Drivers' },
-];
+const FILTERS = ['all', 'buyer', 'shipper', 'agency', 'driver', 'admin', 'suspended'];
+const btn =
+  'inline-flex min-h-[44px] items-center rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
-const AdminUsers = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
-  const [users, setUsers] = useState(null);
-  const [error, setError] = useState('');
-  const [role, setRole] = useState('');
+/** Everyone with an account. Suspending blocks sign-in until it's lifted. */
+export default function AdminUsers() {
+  const { t, i18n } = useTranslation('common');
+  const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [busyId, setBusyId] = useState(null);
+  const [sort, setSort] = useState('newest');
+  const q = useDebouncedValue(search.trim());
+  const list = useServerList(
+    '/admin/users',
+    {
+      role: ['all', 'suspended'].includes(filter) ? undefined : filter,
+      suspended: filter === 'suspended' ? 'true' : undefined,
+      q: q || undefined,
+      sort: sort === 'newest' ? undefined : sort,
+    },
+    { key: 'users' }
+  );
+  const [confirm, setConfirm] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const loadUsers = () => {
-    setUsers(null);
+  const closeConfirm = useCallback(() => {
+    setConfirm(null);
     setError('');
-    api
-      .get('/admin/users', { params: { role: role || undefined } })
-      .then(({ data }) => setUsers(data.users || []))
-      .catch((err) => {
-        setUsers([]);
-        setError(err?.response?.data?.message || 'Could not load users right now.');
-      });
-  };
+  }, []);
 
-  useEffect(loadUsers, [role]);
-
-  const filtered = useMemo(() => {
-    if (!users) return [];
-    const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
-        u.name?.toLowerCase().includes(q) ||
-        u.email?.toLowerCase().includes(q) ||
-        u.phone?.toLowerCase().includes(q)
-    );
-  }, [users, search]);
-
-  const toggleSuspend = async (user) => {
-    setBusyId(user._id);
+  const toggleSuspend = async () => {
+    setBusy(true);
+    setError('');
     try {
-      const { data } = await api.patch(`/admin/users/${user._id}/suspend`, {
-        isSuspended: !user.isSuspended,
-      });
-      setUsers((prev) => prev.map((u) => (u._id === user._id ? data.user : u)));
-    } catch {
-      setError('Could not update that user right now.');
+      const { data } = await api.patch(`/admin/users/${confirm._id}/suspend`, { isSuspended: !confirm.isSuspended });
+      if (filter === 'suspended') list.reload();
+      else list.patchRow(confirm._id, data.user);
+      closeConfirm();
+    } catch (err) {
+      setError(err?.response?.data?.message || t('admin.decisionFailed'));
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
-  return (
-    <DashboardLayout title={t('dashboard:auto.usermanagement', "User management")} subtitle={t('dashboard:auto.viewandmanagebu', "View and manage buyers, shippers, agencies, and drivers on the network.")}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {ROLE_TABS.map((t) => (
-            <button
-              key={t.value}
-              onClick={() => setRole(t.value)}
-              className={`rounded-full border px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
-                role === t.value ? 'border-primary bg-primary text-white' : 'border-primary/15 text-[#5B7A70] hover:border-primary/40'
-              }`}
-            >
-              {t.label.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('dashboard:auto.searchnameemail', "Search name, email, phone…")}
-          className="w-full sm:w-72 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
-        />
-      </div>
-
-      <div className="mt-6">
-        {users === null ? (
-          <TruckLoader fullScreen={false} />
-        ) : error ? (
-          <p className="text-sm text-danger">{error}</p>
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            title={t('dashboard:auto.nousersfound', "No users found")}
-            body={search ? 'No users match your search.' : 'Users matching this filter will show up here.'}
-          />
+  const columns = [
+    { key: 'name', label: t('admin.colName'), primary: true, render: (u) => u.name || '—' },
+    { key: 'contact', label: t('admin.colContact'), render: (u) => [u.phone, u.email].filter(Boolean).join(' · ') || '—' },
+    { key: 'role', label: t('admin.colRole'), render: (u) => t(`roles.${u.role}`, { defaultValue: u.role }) },
+    { key: 'joined', label: t('admin.colJoined'), render: (u) => timeSince(u.createdAt, i18n.language) },
+    { key: 'state', label: t('admin.colStatus'), render: (u) => <StatusChip status={u.isSuspended ? 'suspended' : 'active'} /> },
+    {
+      key: 'actions',
+      label: t('admin.colActions'),
+      render: (u) =>
+        u.role === 'admin' ? (
+          <span className="text-sm text-muted">{t('admin.adminProtected')}</span>
         ) : (
-          <ul className="divide-y divide-white/5 rounded-xl border border-primary/10">
-            {filtered.map((u) => (
-              <li key={u._id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 px-4 py-3">
-                <div>
-                  <p className="text-sm font-medium text-primary">
-                    {u.name}
-                    {u.isSuspended && <span className="ml-2 font-mono-ls text-[10px] text-danger">{t('dashboard:auto.suspended', "SUSPENDED")}</span>}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#5B7A70]">
-                    {u.email} · {u.phone} · <span className="uppercase">{u.role}</span>
-                  </p>
-                </div>
-                <button
-                  disabled={busyId === u._id}
-                  onClick={() => toggleSuspend(u)}
-                  className={`self-start sm:self-auto min-h-[44px] sm:min-h-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
-                    u.isSuspended
-                      ? 'bg-accent text-primary hover:shadow-glow'
-                      : 'border border-danger/40 text-danger hover:bg-danger/10'
-                  }`}
-                >
-                  {u.isSuspended ? 'Unsuspend' : 'Suspend'}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <span className="flex flex-wrap justify-end gap-2 md:justify-start">
+            {u.role === 'driver' && (
+              <Link to={`/admin/drivers?tab=drivers&open=driver:${u._id}`} className={btn}>
+                {t('admin.openDriver')}
+              </Link>
+            )}
+            <button type="button" onClick={() => setConfirm(u)} className={btn}>
+              {u.isSuspended ? t('admin.unsuspend') : t('admin.suspend')}
+            </button>
+          </span>
+        ),
+    },
+  ];
+
+  return (
+    <DashboardLayout title={t('admin.usersTitle')} subtitle={t('admin.usersSubtitle')}>
+      <ListControls
+        filters={FILTERS.map((f) => ({ value: f, label: t(`admin.userFilter_${f}`) }))}
+        filter={filter}
+        onFilter={setFilter}
+        filterLabel={t('admin.showOnly')}
+        search={search}
+        onSearch={setSearch}
+        searchLabel={t('admin.searchUsers')}
+        sorts={[
+          { value: 'newest', label: t('admin.sortNewest') },
+          { value: 'oldest', label: t('admin.sortOldest') },
+          { value: 'name', label: t('admin.sortName') },
+        ]}
+        sort={sort}
+        onSort={setSort}
+      />
+
+      <div className="mt-4">
+        {list.failed && !list.rows.length ? (
+          <ErrorState body={list.failed === 'forbidden' ? t('admin.notAdmin') : undefined} onRetry={list.reload} />
+        ) : list.loading ? (
+          <SkeletonList count={4} label={t('ui.loading')} />
+        ) : list.rows.length === 0 ? (
+          <EmptyState icon={Users} title={t(q ? 'admin.noMatchTitle' : 'admin.noUsersTitle')} body={t(q ? 'admin.noMatchBody' : 'admin.noUsersBody')} />
+        ) : (
+          <>
+            <DataTable columns={columns} rows={list.rows} caption={t('admin.usersTitle')} />
+            <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={list.setPage} />
+          </>
         )}
       </div>
+
+      <ConfirmSheet
+        open={Boolean(confirm)}
+        title={confirm ? t(confirm.isSuspended ? 'admin.unsuspendTitle' : 'admin.suspendTitle', { name: confirm.name }) : ''}
+        confirmLabel={confirm?.isSuspended ? t('admin.unsuspend') : t('admin.suspend')}
+        onConfirm={toggleSuspend}
+        onClose={closeConfirm}
+        busy={busy}
+        error={error}
+      >
+        {confirm && t(confirm.isSuspended ? 'admin.unsuspendBody' : 'admin.suspendBody')}
+      </ConfirmSheet>
     </DashboardLayout>
   );
-};
-
-export default AdminUsers;
+}

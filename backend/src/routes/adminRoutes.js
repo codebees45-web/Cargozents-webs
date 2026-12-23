@@ -24,10 +24,17 @@ const {
 } = require('../controllers/adminController');
 
 const { getSettings, updateSettings } = require('../controllers/settingsController');
+const { getQueueSummary, getReviewQueue, getDriverReview, getVehicleReview } = require('../controllers/adminQueueController');
 
 const router = express.Router();
 
 router.use(protect, authorize('admin'));
+
+// Daily work: what's waiting, and the things to review.
+router.get('/queue', getQueueSummary);
+router.get('/review-queue', getReviewQueue);
+router.get('/drivers/:id/review', getDriverReview);
+router.get('/vehicles/:id/review', getVehicleReview);
 
 router.get('/settings', getSettings);
 router.put('/settings', updateSettings);

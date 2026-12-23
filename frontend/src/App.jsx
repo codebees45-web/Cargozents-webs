@@ -16,6 +16,7 @@ import BuyerDashboard from './pages/BuyerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import PostShipment from './pages/PostShipment';
 import AdminShipments from './pages/AdminShipments';
+import AdminAssign from './pages/AdminAssign';
 import AdminDrivers from './pages/AdminDrivers';
 import About from './pages/About';
 import Pricing from './pages/Pricing';
@@ -438,6 +439,14 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminShipments />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/shipments/:id"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminAssign />
                   </ProtectedRoute>
                 }
               />

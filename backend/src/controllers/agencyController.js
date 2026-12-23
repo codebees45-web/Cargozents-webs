@@ -259,16 +259,26 @@ const updateTruck = async (req, res, next) => {
       }
     }
 
-    // A verified truck that changes what it can carry must be checked again,
-    // or it could be matched to loads it was never verified for.
-    const before = { type: truck.type, capacityWeight: truck.capacityWeight };
+    // A verified truck that changes what it can carry, or the photo and
+    // papers the checks were based on, must be checked again; otherwise it
+    // could get loads on details nobody approved.
+    const papers = (v) => [...(v.photos || []), v.documents?.rcBook || '', v.documents?.insurance || '', v.documents?.permit || ''].join('|');
+    const before = { type: truck.type, capacityWeight: truck.capacityWeight, papers: papers(truck) };
 
     const editable = ['type', 'capacityWeight', 'locationLabel', 'photos', 'documents', 'isActive'];
     editable.forEach((field) => {
       if (req.body[field] !== undefined) truck[field] = req.body[field];
     });
-    if (truck.type !== before.type || Number(truck.capacityWeight) !== Number(before.capacityWeight)) {
+    if (
+      truck.type !== before.type ||
+      Number(truck.capacityWeight) !== Number(before.capacityWeight) ||
+      papers(truck) !== before.papers
+    ) {
       truck.isVerified = false;
+    }
+    // Any change to what the checks look at sends a rejected truck back for review.
+    if (['type', 'capacityWeight', 'photos', 'documents'].some((f) => req.body[f] !== undefined)) {
+      truck.reviewNote = '';
     }
 
     await truck.save();

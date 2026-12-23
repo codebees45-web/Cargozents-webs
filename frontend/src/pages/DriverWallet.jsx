@@ -81,10 +81,15 @@ export default function DriverWallet() {
                 </h2>
                 <ul className="mt-3 divide-y divide-primary/10 rounded-2xl border border-primary/10">
                   {wallet.payouts.map((p) => (
-                    <li key={p._id} className="flex items-center justify-between gap-3 px-4 py-3">
-                      <span className="text-sm text-muted">{formatDate(p.createdAt, i18n.language)}</span>
-                      <StatusBadge status={p.status} />
-                      <span className="font-semibold text-primary">{rupees(p.amount)}</span>
+                    <li key={p._id} className="px-4 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm text-muted">{formatDate(p.createdAt, i18n.language)}</span>
+                        <StatusBadge status={p.status} />
+                        <span className="font-semibold text-primary">{rupees(p.amount)}</span>
+                      </div>
+                      {p.status === 'rejected' && p.notes && (
+                        <p className="mt-2 text-sm text-primary">{t('driver.payoutRejectedNote', { note: p.notes })}</p>
+                      )}
                     </li>
                   ))}
                 </ul>

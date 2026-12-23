@@ -65,7 +65,7 @@ const currency = (n) =>
 
 const StatCard = ({ label, value }) => (
   <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-    <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</p>
+    <p className="font-mono-ls text-xs tracking-wide text-muted">{label}</p>
     <p className="mt-1 font-display text-2xl font-bold text-primary">{value}</p>
   </div>
 );
@@ -244,7 +244,7 @@ const AdminReports = () => {
                     <div key={s.shipperName} className="p-4 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-medium text-sm text-primary truncate">{s.shipperName}</p>
-                        <p className="text-xs text-[#5B7A70]">{s.shipmentCount} shipment{s.shipmentCount !== 1 ? 's' : ''}</p>
+                        <p className="text-xs text-muted">{s.shipmentCount} shipment{s.shipmentCount !== 1 ? 's' : ''}</p>
                       </div>
                       <span className="shrink-0 font-semibold text-sm text-primary">{currency(s.totalRevenue)}</span>
                     </div>
@@ -253,7 +253,7 @@ const AdminReports = () => {
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
+                      <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-xs tracking-wide text-muted">
                         <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
                         <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipments', "SHIPMENTS")}</th>
                         <th className="px-4 py-3 font-medium">{t('dashboard:auto.revenue', "REVENUE")}</th>
@@ -263,8 +263,8 @@ const AdminReports = () => {
                       {summary.topShippers.map((s) => (
                         <tr key={s.shipperName} className="hover:bg-secondary/10">
                           <td className="px-4 py-3 text-primary">{s.shipperName}</td>
-                          <td className="px-4 py-3 text-[#5B7A70]">{s.shipmentCount}</td>
-                          <td className="px-4 py-3 text-[#5B7A70]">{currency(s.totalRevenue)}</td>
+                          <td className="px-4 py-3 text-muted">{s.shipmentCount}</td>
+                          <td className="px-4 py-3 text-muted">{currency(s.totalRevenue)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -272,7 +272,7 @@ const AdminReports = () => {
                 </div>
               </>
             ) : (
-              <p className="p-4 text-sm text-[#5B7A70]">Loading shippers…</p>
+              <p className="p-4 text-sm text-muted">Loading shippers…</p>
             )}
           </div>
         </section>
@@ -284,7 +284,7 @@ const AdminReports = () => {
             {analytics === null ? (
               <TruckLoader fullScreen={false} />
             ) : statusEntries.length === 0 ? (
-              <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentsyet', "No shipments yet.")}</p>
+              <p className="text-sm text-muted">{t('dashboard:auto.noshipmentsyet', "No shipments yet.")}</p>
             ) : (
               <div className="h-full w-full max-w-xs">
                 <Doughnut
@@ -312,7 +312,7 @@ const AdminReports = () => {
                     <span className="font-mono-ls tracking-wide text-primary">
                       {s.status.replace('_', ' ').toUpperCase()}
                     </span>
-                    <span className="text-[#5B7A70]">
+                    <span className="text-muted">
                       {currency(s.revenue)} · {s.count} shipment{s.count !== 1 ? 's' : ''}
                     </span>
                   </div>
@@ -327,7 +327,7 @@ const AdminReports = () => {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-[#5B7A70]">Loading revenue metrics…</p>
+              <p className="text-sm text-muted">Loading revenue metrics…</p>
             )}
           </div>
         </section>
@@ -349,7 +349,7 @@ const AdminReports = () => {
                     style={{ width: `${analytics.backhaulMatchRate}%` }}
                   />
                 </div>
-                <p className="mt-2 text-right font-mono-ls text-[11px] text-[#5B7A70]">
+                <p className="mt-2 text-right font-mono-ls text-xs text-muted">
                   {analytics.backhaulMatchRate}% OVERALL MATCH RATE
                 </p>
               </>
@@ -367,7 +367,7 @@ const AdminReports = () => {
           ) : trend === null ? (
             <TruckLoader fullScreen={false} />
           ) : trend.length === 0 ? (
-            <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentactiv', "No shipment activity in this window yet.")}</p>
+            <p className="text-sm text-muted">{t('dashboard:auto.noshipmentactiv', "No shipment activity in this window yet.")}</p>
           ) : (
             <Bar
               data={trendChartData}
@@ -440,7 +440,7 @@ const AdminReports = () => {
               <TruckLoader fullScreen={false} />
             </div>
           ) : rows.length === 0 ? (
-            <p className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-8 text-center text-sm text-[#5B7A70]">{t('dashboard:auto.noshipmentrecor', "No shipment records match this filter.")}</p>
+            <p className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-8 text-center text-sm text-muted">{t('dashboard:auto.noshipmentrecor', "No shipment records match this filter.")}</p>
           ) : (
             <div className="space-y-4">
               {/* Mobile Stacked Cards */}
@@ -450,15 +450,15 @@ const AdminReports = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-mono-ls text-xs font-bold text-primary truncate">{r.tracking_number}</p>
-                        <p className="text-xs text-[#5B7A70] truncate">{r.shipper_name}</p>
+                        <p className="text-xs text-muted truncate">{r.shipper_name}</p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono-ls text-[10px] text-white ${STATUS_TW_COLORS[r.status] || 'bg-primary'}`}
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono-ls text-xs text-white ${STATUS_TW_COLORS[r.status] || 'bg-primary'}`}
                       >
                         {r.status.replace('_', ' ').toUpperCase()}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#5B7A70]">
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted">
                       <span className="truncate">{r.pickup_city} → {r.drop_city}</span>
                       <span className="shrink-0 font-semibold text-sm text-primary">{currency(r.revenue)}</span>
                     </div>
@@ -469,7 +469,7 @@ const AdminReports = () => {
               <div className="hidden md:block overflow-x-auto rounded-xl border border-primary/10">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
+                    <tr className="border-b border-primary/10 bg-secondary/20 font-mono-ls text-xs tracking-wide text-muted">
                       <th className="px-4 py-3 font-medium">TRACKING #</th>
                       <th className="px-4 py-3 font-medium">{t('dashboard:auto.shipper', "SHIPPER")}</th>
                       <th className="px-4 py-3 font-medium">{t('dashboard:auto.route', "ROUTE")}</th>
@@ -481,8 +481,8 @@ const AdminReports = () => {
                     {rows.map((r) => (
                       <tr key={r.id} className="hover:bg-secondary/10">
                         <td className="px-4 py-3 font-mono-ls text-xs text-primary">{r.tracking_number}</td>
-                        <td className="px-4 py-3 text-[#5B7A70]">{r.shipper_name}</td>
-                        <td className="px-4 py-3 text-[#5B7A70]">
+                        <td className="px-4 py-3 text-muted">{r.shipper_name}</td>
+                        <td className="px-4 py-3 text-muted">
                           {r.pickup_city} → {r.drop_city}
                         </td>
                         <td className="px-4 py-3 font-mono-ls text-xs">
@@ -492,7 +492,7 @@ const AdminReports = () => {
                             {r.status.replace('_', ' ').toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-[#5B7A70]">{currency(r.revenue)}</td>
+                        <td className="px-4 py-3 text-muted">{currency(r.revenue)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -505,7 +505,7 @@ const AdminReports = () => {
         {/* Pagination Logic */}
         {meta && meta.totalPages > 1 && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#5B7A70]">
+            <p className="text-xs text-muted">
               Page {meta.page} of {meta.totalPages} · {meta.totalItems} total records
             </p>
             <div className="flex gap-2">

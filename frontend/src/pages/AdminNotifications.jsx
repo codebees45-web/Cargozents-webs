@@ -136,12 +136,12 @@ const AdminNotifications = () => {
                 <div key={n._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-primary">{n.title}</p>
-                    <span className="rounded-full border border-primary/15 px-2 py-0.5 font-mono-ls text-[10px] tracking-wide text-[#5B7A70]">
+                    <span className="rounded-full border border-primary/15 px-2 py-0.5 font-mono-ls text-xs tracking-wide text-muted">
                       {n.audience.toUpperCase()}
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-[#8AA399]">{n.message}</p>
-                  <p className="mt-3 text-xs text-[#5B7A70]">
+                  <p className="mt-3 text-xs text-muted">
                     Sent by {n.sentBy?.name || 'admin'} · {new Date(n.createdAt).toLocaleString('en-IN')}
                   </p>
                 </div>

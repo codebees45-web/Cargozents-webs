@@ -13,6 +13,11 @@ const idOf = (v) => (v && v._id ? v._id : v);
 const PICKUP_RADIUS_KM = 60;
 const AVG_ROAD_SPEED_KMPH = 38; // used only for a rough ETA estimate
 
+// Driver fields matching reads. Not the whole driverProfile: it also holds
+// the licence and ID photos, which are large and private.
+const MATCH_DRIVER_FIELDS =
+  'name phone profileImage role isSuspended isApproved pushTokens driverProfile.rating driverProfile.reviewsCount driverProfile.isAvailable';
+
 // Weights sum to 1.0 — tune here as real outcome data comes in.
 const WEIGHTS = {
   proximity: 0.30,
@@ -71,7 +76,9 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
     },
   })
     .limit(50)
-    .populate('driver', 'name phone driverProfile isSuspended isApproved pushTokens');
+    // Photos and documents are large data URLs; matching never needs them.
+    .select('-documents -photos')
+    .populate('driver', MATCH_DRIVER_FIELDS);
 
   // Pre-booking logic: find vehicles currently carrying a load to a destination near the new pickup.
   const activeShipments = await Shipment.find({
@@ -85,7 +92,8 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
     },
   }).populate({
     path: 'assignedVehicle',
-    populate: { path: 'driver', select: 'name phone driverProfile isSuspended isApproved' },
+    select: '-documents -photos',
+    populate: { path: 'driver', select: MATCH_DRIVER_FIELDS },
   });
 
   const preBookWrappers = activeShipments
@@ -346,7 +354,59 @@ const findOfferDrivers = async (shipment, radiusKm, { limit = 20 } = {}) => {
   return drivers;
 };
 
+/**
+ * Why findMatches found nothing, as the first rule that left no truck:
+ * counts after each rule so the admin can see what to fix. Reasons, in
+ * order: noTrucksOfType, tooHeavy, noDriver, driversOffline, noLocation,
+ * tooFar, allBusy.
+ */
+const diagnoseNoMatch = async (shipment) => {
+  const pickup = shipment.pickup.location.coordinates;
+  const ofType = await Vehicle.find({ type: shipment.vehicleRequired, isVerified: true, isActive: true })
+    .select('capacityWeight currentLocation driver')
+    .populate('driver', 'role isApproved isSuspended driverProfile.isAvailable');
+
+  const counts = { ofType: ofType.length };
+  const fits = ofType.filter((v) => v.capacityWeight >= shipment.weight);
+  counts.canCarry = fits.length;
+  const driven = fits.filter((v) => v.driver && v.driver.role === 'driver' && v.driver.isApproved && !v.driver.isSuspended);
+  counts.withDriver = driven.length;
+  const online = driven.filter((v) => v.driver.driverProfile?.isAvailable);
+  counts.online = online.length;
+  const located = online.filter(hasRealLocation);
+  counts.located = located.length;
+  const km = located.map((v) => roadDistanceKm(v.currentLocation.coordinates, pickup));
+  const near = located.filter((v, i) => km[i] <= PICKUP_RADIUS_KM);
+  counts.inRange = near.length;
+  const busy = near.length
+    ? await Shipment.distinct('assignedVehicle', { assignedVehicle: { $in: near.map((v) => v._id) }, status: { $in: BUSY_STATUSES } })
+    : [];
+  counts.free = near.length - busy.length;
+
+  const reason = !counts.ofType
+    ? 'noTrucksOfType'
+    : !counts.canCarry
+    ? 'tooHeavy'
+    : !counts.withDriver
+    ? 'noDriver'
+    : !counts.online
+    ? 'driversOffline'
+    : !counts.located
+    ? 'noLocation'
+    : !counts.inRange
+    ? 'tooFar'
+    : 'allBusy';
+
+  return {
+    reason,
+    counts,
+    radiusKm: PICKUP_RADIUS_KM,
+    nearestKm: km.length ? Math.round(Math.min(...km)) : null,
+  };
+};
+
 module.exports = {
+  diagnoseNoMatch,
   findMatches,
   findLoadsForDriver,
   findOfferDrivers,

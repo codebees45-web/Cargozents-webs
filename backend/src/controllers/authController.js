@@ -515,6 +515,10 @@ const completeProfile = async (req, res, next) => {
       dbUser.driverProfile.licenseNumber = driverProfile.licenseNumber || current.licenseNumber || '';
       dbUser.driverProfile.licensePhoto = driverProfile.licensePhoto || current.licensePhoto || '';
       dbUser.driverProfile.idProofPhoto = driverProfile.idProofPhoto || current.idProofPhoto || '';
+      // New details after a rejection go back to the review queue.
+      if (driverProfile.licensePhoto || driverProfile.idProofPhoto || driverProfile.licenseNumber) {
+        dbUser.driverProfile.reviewNote = '';
+      }
       dbUser.markModified('driverProfile');
     }
 

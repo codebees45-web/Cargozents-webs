@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Shipment = require('../models/Shipment');
 const Vehicle = require('../models/Vehicle');
 const Order = require('../models/Order');
@@ -6,6 +7,7 @@ const User = require('../models/User');
 const { calculatePrice } = require('../utils/pricingEngine');
 const {
   findMatches,
+  diagnoseNoMatch,
   findLoadsForDriver,
   ineligibilityReason,
   driverHasActiveTrip,
@@ -861,45 +863,115 @@ const getAdminQueue = async (req, res, next) => {
   }
 };
 
+// Jobs an admin can still assign: waiting for a truck. 'rejected' is the
+// old status for a driver saying no; new rejections reopen as 'requested'.
+const ASSIGNABLE = ['requested', 'rejected'];
+// A truck that is on a trip can only be pre-booked once its driver has the load.
+const ON_THE_ROAD = ['accepted', 'picked_up', 'in_transit'];
+const SUGGESTION_LIMIT = 50;
+
+/**
+ * GET /api/shipments/:id/matches (admin) — trucks that can take this job,
+ * best first, with what the admin needs to choose: distance, capacity,
+ * driver and where the truck is. When none match, `diagnosis` says which
+ * rule left no truck.
+ */
+/**
+ * The matches an admin can actually assign: trucks and drivers with no
+ * load right now, plus trucks finishing a trip near this pickup (a
+ * pre-booking, allowed only once that trip is under way).
+ */
+const assignableMatches = async (shipment, found) => {
+  if (!found.length) return [];
+  const busyLoads = await Shipment.find({
+    $or: [{ assignedVehicle: { $in: found.map((m) => m.vehicle._id) } }, { assignedDriver: { $in: found.map((m) => m.driver._id) } }],
+    status: { $in: BUSY_STATUSES },
+    _id: { $ne: shipment._id },
+  }).select('assignedVehicle assignedDriver status');
+  const busyVehicle = new Map(busyLoads.map((l) => [String(l.assignedVehicle), l.status]));
+  const busyDriver = new Map(busyLoads.map((l) => [String(l.assignedDriver), l.status]));
+  return found.filter((m) => {
+    const status = busyVehicle.get(String(m.vehicle._id)) || busyDriver.get(String(m.driver._id));
+    if (!status) return !m.isPrebooking;
+    return m.isPrebooking && ON_THE_ROAD.includes(status);
+  });
+};
+
 const getMatchesForShipment = async (req, res, next) => {
   try {
     const shipment = await Shipment.findById(req.params.id);
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
-    if (shipment.status !== 'requested') {
+    if (!ASSIGNABLE.includes(shipment.status)) {
       return res.status(400).json({ success: false, message: 'Shipment already has an assignment' });
     }
 
-    const matches = await findMatches(shipment);
-    res.status(200).json({
-      success: true,
-      matches: matches.map((m) => ({
+    const usable = await assignableMatches(shipment, await findMatches(shipment, { limit: 20 }));
+    const declined = new Set((shipment.declinedBy || []).map(String));
+
+    const Agency = await User.find({ _id: { $in: usable.map((m) => m.vehicle.agency).filter(Boolean) } }).select('name');
+    const agencyName = new Map(Agency.map((a) => [String(a._id), a.name]));
+
+    const matches = usable.map((m) => {
+      const c = m.vehicle.currentLocation?.coordinates;
+      const located = Array.isArray(c) && c.length === 2 && !(c[0] === 0 && c[1] === 0);
+      return {
         vehicleId: m.vehicle._id,
         registrationNumber: m.vehicle.registrationNumber,
-        driver: { id: m.driver._id, name: m.driver.name, phone: m.driver.phone, rating: m.driver.driverProfile?.rating },
+        type: m.vehicle.type,
+        capacityWeight: m.vehicle.capacityWeight,
+        location: located ? c : null,
+        locationUpdatedAt: m.vehicle.locationUpdatedAt || null,
+        isSharingLocation: Boolean(m.vehicle.isSharingLocation),
+        agency: m.vehicle.agency ? { name: agencyName.get(String(m.vehicle.agency)) || null } : null,
+        driver: {
+          id: m.driver._id,
+          name: m.driver.name,
+          phone: m.driver.phone,
+          photo: m.driver.profileImage || null,
+          rating: m.driver.driverProfile?.rating || 0,
+          reviewsCount: m.driver.driverProfile?.reviewsCount || 0,
+        },
         distanceToPickupKm: m.distanceToPickupKm,
-        etaMinutes: m.etaMinutes,
-        isBackhaulMatch: m.isBackhaulMatch,
-        isPrebooking: m.isPrebooking || false,
+        isBackhaulMatch: Boolean(m.isBackhaulMatch),
+        isPrebooking: Boolean(m.isPrebooking),
         currentShipmentDropCity: m.currentShipmentDropCity || null,
+        declined: declined.has(String(m.driver._id)),
         priorityScore: m.priorityScore,
-        scoreBreakdown: m.scoreBreakdown,
-      })),
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      matches,
+      diagnosis: matches.length ? null : await diagnoseNoMatch(shipment),
     });
   } catch (err) {
     next(err);
   }
 };
 
+/**
+ * PATCH /api/shipments/:id/assign (admin)   Body: { vehicleId, prebook? }
+ * Override when no driver accepted the offer. The truck's driver still has
+ * to accept. The write only succeeds while the job is unassigned, so it
+ * can't overwrite a driver who accepted at the same moment.
+ */
 const assignShipment = async (req, res, next) => {
   try {
-    const { vehicleId } = req.body;
+    const { vehicleId } = req.body || {};
+    const prebook = req.body?.prebook === true;
     const shipment = await Shipment.findById(req.params.id);
     if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
-    if (shipment.status !== 'requested') {
-      return res.status(400).json({ success: false, message: `Shipment is already '${shipment.status}'` });
+    if (!ASSIGNABLE.includes(shipment.status) || shipment.assignedDriver) {
+      return res.status(409).json({ success: false, message: `Shipment is already '${shipment.status}'` });
+    }
+    if (!mongoose.Types.ObjectId.isValid(vehicleId)) {
+      return res.status(400).json({ success: false, message: 'Choose a truck to assign' });
     }
 
-    const vehicle = await Vehicle.findById(vehicleId).populate('driver', 'role isApproved isSuspended driverProfile.isAvailable');
+    const vehicle = await Vehicle.findById(vehicleId)
+      .select('-documents -photos')
+      .populate('driver', 'name role isApproved isSuspended driverProfile.isAvailable pushTokens');
     if (!vehicle || !vehicle.isVerified || !vehicle.isActive) {
       return res.status(400).json({ success: false, message: 'Vehicle is not available for assignment' });
     }
@@ -920,48 +992,78 @@ const assignShipment = async (req, res, next) => {
     if (!vehicle.driver.driverProfile?.isAvailable) {
       return res.status(400).json({ success: false, message: 'This driver is offline' });
     }
+
     // An active trip blocks assignment unless the admin is deliberately
-    // pre-booking the truck for when it finishes (Pre-bookings screen).
-    const prebook = req.body?.prebook === true;
-    if (!prebook && (await driverHasActiveTrip(vehicle.driver._id))) {
+    // pre-booking the truck for when it finishes. Pre-booking needs the
+    // driver to have accepted that trip already.
+    const current = await Shipment.findOne({
+      $or: [{ assignedDriver: vehicle.driver._id }, { assignedVehicle: vehicle._id }],
+      status: { $in: BUSY_STATUSES },
+    }).select('status');
+    if (current && !prebook) {
       return res.status(400).json({ success: false, message: 'This driver is on another trip. Use pre-booking to queue the job.' });
     }
-
-    shipment.assignedDriver = vehicle.driver._id;
-    shipment.assignedVehicle = vehicle._id;
-    shipment.assignedBy = req.user._id;
-    shipment.assignedAt = new Date();
-    shipment.status = 'assigned';
-    shipment.needsAdmin = false;
-    shipment.isBackhaulMatch = vehicle.isOnEmptyReturn;
-
-    // Detect pre-booking: if this vehicle already has an active shipment,
-    // this assignment is a pre-booking for when the truck finishes its current trip.
-    const activeShipmentForVehicle = await Shipment.findOne({
-      assignedVehicle: vehicle._id,
-      status: { $in: ['accepted', 'picked_up', 'in_transit'] },
-    });
-    shipment.isPrebooking = !!activeShipmentForVehicle;
-
-    shipment.finalPrice = computeFinalPrice(shipment);
-
-    shipment.trackingHistory.push({ status: 'assigned', timestamp: new Date() });
-    await shipment.save();
-    await syncOrderFromShipment(shipment, { io: req.app.get('io'), actor: req.user._id });
-
-    // Send push notification to the assigned driver
-    const driverUser = await User.findById(vehicle.driver._id);
-    if (driverUser && driverUser.pushTokens && driverUser.pushTokens.length > 0) {
-      const { sendPushNotification } = require('../utils/push');
-      await sendPushNotification(
-        driverUser.pushTokens,
-        'New Shipment Assigned',
-        `You have been assigned a new shipment from ${shipment.pickup.city} to ${shipment.drop.city}.`,
-        { shipmentId: shipment._id.toString(), action: 'assigned' }
-      );
+    if (prebook && (!current || !ON_THE_ROAD.includes(current.status))) {
+      return res.status(400).json({ success: false, message: 'Pre-booking is only for a truck that is already on a trip' });
     }
 
-    res.status(200).json({ success: true, shipment });
+    shipment.isBackhaulMatch = vehicle.isOnEmptyReturn;
+    const now = new Date();
+    const assigned = await Shipment.findOneAndUpdate(
+      { _id: shipment._id, status: { $in: ASSIGNABLE }, assignedDriver: null },
+      {
+        $set: {
+          status: 'assigned',
+          assignedDriver: vehicle.driver._id,
+          assignedVehicle: vehicle._id,
+          assignedBy: req.user._id,
+          assignedAt: now,
+          needsAdmin: false,
+          isBackhaulMatch: vehicle.isOnEmptyReturn,
+          isPrebooking: Boolean(current),
+          finalPrice: computeFinalPrice(shipment),
+        },
+        $push: { trackingHistory: { status: 'assigned', timestamp: now } },
+      },
+      { returnDocument: 'after' }
+    );
+    if (!assigned) {
+      return res.status(409).json({ success: false, message: 'Someone else took this job first. Refresh to see who.' });
+    }
+
+    // Two admins assigning the same free driver at once: keep the first.
+    if (!current) {
+      const loads = await Shipment.find({ assignedDriver: vehicle.driver._id, status: { $in: BUSY_STATUSES } })
+        .select('_id assignedAt')
+        .sort({ assignedAt: 1, _id: 1 });
+      if (loads.length > 1 && String(loads[0]._id) !== String(assigned._id)) {
+        await Shipment.updateOne(
+          { _id: assigned._id, status: 'assigned', assignedDriver: vehicle.driver._id },
+          {
+            $set: { status: shipment.status, assignedDriver: null, assignedVehicle: null, assignedBy: null, assignedAt: null, finalPrice: null },
+            $pull: { trackingHistory: { status: 'assigned', timestamp: now } },
+          }
+        );
+        return res.status(409).json({ success: false, message: 'This driver was just given another job. Choose another truck.' });
+      }
+    }
+
+    await syncOrderFromShipment(assigned, { io: req.app.get('io'), actor: req.user._id });
+
+    if (vehicle.driver.pushTokens?.length) {
+      const { sendPushNotification } = require('../utils/push');
+      await sendPushNotification(
+        vehicle.driver.pushTokens,
+        'New Shipment Assigned',
+        `You have been assigned a new shipment from ${assigned.pickup.city} to ${assigned.drop.city}.`,
+        { shipmentId: assigned._id.toString(), action: 'assigned' }
+      ).catch(() => {});
+    }
+
+    const populated = await populateParties(Shipment.findById(assigned._id))
+      .populate('assignedDriver', 'name phone driverProfile.rating')
+      .populate('assignedVehicle', 'registrationNumber type');
+    res.status(200).json({ success: true, shipment: populated });
   } catch (err) {
     next(err);
   }
@@ -1011,19 +1113,24 @@ const getShipmentTracking = async (req, res, next) => {
 };
 
 /**
- * GET /api/shipments/prebooking-suggestions
- * Returns all 'requested' shipments enriched with their top pre-booking
- * matches (trucks that are currently in transit and finishing near the
- * shipment's pickup). Used by the Admin Pre-Bookings dashboard.
+ * GET /api/shipments/prebooking-suggestions (admin)
+ * The oldest waiting jobs, each with trucks free now and trucks finishing a
+ * trip near the pickup (pre-bookable). Only trucks that can really be
+ * assigned are listed. `waitingTotal` counts every waiting job.
  */
 const getPrebookingSuggestions = async (req, res, next) => {
   try {
-    const requestedShipments = await populateParties(Shipment.find({ status: 'requested' }).sort({ createdAt: -1 }));
+    // The oldest waiting jobs first, capped so one request stays quick.
+    const filter = { status: { $in: ASSIGNABLE } };
+    const [waiting, waitingTotal] = await Promise.all([
+      populateParties(Shipment.find(filter).sort({ createdAt: 1 }).limit(SUGGESTION_LIMIT)),
+      Shipment.countDocuments(filter),
+    ]);
 
     const suggestions = [];
 
-    for (const shipment of requestedShipments) {
-      const matches = await findMatches(shipment, { limit: 5 });
+    for (const shipment of waiting) {
+      const matches = await assignableMatches(shipment, await findMatches(shipment, { limit: 10 }));
       const prebookMatches = matches.filter((m) => m.isPrebooking);
       const idleMatches = matches.filter((m) => !m.isPrebooking);
 
@@ -1047,17 +1154,14 @@ const getPrebookingSuggestions = async (req, res, next) => {
           registrationNumber: m.vehicle.registrationNumber,
           driver: { id: m.driver._id, name: m.driver.name, phone: m.driver.phone, rating: m.driver.driverProfile?.rating },
           distanceToPickupKm: m.distanceToPickupKm,
-          etaMinutes: m.etaMinutes,
           currentShipmentDropCity: m.currentShipmentDropCity,
           priorityScore: m.priorityScore,
-          scoreBreakdown: m.scoreBreakdown,
         })),
         idleMatches: idleMatches.slice(0, 3).map((m) => ({
           vehicleId: m.vehicle._id,
           registrationNumber: m.vehicle.registrationNumber,
           driver: { id: m.driver._id, name: m.driver.name, phone: m.driver.phone, rating: m.driver.driverProfile?.rating },
           distanceToPickupKm: m.distanceToPickupKm,
-          etaMinutes: m.etaMinutes,
           isBackhaulMatch: m.isBackhaulMatch,
           priorityScore: m.priorityScore,
         })),
@@ -1069,7 +1173,7 @@ const getPrebookingSuggestions = async (req, res, next) => {
     // Sort suggestions: those with pre-book options first
     suggestions.sort((a, b) => (b.hasPrebookOption ? 1 : 0) - (a.hasPrebookOption ? 1 : 0));
 
-    res.status(200).json({ success: true, suggestions });
+    res.status(200).json({ success: true, suggestions, waitingTotal });
   } catch (err) {
     next(err);
   }

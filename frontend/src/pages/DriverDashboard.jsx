@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Power, Truck, ChevronRight, Star, Inbox } from 'lucide-react';
+import { Power, Truck, ChevronRight, Star, Inbox, CircleAlert } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import EmptyState from '../components/common/EmptyState';
 import WebRTCCallModal from '../components/common/WebRTCCallModal';
@@ -12,6 +12,7 @@ import { ErrorState } from '../components/ui/ScreenStates';
 import useDriverJobs from '../hooks/useDriverJobs';
 import useIncomingCalls from '../hooks/useIncomingCalls';
 import { useAuth } from '../hooks/useAuth';
+import api from '../services/api';
 import { flash } from '../utils/flash';
 
 /** Driver home: go online, see the current trip, answer trip requests. */
@@ -25,6 +26,21 @@ export default function DriverDashboard() {
   const [toggleError, setToggleError] = useState('');
   const seen = useRef(new Set());
   const { incomingCall, clearCall } = useIncomingCalls(active ? [active._id] : []);
+  // Approval can change after sign-in, so ask the server rather than trust the stored user.
+  const [account, setAccount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get('/auth/me')
+      .then(({ data }) => {
+        if (!cancelled && data?.user) setAccount({ approved: Boolean(data.user.isApproved), note: data.user.driverProfile?.reviewNote || '' });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // A new request opens full screen by itself once, like a ride app; after
   // that it stays in the list until the driver answers it.
@@ -75,6 +91,25 @@ export default function DriverDashboard() {
   return (
     <DashboardLayout title={t('tabs.home')} subtitle={user?.name || ''}>
       <div className="mx-auto max-w-2xl space-y-5">
+        {account && !account.approved && (
+          <section aria-labelledby="approval-heading" className="rounded-3xl border border-warning/60 bg-secondary p-4">
+            <h2 id="approval-heading" className="flex items-start gap-2 font-display text-base font-bold text-primary">
+              <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              {account.note ? t('driver.changesAskedTitle') : t('driver.waitingApprovalTitle')}
+            </h2>
+            <p className="mt-1 text-sm text-primary">
+              {account.note ? t('driver.changesAskedBody', { note: account.note }) : t('driver.waitingApprovalBody')}
+            </p>
+            <Link
+              to="/driver/documents"
+              className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {account.note ? t('driver.fixDocuments') : t('driver.seeDocuments')}
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+
         <section
           className={`flex items-center gap-4 rounded-3xl border-2 p-4 ${isAvailable ? 'border-accent bg-secondary' : 'border-primary/10 bg-background'}`}
         >

@@ -1,239 +1,113 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useState } from 'react';
+import { CircleAlert, Package } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
-import TruckLoader from '../components/common/TruckLoader';
 import EmptyState from '../components/common/EmptyState';
-import MatchesPanel from '../components/common/MatchesPanel';
-import ChatPanel from '../components/chat/ChatPanel';
-import AdvancedDataGrid from '../components/common/AdvancedDataGrid';
-import api from '../services/api';
+import DataTable from '../components/admin/DataTable';
+import ListControls from '../components/admin/ListControls';
+import Pager from '../components/admin/Pager';
+import StatusBadge from '../components/ui/StatusBadge';
+import { SkeletonList } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
+import useServerList from '../hooks/useServerList';
+import useDebouncedValue from '../hooks/useDebouncedValue';
+import { useTruckTypeLabel } from '../components/agency/TruckCard';
+import { bookerOf, rupees, timeSince } from '../utils/adminFormat';
 
-const STATUS_STYLES = {
-  requested: 'text-[#5B7A70]',
-  assigned: 'text-warning',
-  accepted: 'text-warning',
-  picked_up: 'text-primary',
-  in_transit: 'text-primary',
-  delivered: 'text-success',
-  rejected: 'text-danger',
-};
+const VIEWS = ['waiting', 'needsAdmin', 'active', 'delivered', 'cancelled', 'all'];
 
-const FILTERS = [
-  { value: 'requested', label: 'Awaiting assignment' },
-  { value: 'active', label: 'Active' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'all', label: 'All' },
-];
-
-const isActiveStatus = (status) => ['assigned', 'accepted', 'picked_up', 'in_transit'].includes(status);
-
-const AdminShipments = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
-  const [shipments, setShipments] = useState(null);
-  const [error, setError] = useState('');
-  const [filter, setFilter] = useState('requested');
-  const [expandedId, setExpandedId] = useState(null); // Which shipment's match panel is open
-  const [chatShipmentId, setChatShipmentId] = useState(null);
+/** Every shipment and freight booking, waiting-for-a-truck first. */
+export default function AdminShipments() {
+  const { t, i18n } = useTranslation('common');
+  const navigate = useNavigate();
+  const typeLabel = useTruckTypeLabel();
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'waiting';
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('default');
+  const q = useDebouncedValue(search.trim());
 
-  const loadShipments = () => {
-    setShipments(null);
-    setError('');
-    api
-      .get('/admin/shipments')
-      .then(({ data }) => setShipments(data.shipments || []))
-      .catch((err) => {
-        setShipments([]);
-        setError(
-          err?.response?.status === 403
-            ? 'Your current session is not authorized as an admin. Log in with an admin account (or use separate browser profiles for multiple roles).'
-            : 'Could not load shipments right now.'
-        );
-      });
-  };
+  const list = useServerList('/admin/shipments', { view, q: q || undefined, sort: sort === 'default' ? undefined : sort }, { key: 'shipments' });
 
-  useEffect(loadShipments, []);
-
-  const columns = useMemo(() => [
+  const columns = [
     {
       key: 'route',
-      label: t('dashboard:auto.route', 'Route'),
-      sortable: true,
-      sortValue: (s) => s.pickup?.city || '',
-      render: (s) => (
-        <div>
-          <p className="font-semibold">{s.pickup?.city || 'Unknown'} → {s.drop?.city || 'Unknown'}</p>
-        </div>
-      )
+      label: t('admin.colRoute'),
+      primary: true,
+      render: (s) => t('admin.route', { from: s.pickup?.city || '—', to: s.drop?.city || '—' }),
     },
     {
-      key: 'details',
-      label: t('dashboard:auto.details', 'Details'),
-      sortable: true,
-      sortValue: (s) => s.goodsType || '',
+      key: 'kind',
+      label: t('admin.colKind'),
       render: (s) => (
-        <p className="text-xs text-[#5B7A70]">
-          {s.goodsType} · {s.weight}kg · {s.vehicleRequired?.replace('_', ' ')}
-        </p>
-      )
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {t(s.source === 'freight' ? 'admin.freightBooking' : s.source === 'order' ? 'admin.productOrder' : 'admin.shipment')}
+          {s.needsAdmin && ['requested', 'rejected'].includes(s.status) && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-primary">
+              <CircleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('admin.needsYou')}
+            </span>
+          )}
+        </span>
+      ),
     },
     {
-      key: 'shipper',
-      label: t('dashboard:auto.shipper', 'Shipper'),
-      sortable: true,
-      // Booked by a shipper, or by a customer for freight.
-      sortValue: (s) => (s.shipper || s.customer)?.name || '',
-      render: (s) => (s.shipper || s.customer)?.name || '-'
+      key: 'load',
+      label: t('admin.colLoad'),
+      render: (s) => [typeLabel(s.vehicleRequired), s.weight ? `${Number(s.weight).toLocaleString('en-IN')} kg` : '', s.goodsType].filter(Boolean).join(' · '),
     },
+    { key: 'booker', label: t('admin.colBooker'), render: (s) => bookerOf(s)?.name || '—' },
     {
       key: 'driver',
-      label: t('dashboard:auto.driver', 'Driver'),
-      sortable: true,
-      sortValue: (s) => s.assignedDriver?.name || '',
-      render: (s) => s.assignedDriver?.name || '-'
+      label: t('admin.colDriver'),
+      render: (s) => (s.assignedDriver ? `${s.assignedDriver.name}${s.assignedVehicle?.registrationNumber ? ` · ${s.assignedVehicle.registrationNumber}` : ''}` : '—'),
     },
     {
-      key: 'status',
-      label: t('dashboard:auto.status', 'Status'),
-      sortable: true,
-      render: (s) => (
-        <span className={`font-mono-ls text-[10px] uppercase tracking-wider ${STATUS_STYLES[s.status] || 'text-[#5B7A70]'}`}>
-          {s.status?.replace('_', ' ')}
-        </span>
-      )
+      key: 'price',
+      label: t('admin.colPrice'),
+      render: (s) => (s.finalPrice || s.estimatedPrice ? rupees(s.finalPrice || s.estimatedPrice) : '—'),
     },
-    {
-      key: 'actions',
-      label: '',
-      sortable: false,
-      render: (s) => (
-        <div className="flex items-center justify-end gap-2">
-          {s.status !== 'requested' && s.status !== 'rejected' && s.status !== 'cancelled' && (
-            <button
-              onClick={(e) => { e.stopPropagation(); setChatShipmentId(s._id); }}
-              className="min-h-[40px] sm:min-h-0 rounded-lg border border-primary/20 px-2.5 py-1 text-xs text-primary transition hover:border-primary/40"
-            >
-              💬 Chat
-            </button>
-          )}
-          {s.status === 'requested' && (
-            <button
-              onClick={(e) => { e.stopPropagation(); setExpandedId(expandedId === s._id ? null : s._id); }}
-              className="min-h-[40px] sm:min-h-0 rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold text-primary transition hover:shadow-glow"
-            >
-              {expandedId === s._id ? 'Hide matches' : 'Find matches'}
-            </button>
-          )}
-        </div>
-      )
-    }
-  ], [t, expandedId]);
+    { key: 'age', label: t('admin.colCreated'), render: (s) => timeSince(s.createdAt, i18n.language) },
+    { key: 'status', label: t('admin.colStatus'), render: (s) => <StatusBadge status={s.status} /> },
+  ];
 
-  const filtered = useMemo(() => {
-    if (!shipments) return [];
-    let list = shipments;
-    if (filter === 'active') list = list.filter((s) => isActiveStatus(s.status));
-    else if (filter !== 'all') list = list.filter((s) => s.status === filter);
-
-    const q = search.trim().toLowerCase();
-    if (q) {
-      list = list.filter(
-        (s) =>
-          (s.shipper || s.customer)?.name?.toLowerCase().includes(q) ||
-          s.pickup?.city?.toLowerCase().includes(q) ||
-          s.drop?.city?.toLowerCase().includes(q) ||
-          s.assignedDriver?.name?.toLowerCase().includes(q) ||
-          s.goodsType?.toLowerCase().includes(q)
-      );
-    }
-    return list;
-  }, [shipments, filter, search]);
-
-  const handleAssigned = (updatedShipment) => {
-    setShipments((prev) => prev.map((s) => (s._id === updatedShipment._id ? { ...s, ...updatedShipment } : s)));
-    setExpandedId(null);
-  };
+  const filters = VIEWS.map((v) => ({ value: v, label: t(`admin.view_${v}`) }));
+  const sorts = [
+    { value: 'default', label: t(view === 'waiting' || view === 'needsAdmin' ? 'admin.sortQueue' : 'admin.sortNewest') },
+    { value: 'oldest', label: t('admin.sortOldest') },
+    { value: 'newest', label: t('admin.sortNewest') },
+  ];
 
   return (
-    <DashboardLayout title={t('dashboard:auto.shipmentrequest', "Shipment requests")} subtitle={t('dashboard:auto.matchpostedship', "Match posted shipments to a nearby verified truck.")}>
-      {/* Pre-Booking Banner */}
-      <a
-        href="/admin/prebookings"
-        className="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-warning/20 bg-warning/5 px-4 sm:px-5 py-3 transition hover:border-warning/40"
-      >
-        <div className="flex items-center gap-3">
-          <span className="text-lg"></span>
-          <div>
-            <p className="text-sm font-semibold text-primary">{t('dashboard:auto.aiprebookingava', "AI Pre-Booking Available")}</p>
-            <p className="text-xs text-[#5B7A70]">
-              Trucks currently in transit may be pre-assigned to new shipments finishing nearby. View matches →
-            </p>
-          </div>
-        </div>
-        <span className="rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-[#0A261D]">{t('dashboard:auto.viewprebookings', "View Pre-Bookings")}</span>
-      </a>
+    <DashboardLayout title={t('admin.shipmentsTitle')} subtitle={t('admin.shipmentsSubtitle')}>
+      <ListControls
+        filters={filters}
+        filter={view}
+        filterLabel={t('admin.showOnly')}
+        onFilter={(v) => setParams(v === 'waiting' ? {} : { view: v }, { replace: true })}
+        search={search}
+        onSearch={setSearch}
+        searchLabel={t('admin.searchShipments')}
+        sorts={sorts}
+        sort={sort}
+        onSort={setSort}
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setFilter(f.value)}
-              className={`rounded-full border px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
-                filter === f.value ? 'border-primary bg-primary text-white' : 'border-primary/15 text-[#5B7A70] hover:border-primary/40'
-              }`}
-            >
-              {f.label.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('dashboard:auto.searchshipperci', "Search shipper, city, driver, goods…")}
-          className="w-full sm:w-72 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-secondary/40 px-3 py-2 text-base sm:text-sm text-primary outline-none focus:border-primary/60"
-        />
-      </div>
-
-      <div className="mt-6">
-        {shipments === null ? (
-          <TruckLoader fullScreen={false} />
-        ) : error ? (
-          <p className="text-sm text-danger">{error}</p>
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            title={t('dashboard:auto.nothinghere', "Nothing here")}
-            body={search ? 'No shipments match your search.' : 'Shipments matching this filter will show up here.'}
-          />
+      <div className="mt-4">
+        {list.failed && !list.rows.length ? (
+          <ErrorState body={list.failed === 'forbidden' ? t('admin.notAdmin') : undefined} onRetry={list.reload} />
+        ) : list.loading ? (
+          <SkeletonList count={4} label={t('ui.loading')} />
+        ) : list.rows.length === 0 ? (
+          <EmptyState icon={Package} title={t(q ? 'admin.noMatchTitle' : 'admin.noShipmentsTitle')} body={t(q ? 'admin.noMatchBody' : `admin.noShipments_${view}`)} />
         ) : (
-          <div className="space-y-3">
-            <AdvancedDataGrid 
-              columns={columns} 
-              data={filtered} 
-              emptyMessage={search ? 'No shipments match your search.' : 'Shipments matching this filter will show up here.'}
-            />
-            
-            {expandedId && (
-              <div className="mt-4 rounded-xl border border-accent/20 bg-accent/5 p-4">
-                <div className="mb-2 flex items-center justify-between">
-                  <h4 className="font-display text-sm font-bold text-accent">Finding matches...</h4>
-                  <button onClick={() => setExpandedId(null)} className="text-xs text-[#5B7A70] hover:text-primary">Close</button>
-                </div>
-                <MatchesPanel shipmentId={expandedId} onAssigned={handleAssigned} />
-              </div>
-            )}
-          </div>
+          <>
+            <DataTable columns={columns} rows={list.rows} caption={t('admin.shipmentsTitle')} onRowClick={(s) => navigate(`/admin/shipments/${s._id}`)} />
+            <Pager page={list.page} pages={list.pages} total={list.total} pageSize={list.pageSize} onPage={list.setPage} />
+          </>
         )}
       </div>
-
-      {chatShipmentId && (
-        <ChatPanel 
-          shipmentId={chatShipmentId} 
-          onClose={() => setChatShipmentId(null)} 
-        />
-      )}
     </DashboardLayout>
   );
-};
-
-export default AdminShipments;
+}

@@ -61,6 +61,10 @@ const vehicleSchema = new mongoose.Schema(
     // A vehicle only becomes bookable once every required document on it
     // (RC, permit, insurance) is admin-approved.
     isVerified: { type: Boolean, default: false },
+    // Why the last check failed; cleared when the agency changes the truck,
+    // which puts it back in the admin review queue.
+    reviewNote: { type: String, default: '' },
+    reviewedAt: { type: Date, default: null },
     isActive: { type: Boolean, default: true },
 
     // Live location, mirrored from the driver's device while a trip is

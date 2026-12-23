@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import Logo from './Logo';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../context/CartContext';
@@ -16,7 +16,6 @@ import {
   MapPin,
   Wallet,
   Users,
-  BarChart3,
   ShoppingBag,
   PlusCircle,
   ClipboardList,
@@ -75,19 +74,20 @@ const navByRole = {
     { labelKey: 'sidebar.settings', href: '/agency/settings' },
     { labelKey: 'sidebar.profile', href: '/driver/profile' },
   ],
+  // The daily queue first; reports and pricing tools last, out of the way.
   admin: [
-    { labelKey: 'sidebar.overview', href: '/admin/dashboard' },
+    { labelKey: 'sidebar.home', href: '/admin/dashboard' },
     { labelKey: 'sidebar.shipments', href: '/admin/shipments' },
-    { labelKey: 'sidebar.prebookings', href: '/admin/prebookings' },
-    { labelKey: 'sidebar.drivers', href: '/admin/drivers' },
-    { labelKey: 'sidebar.users', href: '/admin/users' },
-    { labelKey: 'sidebar.complaints', href: '/admin/complaints' },
-    { labelKey: 'sidebar.notifications', href: '/admin/notifications' },
-    { labelKey: 'sidebar.reports', href: '/admin/reports' },
-    { labelKey: 'sidebar.payouts', href: '/admin/payouts' },
     { labelKey: 'sidebar.liveMap', href: '/admin/live-map' },
+    { labelKey: 'sidebar.driversDocs', href: '/admin/drivers' },
+    { labelKey: 'sidebar.payouts', href: '/admin/payouts' },
+    { labelKey: 'sidebar.complaints', href: '/admin/complaints' },
+    { labelKey: 'sidebar.users', href: '/admin/users' },
+    { labelKey: 'sidebar.prebookings', href: '/admin/prebookings' },
+    { labelKey: 'sidebar.notifications', href: '/admin/notifications' },
     { labelKey: 'sidebar.settings', href: '/admin/settings' },
     { labelKey: 'sidebar.profile', href: '/driver/profile' },
+    { labelKey: 'sidebar.reports', href: '/admin/reports', groupKey: 'sidebar.lessOften' },
     { labelKey: 'sidebar.aiPricing', href: '/admin/ai-pricing' },
   ],
 };
@@ -120,10 +120,10 @@ const mobileTabsByRole = {
     { labelKey: 'common:tabs.drivers', label: 'Drivers', href: '/agency/drivers', icon: Users },
   ],
   admin: [
-    { label: 'Home', href: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Shipments', href: '/admin/shipments', icon: Truck },
-    { label: 'Drivers', href: '/admin/drivers', icon: Users },
-    { label: 'Reports', href: '/admin/reports', icon: BarChart3 },
+    { labelKey: 'common:tabs.home', label: 'Home', href: '/admin/dashboard', icon: LayoutDashboard },
+    { labelKey: 'common:tabs.shipments', label: 'Shipments', href: '/admin/shipments', icon: Truck },
+    { labelKey: 'common:tabs.map', label: 'Map', href: '/admin/live-map', icon: MapPin },
+    { labelKey: 'common:tabs.drivers', label: 'Drivers', href: '/admin/drivers', icon: Users },
   ],
 };
 
@@ -131,7 +131,8 @@ const isDetailPath = (pathname) =>
   /\/(track|post-shipment|checkout)/.test(pathname) ||
   /\/driver\/trip\//.test(pathname) ||
   /\/buyer\/orders\/[^/]+$/.test(pathname) ||
-  /\/shipper\/shipments\/[^/]+/.test(pathname);
+  /\/shipper\/shipments\/[^/]+/.test(pathname) ||
+  /\/admin\/shipments\/[^/]+/.test(pathname);
 
 const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, children }) => {
   const { user, logout } = useAuth();
@@ -163,8 +164,11 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
         <nav className="mt-10 space-y-1">
           {nav.map((item) => {
             return (
+              <Fragment key={item.href}>
+              {item.groupKey && (
+                <p className="px-3 pb-1 pt-5 text-xs font-semibold text-muted">{t(item.groupKey, { ns: 'dashboard' })}</p>
+              )}
               <NavLink
-                key={item.href}
                 to={item.href}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-300 ${
@@ -181,6 +185,7 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
                   </>
                 )}
               </NavLink>
+              </Fragment>
             );
           })}
         </nav>
@@ -222,7 +227,7 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
               <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-3.5 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-primary">{user?.name || 'User'}</p>
-                  <p className="font-mono-ls text-[10px] uppercase tracking-wider text-muted">
+                  <p className="font-mono-ls text-xs uppercase tracking-wider text-muted">
                     {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }) : ''}
                   </p>
                 </div>
@@ -231,8 +236,11 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
 
               <nav className="mt-5 flex-1 space-y-1">
                 {nav.map((item) => (
+                  <Fragment key={item.href}>
+                  {item.groupKey && (
+                    <p className="px-3 pb-1 pt-4 text-xs font-semibold text-muted">{t(item.groupKey, { ns: 'dashboard' })}</p>
+                  )}
                   <NavLink
-                    key={item.href}
                     to={item.href}
                     className={({ isActive }) =>
                       `flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition ${
@@ -249,6 +257,7 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
                       </>
                     )}
                   </NavLink>
+                  </Fragment>
                 ))}
               </nav>
 
@@ -312,7 +321,7 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
                   <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {totalItems > 0 && (
-                  <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent font-mono-ls text-[9px] font-bold text-primary">
+                  <span className="absolute right-0.5 top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 font-mono-ls text-xs font-bold text-primary">
                     {totalItems}
                   </span>
                 )}
@@ -364,7 +373,7 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
                   <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {totalItems > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent font-mono-ls text-[9px] font-bold text-primary">
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 font-mono-ls text-xs font-bold text-primary">
                     {totalItems}
                   </span>
                 )}
@@ -372,7 +381,7 @@ const DashboardLayout = ({ title, subtitle, backTo, showMobileTitle = true, chil
             )}
             <NotificationDropdown />
             <ThemeToggle className="scale-[0.85] mr-2" />
-            <span className="font-mono-ls text-[11px] text-muted">
+            <span className="font-mono-ls text-xs text-muted">
               {user?.name?.toUpperCase() || ''} &middot; {user?.role ? t(`common:roles.${user.role}`, { defaultValue: user.role }).toUpperCase() : ''}
             </span>
             <button

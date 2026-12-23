@@ -1,64 +1,63 @@
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Flame, MapPin } from 'lucide-react';
 import DashboardLayout from '../components/common/DashboardLayout';
 import CargozentsMap from '../components/common/CargozentsMap';
-import api from '../services/api';
-import { formatLocationFreshness } from '../utils/locationFreshness';
+import EmptyState from '../components/common/EmptyState';
+import Skeleton from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/ScreenStates';
+import { useTruckTypeLabel } from '../components/agency/TruckCard';
+import useVisiblePolling from '../hooks/useVisiblePolling';
 import { useFleetTracking } from '../hooks/useLiveTracking';
+import api from '../services/api';
+import { timeSince } from '../utils/adminFormat';
+import { themeColor } from '../utils/themeColor';
 
 const INDIA_CENTER = [20.5937, 78.9629];
-const POLL_INTERVAL_MS = 60000;
+const POLL_MS = 60000;
+const LIVE_MS = 2 * 60 * 1000;
+const RECENT_MS = 10 * 60 * 1000;
 
-const isRealPoint = (coords) =>
-  Array.isArray(coords) && coords.length === 2 && !(coords[0] === 0 && coords[1] === 0);
-const toLatLng = (coords) => (isRealPoint(coords) ? [coords[1], coords[0]] : null);
+const isRealPoint = (c) => Array.isArray(c) && c.length === 2 && !(c[0] === 0 && c[1] === 0);
 
-const colorFor = (freshnessText) => {
-  if (freshnessText === 'Live') return '#00E676';
-  if (freshnessText.startsWith('Updated')) return '#FBBF24';
-  return '#94A3B8';
+/** How much to trust a truck's position: live GPS, recent, or old/manual/off. */
+const freshnessOf = (v) => {
+  const age = Date.now() - new Date(v.locationUpdatedAt || 0).getTime();
+  if (!v.locationUpdatedAt) return 'old';
+  if (v.locationSource === 'manual') return 'manual';
+  if (!v.isSharingLocation) return 'off';
+  if (age <= LIVE_MS) return 'live';
+  if (age <= RECENT_MS) return 'recent';
+  return 'old';
 };
 
 /**
- * Network-wide "where is everyone" map for ops staff — every verified
- * vehicle with a known position, color-coded by how fresh that position
- * is. Read-only; sits alongside the agency's per-fleet map
- * (AgencyFleetTracking) and the per-shipment tracking views, but this one
- * spans the whole platform.
+ * Where every verified truck was last seen, across the whole network.
+ * Read-only. Positions arrive live over the admin-only fleet socket and are
+ * re-fetched every minute while the tab is open.
  */
-const AdminLiveMap = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'shipment']);
+export default function AdminLiveMap() {
+  const { t, i18n } = useTranslation('common');
+  const typeLabel = useTruckTypeLabel();
   const [vehicles, setVehicles] = useState(null);
   const [density, setDensity] = useState(null);
-  const [showHeatmap, setShowHeatmap] = useState(false);
-  const [error, setError] = useState('');
-  const pollRef = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const [showDensity, setShowDensity] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [{ data: vData }, { data: dData }] = await Promise.all([
-        api.get('/admin/vehicles?verified=true'),
-        api.get('/admin/fleet-density')
-      ]);
-      setVehicles(vData.vehicles || []);
-      setDensity(dData);
-      setError('');
+      const [{ data: v }, { data: d }] = await Promise.all([api.get('/admin/vehicles?verified=true'), api.get('/admin/fleet-density')]);
+      setVehicles(v.vehicles || []);
+      setDensity(d);
+      setFailed(false);
     } catch {
-      setError('Could not load fleet locations right now.');
+      setFailed(true);
     }
   }, []);
+  useVisiblePolling(load, POLL_MS);
 
-  useEffect(() => {
-    load();
-    clearInterval(pollRef.current);
-    pollRef.current = setInterval(load, POLL_INTERVAL_MS);
-    return () => clearInterval(pollRef.current);
-  }, [load]);
-
-  // One shared 'fleet' room, rather than joining a room per vehicle —
-  // this screen can have dozens of vehicles on it at once. Only patches
-  // vehicles already in the loaded list; a newly-online vehicle shows up
-  // on the next poll.
+  // One shared admin room. Only moves trucks already on the map; new ones
+  // appear on the next refresh.
   useFleetTracking(true, (payload) => {
     setVehicles((prev) => {
       if (!prev) return prev;
@@ -69,85 +68,102 @@ const AdminLiveMap = () => {
         ...next[idx],
         ...(payload.stopped
           ? { isSharingLocation: false }
-          : {
-              currentLocation: { type: 'Point', coordinates: payload.coordinates },
-              locationUpdatedAt: payload.locationUpdatedAt,
-              isSharingLocation: true,
-            }),
+          : { currentLocation: { type: 'Point', coordinates: payload.coordinates }, locationUpdatedAt: payload.locationUpdatedAt, isSharingLocation: true }),
       };
       return next;
     });
   });
 
   const located = (vehicles || []).filter((v) => isRealPoint(v.currentLocation?.coordinates));
-  const points = located.map((v) => toLatLng(v.currentLocation.coordinates));
+  const counts = located.reduce((acc, v) => {
+    const f = freshnessOf(v);
+    const group = f === 'live' ? 'live' : f === 'recent' ? 'recent' : 'old';
+    return { ...acc, [group]: (acc[group] || 0) + 1 };
+  }, {});
 
-  const liveCount = located.filter((v) => formatLocationFreshness(v).text === 'Live').length;
+  const colour = { live: themeColor('accent'), recent: themeColor('warning'), old: themeColor('muted') };
+  const freshText = (v) => {
+    const f = freshnessOf(v);
+    if (!v.locationUpdatedAt) return t('admin.fresh_unknown');
+    return t(`admin.fresh_${f}`, { time: timeSince(v.locationUpdatedAt, i18n.language) });
+  };
+
+  const markers = showDensity
+    ? []
+    : located.map((v) => {
+        const f = freshnessOf(v);
+        const [lng, lat] = v.currentLocation.coordinates;
+        return {
+          id: v._id,
+          lat,
+          lng,
+          isVehicle: true,
+          color: colour[f === 'live' ? 'live' : f === 'recent' ? 'recent' : 'old'],
+          label: [v.registrationNumber, typeLabel(v.type), v.driver?.name || t('admin.noDriverYet'), freshText(v)].join(' · '),
+        };
+      });
+
+  const heatCircles =
+    showDensity && density
+      ? [
+          ...(density.trucks || []).map((c) => ({ lat: c[1], lng: c[0], radius: 20, color: themeColor('accent'), opacity: 0.25 })),
+          ...(density.shipments || []).map((c) => ({ lat: c[1], lng: c[0], radius: 25, color: themeColor('danger'), opacity: 0.3 })),
+        ]
+      : [];
+
+  const legend = showDensity
+    ? [
+        { key: 'trucks', className: 'bg-accent', label: t('admin.densityTrucks', { count: density?.trucks?.length || 0 }) },
+        { key: 'jobs', className: 'bg-danger', label: t('admin.densityJobs', { count: density?.shipments?.length || 0 }) },
+      ]
+    : [
+        { key: 'live', className: 'bg-accent', label: t('admin.legendLive', { count: counts.live || 0 }) },
+        { key: 'recent', className: 'bg-warning', label: t('admin.legendRecent', { count: counts.recent || 0 }) },
+        { key: 'old', className: 'bg-muted', label: t('admin.legendOld', { count: counts.old || 0 }) },
+      ];
 
   return (
-    <DashboardLayout title={t('dashboard:auto.livefleetmap', "Live fleet map")} subtitle={t('dashboard:auto.everyverifiedve', "Every verified vehicle's last known position, network-wide.")}>
-      <div className="mb-4 flex flex-wrap items-center gap-4 text-xs text-[#5B7A70]">
-        <span>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#00E676]" /> Live ({liveCount})
-        </span>
-        <span>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#FBBF24]" />{t('dashboard:auto.updatedawhileag', "Updated a while ago")}</span>
-        <span>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#94A3B8]" /> Offline / stale
-        </span>
-        
-        <div className="sm:ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
-          <label className="flex items-center gap-2 cursor-pointer border border-primary/20 bg-white px-3 py-1.5 rounded-full hover:bg-primary/5 transition">
-            <input 
-              type="checkbox" 
-              checked={showHeatmap} 
-              onChange={(e) => setShowHeatmap(e.target.checked)} 
-              className="accent-primary"
-            />
-            <span className="font-semibold text-primary">🔥 Supply/Demand Heatmap</span>
-          </label>
-          <span>
-            {vehicles === null ? 'Loading…' : `${located.length} of ${vehicles.length} vehicles have a location`} · resyncs every {POLL_INTERVAL_MS / 1000}s
-          </span>
+    <DashboardLayout title={t('admin.mapTitle')} subtitle={t('admin.mapSubtitle')}>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-primary" aria-label={t('admin.legend')}>
+          {legend.map((l) => (
+            <li key={l.key} className="flex items-center gap-2">
+              <span aria-hidden="true" className={`inline-block h-3 w-3 rounded-full ${l.className}`} />
+              {l.label}
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          aria-pressed={showDensity}
+          onClick={() => setShowDensity((s) => !s)}
+          className={`inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border px-4 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:ml-auto ${
+            showDensity ? 'border-primary bg-primary text-background' : 'border-primary/20 text-primary hover:bg-secondary'
+          }`}
+        >
+          <Flame className="h-4 w-4" aria-hidden="true" />
+          {t('admin.showDensity')}
+        </button>
+      </div>
+
+      {failed && !vehicles ? (
+        <ErrorState onRetry={load} />
+      ) : !vehicles ? (
+        <div role="status">
+          <span className="sr-only">{t('ui.loading')}</span>
+          <Skeleton className="h-[360px] w-full lg:h-[520px]" />
         </div>
-      </div>
-
-      {error && <p className="mb-4 text-sm text-danger">{error}</p>}
-
-      <div className="min-h-[300px] lg:min-h-[520px] w-full">
-        <CargozentsMap
-          center={located.length === 0 ? INDIA_CENTER : null}
-          zoom={5}
-          height="520px"
-          markers={useMemo(() => {
-            if (showHeatmap) return [];
-            return located.map((v, idx) => {
-              const freshness = formatLocationFreshness(v);
-              return {
-                id: v._id,
-                lat: points[idx][0],
-                lng: points[idx][1],
-                isVehicle: true,
-                color: colorFor(freshness.text),
-                label: `${v.registrationNumber} (${v.type}) · Driver: ${v.driver?.name || 'Unassigned'} · ${freshness.text}`,
-              };
-            });
-          }, [showHeatmap, located, points])}
-          heatCircles={useMemo(() => {
-            if (!showHeatmap || !density) return [];
-            return [
-              ...(density.trucks || []).map((c) => ({ lat: c[1], lng: c[0], radius: 20, color: '#00E676', opacity: 0.25 })),
-              ...(density.shipments || []).map((c) => ({ lat: c[1], lng: c[0], radius: 25, color: '#EF4444', opacity: 0.3 })),
-            ];
-          }, [showHeatmap, density])}
-        />
-      </div>
-
-      {vehicles !== null && located.length === 0 && (
-        <p className="mt-4 text-sm text-[#5B7A70]">{t('dashboard:auto.noverifiedvehic', "No verified vehicle has reported a location yet.")}</p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-muted">{t('admin.mapCount', { located: located.length, total: vehicles.length })}</p>
+          <CargozentsMap center={located.length === 0 ? INDIA_CENTER : null} zoom={5} height="520px" markers={markers} heatCircles={heatCircles} />
+          {located.length === 0 && (
+            <div className="mt-4">
+              <EmptyState icon={MapPin} title={t('admin.mapEmptyTitle')} body={t('admin.mapEmptyBody')} />
+            </div>
+          )}
+        </>
       )}
     </DashboardLayout>
   );
-};
-
-export default AdminLiveMap;
+}

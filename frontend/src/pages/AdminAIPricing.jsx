@@ -18,9 +18,9 @@ const dateTime = (iso) =>
 
 const StatCard = ({ label, value, hint }) => (
   <div className="rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
-    <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</p>
+    <p className="font-mono-ls text-xs tracking-wide text-muted">{label}</p>
     <p className="mt-1 font-display text-2xl font-bold text-primary">{value}</p>
-    {hint && <p className="mt-1 text-xs text-[#5B7A70]">{hint}</p>}
+    {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
   </div>
 );
 
@@ -129,7 +129,7 @@ const AdminAIPricing = () => {
               <p className="font-display font-semibold text-primary">
                 {model.trained ? "Model is trained and serving live predictions" : "Model not trained yet"}
               </p>
-              <p className="mt-1 text-sm text-[#5B7A70]">
+              <p className="mt-1 text-sm text-muted">
                 {model.trained
                   ? `Last trained ${dateTime(model.trainedAt)}. Predictions fall back to the rule-based calculator only when a request is missing required fields.`
                   : `Needs ${model.samplesNeeded} delivered shipments with a recorded price to start training; currently has ${model.sampleSize}. Until then, /api/pricing/predict serves rule-based estimates.`}
@@ -166,7 +166,7 @@ const AdminAIPricing = () => {
               <RefreshCw className={`h-4 w-4 ${retraining ? "animate-spin" : ""}`} />
               {retraining ? "Retraining…" : "Retrain model now"}
             </button>
-            <p className="text-xs text-[#5B7A70]">
+            <p className="text-xs text-muted">
               Pulls the latest delivered shipments and refits the ridge-regression model. Runs
               automatically at most every 30 minutes; use this to force an immediate refresh.
             </p>
@@ -178,16 +178,16 @@ const AdminAIPricing = () => {
           <section className="mt-8">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-primary">
               <Brain className="h-5 w-5" />{t('dashboard:auto.featureweights', "Feature weights")}</h2>
-            <p className="mt-1 text-sm text-[#5B7A70]">{t('dashboard:auto.howmucheachfact', "How much each factor pushes the predicted price up or down, relative to the base fare.")}</p>
+            <p className="mt-1 text-sm text-muted">{t('dashboard:auto.howmucheachfact', "How much each factor pushes the predicted price up or down, relative to the base fare.")}</p>
 
             <div className="mt-4 rounded-xl border border-primary/10 bg-secondary/10 p-5">
               {!model.trained ? (
-                <p className="text-sm text-[#5B7A70]">
+                <p className="text-sm text-muted">
                   No trained coefficients yet — feature weights will appear here once the model has
                   enough delivered shipments to train on.
                 </p>
               ) : coefficientEntries.length === 0 ? (
-                <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.nofeaturedataav', "No feature data available.")}</p>
+                <p className="text-sm text-muted">{t('dashboard:auto.nofeaturedataav', "No feature data available.")}</p>
               ) : (
                 <div className="space-y-3">
                   {biasEntry && (
@@ -232,7 +232,7 @@ const AdminAIPricing = () => {
           <section className="mt-8">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-primary">
               <TrendingUp className="h-5 w-5" />{t('dashboard:auto.howthisworks', "How this works")}</h2>
-            <div className="mt-4 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4 text-sm text-[#5B7A70]">
+            <div className="mt-4 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4 text-sm text-muted">
               <p>
                 The predictor is a ridge-regularized linear regression trained on your own delivered
                 shipment history (distance, weight, vehicle type, interstate flag, insurance, and
