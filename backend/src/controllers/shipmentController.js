@@ -17,6 +17,7 @@ const { isParty, isAssignedDriver, isOrderBuyer, canViewShipment, redactForDrive
 const { syncOrderFromShipment } = require('../utils/tripSync');
 const { initialOffer, notifyDrivers } = require('../utils/offerScheduler');
 const { RADIUS_STEPS } = require('../config/offers');
+const { validateBulkRow, todayInIndia } = require('../utils/bulkShipmentRow');
 
 const PARTY_FIELDS = 'name phone';
 const populateParties = (q) => q.populate('shipper', PARTY_FIELDS).populate('customer', PARTY_FIELDS);
@@ -276,67 +277,95 @@ const createShipment = async (req, res, next) => {
   }
 };
 
+const MAX_BULK_ROWS = 500;
+
+/**
+ * POST /shipments/bulk  { rows: [ {csv header: value} ], dryRun?: boolean }
+ *
+ * Every row is checked first. With dryRun the server only reports each
+ * row's problems and price, creating nothing, so the shipper can fix the
+ * file before posting. Without it, the valid rows are posted and the
+ * invalid ones are reported back.
+ */
 const bulkCreateShipments = async (req, res, next) => {
   try {
-    const { shipments } = req.body;
-    if (!Array.isArray(shipments) || shipments.length === 0) {
-      return res.status(400).json({ success: false, message: 'Valid array of shipments required' });
+    const { rows, dryRun } = req.body || {};
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return res.status(400).json({ success: false, message: 'Add at least one row' });
+    }
+    if (rows.length > MAX_BULK_ROWS) {
+      return res.status(400).json({ success: false, message: `Maximum ${MAX_BULK_ROWS} rows per upload` });
     }
 
-    if (shipments.length > 500) {
-      return res.status(400).json({ success: false, message: 'Maximum 500 shipments per bulk upload' });
-    }
+    const today = todayInIndia();
+    const results = rows.map((row, index) => {
+      const { errors, value } = validateBulkRow(row, { today });
+      if (errors.length) return { index, ok: false, errors, value };
+      const { estimatedPrice, distanceKm } = calculatePrice({
+        pickupCoordinates: value.pickup.location.coordinates,
+        dropCoordinates: value.drop.location.coordinates,
+        pickupState: value.pickup.state,
+        dropState: value.drop.state,
+        weight: value.weight,
+        vehicleType: value.vehicleRequired,
+        insuranceOpted: value.insuranceOpted,
+      });
+      return { index, ok: true, errors: [], value, estimatedPrice, distanceKm };
+    });
 
-    const created = [];
-    const errors = [];
-
-    // Process sequentially to calculate pricing properly and avoid overloading maps API if we had one
-    for (let i = 0; i < shipments.length; i++) {
-      const row = shipments[i];
-      try {
-        if (!row.goodsType || !row.weight || !row.vehicleRequired || !row.pickup || !row.drop || !row.scheduledDate) {
-          throw new Error('Missing required fields');
+    if (!dryRun) {
+      for (const r of results) {
+        if (!r.ok) continue;
+        try {
+          const v = r.value;
+          const shipment = await Shipment.create({
+            shipper: req.user._id,
+            source: 'manual',
+            goodsType: v.goodsType,
+            weight: v.weight,
+            vehicleRequired: v.vehicleRequired,
+            pickup: v.pickup,
+            drop: v.drop,
+            scheduledDate: v.scheduledDate,
+            scheduledTime: v.scheduledTime,
+            specialInstructions: v.specialInstructions,
+            insuranceOpted: v.insuranceOpted,
+            deliveryPaidBy: 'shipper',
+            estimatedPrice: r.estimatedPrice,
+            // Released by the offer tick (within a minute) instead of
+            // notifying drivers for hundreds of rows at once.
+            offer: { ...initialOffer(pickupTimeOf(v.scheduledDate, v.scheduledTime)), startedAt: null },
+            trackingHistory: [{ status: 'requested', timestamp: new Date() }],
+          });
+          r.id = shipment._id;
+        } catch (err) {
+          r.ok = false;
+          r.errors = [{ field: null, code: 'saveFailed', message: err.message }];
         }
-
-        // Just use baseline surge 1.0 for bulk to avoid massive DB hit
-        const { estimatedPrice, distanceKm, breakdown } = calculatePrice({
-          pickupCoordinates: row.pickup.location?.coordinates || [0, 0], // Assuming frontend geocoded it
-          dropCoordinates: row.drop.location?.coordinates || [0, 0],
-          pickupState: row.pickup.state,
-          dropState: row.drop.state,
-          weight: row.weight,
-          vehicleType: row.vehicleRequired,
-          insuranceOpted: row.insuranceOpted,
-        });
-
-        const shipment = await Shipment.create({
-          shipper: req.user._id,
-          source: 'manual',
-          goodsType: row.goodsType,
-          weight: row.weight,
-          volume: row.volume,
-          vehicleRequired: row.vehicleRequired,
-          pickup: row.pickup,
-          drop: row.drop,
-          scheduledDate: row.scheduledDate,
-          scheduledTime: row.scheduledTime,
-          specialInstructions: row.specialInstructions || 'Bulk upload',
-          insuranceOpted: !!row.insuranceOpted,
-          deliveryPaidBy: row.deliveryPaidBy || 'shipper',
-          estimatedPrice,
-          // Released by the offer tick (within a minute) instead of
-          // notifying drivers for hundreds of rows at once.
-          offer: { ...initialOffer(pickupTimeOf(row.scheduledDate, row.scheduledTime)), startedAt: null },
-          trackingHistory: [{ status: 'requested', timestamp: new Date() }],
-        });
-
-        created.push({ id: shipment._id, distanceKm, estimatedPrice });
-      } catch (err) {
-        errors.push({ row: i + 1, error: err.message });
       }
     }
 
-    res.status(201).json({ success: true, created, errors });
+    const out = results.map(({ index, ok, errors, estimatedPrice, distanceKm, id }) => ({
+      index,
+      row: index + 1,
+      ok,
+      errors,
+      ...(ok ? { estimatedPrice, distanceKm } : {}),
+      ...(id ? { id } : {}),
+    }));
+    const valid = out.filter((r) => r.ok);
+
+    res.status(dryRun ? 200 : 201).json({
+      success: true,
+      dryRun: Boolean(dryRun),
+      rows: out,
+      summary: {
+        total: out.length,
+        valid: valid.length,
+        invalid: out.length - valid.length,
+        estimatedTotal: valid.reduce((sum, r) => sum + (Number(r.estimatedPrice) || 0), 0),
+      },
+    });
   } catch (err) {
     next(err);
   }
@@ -555,7 +584,11 @@ const getShipmentById = async (req, res, next) => {
     }
 
     const asDriver = req.user.role === 'driver';
-    res.status(200).json({ success: true, shipment: asDriver ? redactForDriver(shipment) : shipment });
+    if (asDriver) return res.status(200).json({ success: true, shipment: redactForDriver(shipment) });
+
+    // Lets the customer's screen offer "Rate driver" only once.
+    const hasReview = Boolean(await Review.exists({ reviewer: req.user._id, shipment: shipment._id }));
+    res.status(200).json({ success: true, shipment: { ...shipment.toJSON(), hasReview } });
   } catch (err) {
     next(err);
   }
@@ -949,6 +982,8 @@ const getShipmentTracking = async (req, res, next) => {
       success: true,
       tracking: {
         status: shipment.status,
+        // Nobody accepted in time; the team is assigning a driver.
+        needsAdmin: req.user.role === 'driver' ? undefined : Boolean(shipment.needsAdmin),
         pickup: places.pickup,
         drop: places.drop,
         scheduledDate: shipment.scheduledDate,

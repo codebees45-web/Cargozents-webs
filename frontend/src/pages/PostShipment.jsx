@@ -7,7 +7,8 @@ import FormSelect from '../components/common/FormSelect';
 import FormTextarea from '../components/common/FormTextarea';
 import GeoPointFields from '../components/common/GeoPointFields';
 import MapView from '../components/common/MapView';
-import PrebookingAvailability from '../components/common/PrebookingAvailability';
+import StickyActionBar from '../components/ui/StickyActionBar';
+import useVehicleCatalog from '../hooks/useVehicleCatalog';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 
@@ -20,13 +21,12 @@ const PostShipment = () => {
   const orderId = searchParams.get('orderId');
   const { t } = useTranslation(['shipment', 'common']);
 
-  const VEHICLE_OPTIONS = [
-    { value: 'mini_truck', label: t('shipment:vehicles.miniTruck', 'Mini Truck (up to ~750 kg)') },
-    { value: 'tempo', label: t('shipment:vehicles.tempo', 'Tempo (up to ~1.5 T)') },
-    { value: 'open_body', label: t('shipment:vehicles.openBody', 'Open Body Truck') },
-    { value: 'container', label: t('shipment:vehicles.container', 'Container Truck') },
-    { value: 'trailer', label: t('shipment:vehicles.trailer', 'Trailer (heavy haul)') },
-  ];
+  // Truck classes and their weight limits come from the server catalog.
+  const { vehicles } = useVehicleCatalog();
+  const VEHICLE_OPTIONS = vehicles.map((v) => ({
+    value: v.vehicleType,
+    label: `${t(`common:vehicles.${v.name}`, { defaultValue: v.name })} · ${t('common:ui.upTo', { kg: v.maxWeightKg })}`,
+  }));
 
   const PAID_BY_OPTIONS = [
     {
@@ -49,7 +49,6 @@ const PostShipment = () => {
     specialInstructions: '',
     insuranceOpted: false,
     deliveryPaidBy: 'shipper',
-    promoCode: '',
   });
   const [pickup, setPickup] = useState(emptyGeoPoint);
   const [stops, setStops] = useState([]);
@@ -165,6 +164,12 @@ const PostShipment = () => {
       return;
     }
 
+    const truck = vehicles.find((v) => v.vehicleType === form.vehicleRequired);
+    if (truck && Number(form.weight) > truck.maxWeightKg) {
+      setError(t('common:shipper.overTruckLimit', { kg: truck.maxWeightKg }));
+      return;
+    }
+
     setSubmitting(true);
     try {
       const { data } = await api.post('/shipments', {
@@ -199,7 +204,6 @@ const PostShipment = () => {
         specialInstructions: form.specialInstructions,
         insuranceOpted: form.insuranceOpted,
         deliveryPaidBy: form.deliveryPaidBy,
-        promoCode: form.promoCode,
       });
       setResult(data);
     } catch (err) {
@@ -212,55 +216,49 @@ const PostShipment = () => {
   if (result) {
     const { shipment, priceBreakdown, distanceKm } = result;
     return (
-      <DashboardLayout title={t('shipment:result.title', 'Shipment posted')} subtitle={t('shipment:result.subtitle', 'Now waiting for a driver to be matched by admin.')}>
+      <DashboardLayout title={t('shipment:result.title', 'Shipment posted')} subtitle={t('common:shipper.postedSubtitle')}>
         <div className="max-w-lg rounded-2xl border border-primary/15 bg-secondary/10 p-6">
-          <p className="font-mono-ls text-[11px] text-primary">{t('shipment:result.shipmentNo', 'SHIPMENT')} #{shipment._id.slice(-8).toUpperCase()}</p>
-          <p className="mt-1 text-sm text-[#5B7A70]">
+          <p className="font-mono-ls text-xs text-primary">{t('shipment:result.shipmentNo', 'SHIPMENT')} #{shipment._id.slice(-8).toUpperCase()}</p>
+          <p className="mt-1 text-sm text-muted">
             {shipment.pickup.city} → {shipment.drop.city} · {distanceKm} km · {shipment.vehicleRequired.replace('_', ' ')}
           </p>
 
           <div className="mt-6 space-y-2 border-t border-primary/10 pt-4 font-mono-ls text-xs">
-            <div className="flex justify-between text-[#5B7A70]">
+            <div className="flex justify-between text-muted">
               <span>{t('shipment:breakdown.distance', 'Distance charge')}</span>
               <span>₹{priceBreakdown.distanceCharge}</span>
             </div>
-            <div className="flex justify-between text-[#5B7A70]">
+            <div className="flex justify-between text-muted">
               <span>{t('shipment:breakdown.weight', 'Weight charge')}</span>
               <span>₹{priceBreakdown.weightCharge}</span>
             </div>
-            <div className="flex justify-between text-[#5B7A70]">
+            <div className="flex justify-between text-muted">
               <span>{t('shipment:breakdown.loading', 'Loading charge')}</span>
               <span>₹{priceBreakdown.loadingCharge}</span>
             </div>
-            <div className="flex justify-between text-[#5B7A70]">
+            <div className="flex justify-between text-muted">
               <span>{t('shipment:breakdown.toll', 'Toll (est.)')}</span>
               <span>₹{priceBreakdown.toll}</span>
             </div>
             {priceBreakdown.permitCharge > 0 && (
-              <div className="flex justify-between text-[#5B7A70]">
+              <div className="flex justify-between text-muted">
                 <span>{t('shipment:breakdown.permit', 'Interstate permit')}</span>
                 <span>₹{priceBreakdown.permitCharge}</span>
               </div>
             )}
             {priceBreakdown.insuranceCharge > 0 && (
-              <div className="flex justify-between text-[#5B7A70]">
+              <div className="flex justify-between text-muted">
                 <span>{t('shipment:breakdown.insurance', 'Insurance')}</span>
                 <span>₹{priceBreakdown.insuranceCharge}</span>
               </div>
             )}
-            <div className="flex justify-between text-[#5B7A70]">
+            <div className="flex justify-between text-muted">
               <span>{t('shipment:breakdown.stateTax', 'State tax')}</span>
               <span>₹{priceBreakdown.stateTax}</span>
             </div>
-            {priceBreakdown.promoDiscount > 0 && (
-              <div className="flex justify-between text-[#00E676] font-bold">
-                <span>✓ {t('shipment:breakdown.promo', 'Promo applied')}</span>
-                <span>-₹{priceBreakdown.promoDiscount}</span>
-              </div>
-            )}
             {priceBreakdown.surgeCharge > 0 && (
               <div className="flex justify-between text-warning font-bold">
-                <span>⚡ {t('shipment:breakdown.surge', 'Surge pricing')}</span>
+                <span>{t('shipment:breakdown.surge', 'Surge pricing')}</span>
                 <span>₹{priceBreakdown.surgeCharge}</span>
               </div>
             )}
@@ -270,36 +268,21 @@ const PostShipment = () => {
             </div>
           </div>
 
-          <p className="mt-4 text-[11px] text-[#5B7A70]">
+          <p className="mt-4 text-xs text-muted">
             {t('shipment:result.disclaimer', 'Final price may be lower if this load is matched with a driver already on a nearby empty return leg.')}
           </p>
 
-          <div className="mt-6 flex gap-3">
-            <button
-              onClick={() => navigate('/shipper/dashboard')}
-              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-primary transition hover:shadow-glow"
-            >
-              {t('shipment:result.back', 'Back to dashboard')}
-            </button>
-            <button
-              onClick={() => {
-                setResult(null);
-                setForm({ ...form, goodsType: '', weight: '', volume: '', specialInstructions: '' });
-              }}
-              className="rounded-lg border border-primary/15 px-5 py-2.5 text-sm text-primary/80 hover:border-primary/40"
-            >
-              {t('shipment:result.postAnother', 'Post another')}
-            </button>
-          </div>
-
-          {/* AI Pre-Booking Availability Check */}
-          <PrebookingAvailability 
-            pickupCity={shipment.pickup?.city} 
-            pickupCoordinates={shipment.pickup?.location?.coordinates}
-            vehicleType={shipment.vehicleRequired}
-            weight={shipment.weight}
-          />
         </div>
+        <StickyActionBar
+          primary={{ label: t('common:shipper.trackThis'), onClick: () => navigate(`/shipper/shipments/${shipment._id}/track`) }}
+          secondary={{
+            label: t('shipment:result.postAnother', 'Post another'),
+            onClick: () => {
+              setResult(null);
+              setForm({ ...form, goodsType: '', weight: '', volume: '', specialInstructions: '' });
+            },
+          }}
+        />
       </DashboardLayout>
     );
   }
@@ -365,7 +348,7 @@ const PostShipment = () => {
 
         {validCoords(pickup) && validCoords(drop) && (
           <section className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-            <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('shipment:post.preview', 'ROUTE PREVIEW')}</h3>
+            <h3 className="font-mono-ls text-xs tracking-wide text-primary">{t('shipment:post.preview', 'ROUTE PREVIEW')}</h3>
             <div className="mt-4">
               <MapView
                 markers={[
@@ -393,7 +376,7 @@ const PostShipment = () => {
               onChange={setField('deliveryPaidBy')}
               options={PAID_BY_OPTIONS}
             />
-            <p className="mt-1.5 text-[11px] text-[#5B7A70]">
+            <p className="mt-1.5 text-xs text-muted">
               {form.deliveryPaidBy === 'buyer'
                 ? 'The buyer/receiver will pay the transport fee when the load reaches them.'
                 : 'You (the shipper/sender) will pay the transport fee for this shipment.'}
@@ -412,27 +395,17 @@ const PostShipment = () => {
               placeholder={t('shipment:post.instructionsPlaceholder', 'Fragile items, loading dock access, contact person on site…')}
             />
           </div>
-          <div className="sm:col-span-2">
-            <FormInput
-              label={t('shipment:post.promo', 'PROMO CODE (OPTIONAL)')}
-              name="promoCode"
-              value={form.promoCode}
-              onChange={setField('promoCode')}
-              placeholder={t('dashboard:auto.egwelcome10', "e.g. WELCOME10")}
-              required={false}
-            />
-          </div>
         </section>
 
         {error && <p className="text-sm text-danger">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="sticky bottom-16 sm:static z-20 w-full sm:w-auto min-h-[48px] sm:min-h-0 rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-primary transition hover:shadow-glow disabled:cursor-not-allowed disabled:opacity-60 shadow-lg sm:shadow-none"
-        >
-          {submitting ? t('shipment:post.posting', 'Posting…') : t('shipment:post.submit', 'Get price & post shipment')}
-        </button>
+        <StickyActionBar
+          primary={{
+            type: 'submit',
+            label: submitting ? t('shipment:post.posting', 'Posting…') : t('shipment:post.submit', 'Get price & post shipment'),
+            loading: submitting,
+          }}
+        />
       </form>
     </DashboardLayout>
   );

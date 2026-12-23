@@ -19,6 +19,7 @@ import {
   BarChart3,
   ShoppingBag,
   PlusCircle,
+  ClipboardList,
   LifeBuoy,
   MoreHorizontal,
   LogOut,
@@ -51,7 +52,7 @@ const navByRole = {
     { labelKey: 'sidebar.subscription', href: '/shipper/subscription' },
     { labelKey: 'sidebar.support', href: '/shipper/support' },
     { labelKey: 'sidebar.settings', href: '/shipper/settings' },
-    { labelKey: 'sidebar.profile', href: '/driver/profile' },
+    { labelKey: 'sidebar.profile', href: '/shipper/profile' },
   ],
   driver: [
     { labelKey: 'sidebar.overview', href: '/driver/dashboard' },
@@ -102,10 +103,10 @@ const mobileTabsByRole = {
     { labelKey: 'common:tabs.help', label: 'Help', href: '/buyer/support', icon: LifeBuoy },
   ],
   shipper: [
-    { label: 'Home', href: '/shipper/dashboard', icon: LayoutDashboard },
-    { label: 'Post', href: '/shipper/post-shipment', icon: PlusCircle },
-    { label: 'Shipments', href: '/shipper/shipments', icon: Truck },
-    { label: 'Orders', href: '/shipper/orders', icon: Package },
+    { labelKey: 'common:tabs.home', label: 'Home', href: '/shipper/dashboard', icon: LayoutDashboard },
+    { labelKey: 'common:tabs.orders', label: 'Orders', href: '/shipper/orders', icon: ClipboardList },
+    { labelKey: 'common:tabs.shipments', label: 'Shipments', href: '/shipper/shipments', icon: Truck },
+    { labelKey: 'common:tabs.products', label: 'Products', href: '/shipper/products', icon: Package },
   ],
   driver: [
     { labelKey: 'common:tabs.home', label: 'Home', href: '/driver/dashboard', icon: LayoutDashboard },
