@@ -78,6 +78,9 @@ const createOrder = async (req, res, next) => {
       keyId: process.env.RAZORPAY_KEY_ID, // safe to expose — it's the public key
     });
   } catch (err) {
+    if (err?.statusCode === 503) {
+      return res.status(503).json({ success: false, message: err.message });
+    }
     const razorpayReason = err?.error?.description || err?.message || JSON.stringify(err);
     logger.error(`Razorpay order creation failed: ${razorpayReason}`);
     return res.status(400).json({ success: false, message: `Razorpay error: ${razorpayReason}` });
@@ -99,8 +102,13 @@ const verifyPayment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Missing payment verification fields' });
     }
 
+    // With a blank secret anyone could compute a "valid" signature.
+    if (!razorpay.isConfigured()) {
+      return res.status(503).json({ success: false, message: 'Online payments are not configured on this server' });
+    }
+
     const expectedSignature = crypto
-      .createHmac('sha256', (process.env.RAZORPAY_KEY_SECRET || '').trim())
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET.trim())
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
 
@@ -137,6 +145,9 @@ const verifyPayment = async (req, res, next) => {
         razorpay.payments.fetch(razorpay_payment_id),
       ]);
     } catch (fetchErr) {
+      if (fetchErr?.statusCode === 503) {
+        return res.status(503).json({ success: false, message: fetchErr.message });
+      }
       const reason = fetchErr?.error?.description || fetchErr?.message || 'unknown error';
       logger.error(`Could not fetch Razorpay order/payment ${razorpay_order_id}: ${reason}`);
       return res.status(502).json({ success: false, message: 'Could not confirm the payment with Razorpay. Please try again.' });

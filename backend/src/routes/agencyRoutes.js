@@ -10,6 +10,7 @@ const {
   addTruck,
   updateTruck,
   deleteTruck,
+  assignTruckDriver,
   getFleetStats,
   getFleetVehicles,
   setVehicleLocation,
@@ -31,6 +32,7 @@ router.delete('/drivers/:id', removeDriver);
 router.get('/trucks', getTrucks);
 router.post('/trucks', addTruck);
 router.patch('/trucks/:id', updateTruck);
+router.patch('/trucks/:id/driver', assignTruckDriver);
 router.delete('/trucks/:id', deleteTruck);
 
 module.exports = router;

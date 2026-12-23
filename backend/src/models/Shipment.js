@@ -57,6 +57,10 @@ const shipmentSchema = new mongoose.Schema(
 
     estimatedPrice: { type: Number },
     finalPrice: { type: Number },
+    // Surge multiplier the quote was priced with, so the final price set at
+    // assignment uses the same one. null on shipments created before it
+    // was stored.
+    surgeMultiplier: { type: Number, default: null },
 
     // Delivery payment — kept separate from Order.productPaymentStatus
     deliveryPaymentStatus: {

@@ -8,6 +8,90 @@ const { calculatePricing, VEHICLE_PRICING } = require("./pricingController");
 const { haversineKm } = require("../utils/geo");
 
 /**
+ * Reserve stock for every line atomically. Each decrement only succeeds
+ * while enough stock remains, so simultaneous buyers can't push stock
+ * below zero. If any line fails, the lines already reserved are put back.
+ * Returns null on success, or the product that ran out.
+ */
+const reserveStock = async (lines) => {
+  const reserved = [];
+  for (const line of lines) {
+    const updated = await Product.findOneAndUpdate(
+      { _id: line.product, isActive: true, stock: { $gte: line.quantity } },
+      { $inc: { stock: -line.quantity } },
+      { new: true }
+    );
+    if (!updated) {
+      await Promise.all(
+        reserved.map((r) => Product.updateOne({ _id: r.product }, { $inc: { stock: r.quantity } }))
+      );
+      return line;
+    }
+    reserved.push(line);
+  }
+  return null;
+};
+
+const restoreStock = (order) =>
+  Promise.all(
+    (order.items || []).map((i) =>
+      Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity } })
+    )
+  );
+
+// Product-order states that can still be cancelled (nothing is on a truck).
+const PRODUCT_CANCELLABLE = ["placed", "confirmed_by_shipper", "awaiting_shipment", "shipment_requested"];
+// Shipment states after which the goods are with a driver.
+const SHIPMENT_IN_PROGRESS = ["accepted", "picked_up", "in_transit", "delivered"];
+
+/**
+ * Cancel a product order exactly once and put its stock back.
+ * The status change is a single atomic update guarded on the current
+ * status, so two cancels (or a cancel racing a reject) can't restore the
+ * stock twice. Any linked shipment that hasn't been picked up is
+ * cancelled too. Returns the updated order, or null if it was not in a
+ * cancellable state.
+ */
+const cancelProductOrder = async (orderId, { message, updatedBy, allowedFrom = PRODUCT_CANCELLABLE } = {}) => {
+  const Shipment = require("../models/Shipment");
+
+  const active = await Shipment.exists({ order: orderId, status: { $in: SHIPMENT_IN_PROGRESS } });
+  if (active) return null;
+
+  const order = await Order.findOneAndUpdate(
+    { _id: orderId, orderType: "product", status: { $in: allowedFrom } },
+    {
+      $set: { status: "cancelled" },
+      $push: {
+        "tracking.timeline": {
+          status: "Cancelled",
+          message: message || "Order cancelled",
+          createdAt: new Date(),
+          ...(updatedBy ? { updatedBy } : {}),
+        },
+      },
+    },
+    { new: true }
+  );
+  if (!order) return null;
+
+  await restoreStock(order);
+  await Shipment.updateMany(
+    { order: order._id, status: { $in: ["requested", "assigned", "rejected"] } },
+    { $set: { status: "cancelled" }, $push: { trackingHistory: { status: "cancelled", timestamp: new Date() } } }
+  );
+
+  // A paid order that gets cancelled is owed a refund.
+  if (order.productPaymentStatus === "paid" && !order.payment?.refundStatus) {
+    order.payment = order.payment || {};
+    order.payment.refundStatus = "pending";
+    await order.save();
+  }
+
+  return order;
+};
+
+/**
  * Create Order (freight / "Book Shipment" flow)
  */
 // Never bill for less than the straight-line distance between pickup and
@@ -196,11 +280,24 @@ exports.createProductOrder = async (req, res) => {
 
     const orderId = `CGZ-${Date.now()}`;
 
+    // Reserve stock first, atomically (see reserveStock). The read above is
+    // only for prices and friendly messages; it can't stop a race.
+    const outOfStock = await reserveStock(orderItems);
+    if (outOfStock) {
+      const product = productsById.get(outOfStock.product.toString());
+      return res.status(409).json({
+        success: false,
+        message: `Sorry, "${product?.name || "an item"}" just sold out or has fewer left than you asked for`,
+      });
+    }
+
     const applied = resolveCoupon(couponCode, productTotal);
     const discountAmount = applied ? applied.discountAmount : 0;
     const finalTotal = Math.max(productTotal - discountAmount, 0);
 
-    const order = await Order.create({
+    let order;
+    try {
+    order = await Order.create({
       orderId,
       buyer: req.user._id,
       shipper: products[0].shipper,
@@ -217,15 +314,11 @@ exports.createProductOrder = async (req, res) => {
 
       status: "placed",
     });
-
-    // Best-effort stock decrement — not wrapped in a transaction since this
-    // project doesn't run Mongo as a replica set locally, but good enough
-    // for the current single-shipper-per-order flow.
-    await Promise.all(
-      orderItems.map((i) =>
-        Product.findByIdAndUpdate(i.product, { $inc: { stock: -i.quantity } })
-      )
-    );
+    } catch (createErr) {
+      // Give the reserved stock back if the order couldn't be saved.
+      await restoreStock({ items: orderItems });
+      throw createErr;
+    }
 
     const populatedOrder = await Order.findById(order._id).populate(
       "items.product"
@@ -377,28 +470,22 @@ exports.rejectOrder = async (req, res) => {
       });
     }
 
-    if (order.status !== "placed") {
+    const rejected = await cancelProductOrder(order._id, {
+      allowedFrom: ["placed"],
+      updatedBy: req.user._id,
+      message: req.body?.reason ? `Rejected by shipper: ${req.body.reason}` : "Rejected by shipper",
+    });
+    if (!rejected) {
       return res.status(400).json({
         success: false,
         message: `Order cannot be rejected from status "${order.status}"`,
       });
     }
 
-    order.status = "cancelled";
-    order.tracking.timeline.push({
-      status: "Cancelled",
-      message: req.body?.reason
-        ? `Rejected by shipper: ${req.body.reason}`
-        : "Rejected by shipper",
-      createdAt: new Date(),
-    });
-
-    await order.save();
-
     res.json({
       success: true,
       message: "Order rejected",
-      order,
+      order: rejected,
     });
   } catch (err) {
     console.error(err);
@@ -410,100 +497,23 @@ exports.rejectOrder = async (req, res) => {
 };
 
 /**
- * Assign Truck (shipper/agency assigns one of their own vehicles, from the
- * Vehicle collection, to a confirmed order). Mirrors assignDriver below but
- * scoped to the requesting shipper's own fleet, and also copies the
- * driver riding that truck (if any) onto the order in one step.
+ * Assign Truck — retired.
+ *
+ * Product orders belong to shippers, but trucks belong to agencies and
+ * drivers, so this could never succeed. Trucks now find loads themselves:
+ * the shipper confirms the order and posts a shipment for it, the load is
+ * offered automatically to nearby eligible drivers, and the first driver
+ * to accept gets it (PATCH /api/shipments/:id/claim).
  */
 exports.assignTruck = async (req, res) => {
-  try {
-    const { vehicleId } = req.body;
-
-    if (!vehicleId) {
-      return res.status(400).json({
-        success: false,
-        message: "vehicleId is required",
-      });
-    }
-
-    const order = await Order.findById(req.params.id);
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
-    }
-
-    if (!order.shipper || !order.shipper.equals(req.user._id)) {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized to assign a truck to this order",
-      });
-    }
-
-    if (!["confirmed_by_shipper", "awaiting_shipment"].includes(order.status)) {
-      return res.status(400).json({
-        success: false,
-        message: `A truck cannot be assigned while the order is "${order.status}". Confirm the order first.`,
-      });
-    }
-
-    const Vehicle = require("../models/Vehicle");
-    const vehicle = await Vehicle.findOne({ _id: vehicleId, agency: req.user._id });
-
-    if (!vehicle) {
-      return res.status(404).json({
-        success: false,
-        message: "Truck not found in your fleet",
-      });
-    }
-
-    if (!vehicle.isVerified) {
-      return res.status(400).json({
-        success: false,
-        message: "This truck is not yet admin-verified and cannot be assigned",
-      });
-    }
-
-    order.vehicle = {
-      type: vehicle.type,
-      capacity: vehicle.capacityWeight,
-      registrationNumber: vehicle.registrationNumber,
-    };
-
-    if (vehicle.driver) {
-      order.driver = vehicle.driver;
-    }
-
-    order.status = "awaiting_shipment";
-    order.tracking.currentStatus = "Driver Assigned";
-    order.tracking.timeline.push({
-      status: "Driver Assigned",
-      message: `Truck ${vehicle.registrationNumber} assigned`,
-      createdAt: new Date(),
-    });
-
-    await order.save();
-
-    const populatedOrder = await Order.findById(order._id)
-      .populate("buyer", "name email phone")
-      .populate("driver", "name phone")
-      .populate("items.product");
-
-    res.json({
-      success: true,
-      message: "Truck assigned",
-      order: populatedOrder,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
+  res.status(410).json({
+    success: false,
+    message:
+      "Trucks are no longer assigned to orders by hand. Confirm the order and post a shipment for it; " +
+      "nearby drivers are offered the load and the first to accept takes it.",
+  });
 };
+
 /**
  * Download Order Invoice — streams the PDF generated at payment time.
  * Invoices live outside the publicly-served uploads/ directory (see
@@ -648,18 +658,14 @@ exports.getOrderTracking = async (req, res) => {
     let drop = null;
     let driver = order.driver ? { name: order.driver.name, phone: order.driver.phone } : null;
 
-    const rawShipmentId =
-      order.shipment && typeof order.shipment === "object" && order.shipment._id
-        ? order.shipment._id
-        : order.shipment;
-    const isValidShipmentId =
-      Boolean(rawShipmentId) &&
-      (typeof rawShipmentId === "string" || typeof rawShipmentId.toHexString === "function") &&
-      require("mongoose").Types.ObjectId.isValid(rawShipmentId);
-
-    if (isValidShipmentId) {
+    // Order.shipment is the booking-details subdocument, not a reference,
+    // so it can't point at the Shipment that's carrying this order. The
+    // link is stored on the Shipment side (Shipment.order). Prefer the
+    // newest shipment that hasn't been cancelled.
+    {
       const Shipment = require("../models/Shipment");
-      const linkedShipment = await Shipment.findById(rawShipmentId)
+      const linkedShipment = await Shipment.findOne({ order: order._id, status: { $ne: "cancelled" } })
+        .sort({ createdAt: -1 })
         .populate("assignedDriver", "name phone")
         .populate("assignedVehicle", "registrationNumber type currentLocation locationUpdatedAt isSharingLocation");
       if (linkedShipment) {
@@ -740,28 +746,57 @@ exports.cancelOrder = async (req, res) => {
     }
 
     if (order.orderType === "product") {
-      if (["delivered", "cancelled"].includes(order.status)) {
+      const cancelled = await cancelProductOrder(order._id, {
+        updatedBy: req.user._id,
+        message: "Order cancelled by buyer",
+      });
+      if (!cancelled) {
         return res.status(400).json({
           success: false,
-          message: `Order already ${order.status}`,
+          message:
+            order.status === "cancelled" || order.status === "delivered"
+              ? `Order already ${order.status}`
+              : "This order is already on its way and can no longer be cancelled",
         });
       }
-      order.status = "cancelled";
-    } else {
-      order.tracking.currentStatus = "Cancelled";
-      order.tracking.timeline.push({
-        status: "Cancelled",
-        message: "Order cancelled by buyer",
-        createdAt: new Date(),
+      return res.json({
+        success: true,
+        message: "Order cancelled successfully",
+        order: cancelled,
       });
     }
 
-    await order.save();
+    // Freight booking: only before a driver has picked the load up.
+    const FREIGHT_CANCELLABLE = ["Draft", "Submitted", "Admin Review", "Approved", "Driver Assigned", "Driver Accepted"];
+    const cancelledFreight = await Order.findOneAndUpdate(
+      { _id: order._id, "tracking.currentStatus": { $in: FREIGHT_CANCELLABLE } },
+      {
+        $set: { "tracking.currentStatus": "Cancelled" },
+        $push: {
+          "tracking.timeline": {
+            status: "Cancelled",
+            message: "Order cancelled by buyer",
+            createdAt: new Date(),
+          },
+        },
+      },
+      { new: true }
+    );
+    if (!cancelledFreight) {
+      return res.status(400).json({
+        success: false,
+        message: `This booking can't be cancelled while it is "${order.tracking?.currentStatus}"`,
+      });
+    }
+    if (cancelledFreight.payment?.status === "paid" && !cancelledFreight.payment.refundStatus) {
+      cancelledFreight.payment.refundStatus = "pending";
+      await cancelledFreight.save();
+    }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Order cancelled successfully",
-      order,
+      order: cancelledFreight,
     });
   } catch (err) {
     res.status(500).json({
@@ -783,6 +818,23 @@ const PRODUCT_ORDER_STATUSES = [
   "delivered",
   "cancelled",
 ];
+
+// Which product-order transitions each role may make through
+// PATCH /orders/:id/status. Delivery itself is driven by the linked
+// shipment's driver updates.
+const PRODUCT_ORDER_TRANSITIONS_SHIPPER = {
+  placed: ["confirmed_by_shipper", "cancelled"],
+  confirmed_by_shipper: ["awaiting_shipment", "cancelled"],
+  awaiting_shipment: ["cancelled"],
+  shipment_requested: ["cancelled"],
+};
+const PRODUCT_ORDER_TRANSITIONS_ADMIN = {
+  placed: ["confirmed_by_shipper", "cancelled"],
+  confirmed_by_shipper: ["awaiting_shipment", "shipment_requested", "cancelled"],
+  awaiting_shipment: ["shipment_requested", "cancelled"],
+  shipment_requested: ["out_for_delivery", "cancelled"],
+  out_for_delivery: ["delivered"],
+};
 
 const FREIGHT_ORDER_STATUSES = [
   "Draft",
@@ -831,6 +883,42 @@ exports.updateOrderStatus = async (req, res) => {
           message: `"${status}" is not a valid status for this order type`,
         });
       }
+
+      // Finished orders are final for everyone, admins included.
+      if (["cancelled", "delivered"].includes(order.status)) {
+        return res.status(400).json({
+          success: false,
+          message: `This order is already ${order.status} and can't be changed`,
+        });
+      }
+
+      // Shippers prepare the order; the driver's shipment updates move it
+      // to out_for_delivery/delivered (see shipmentController). A shipper
+      // can't declare an order delivered themselves.
+      const allowed = isAdmin
+        ? PRODUCT_ORDER_TRANSITIONS_ADMIN[order.status] || []
+        : PRODUCT_ORDER_TRANSITIONS_SHIPPER[order.status] || [];
+      if (!allowed.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: `An order can't move from "${order.status}" to "${status}" here`,
+        });
+      }
+
+      if (status === "cancelled") {
+        const cancelled = await cancelProductOrder(order._id, {
+          updatedBy: req.user._id,
+          message: "Order cancelled",
+        });
+        if (!cancelled) {
+          return res.status(400).json({
+            success: false,
+            message: "This order is already on its way and can no longer be cancelled",
+          });
+        }
+        return res.json({ success: true, message: "Order status updated", order: cancelled });
+      }
+
       order.status = status;
       order.tracking.timeline.push({
         status,
@@ -843,6 +931,18 @@ exports.updateOrderStatus = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: `"${status}" is not a valid status for this order type`,
+        });
+      }
+      if (["Cancelled", "Completed"].includes(order.tracking?.currentStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `This booking is already ${order.tracking.currentStatus} and can't be changed`,
+        });
+      }
+      if (status === "Cancelled" && !isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only the buyer or an admin can cancel a booking",
         });
       }
       order.tracking.currentStatus = status;

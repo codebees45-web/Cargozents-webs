@@ -16,6 +16,8 @@ const {
   getSurgeMultiplier,
   bulkCreateShipments,
   generateInvoice,
+  getAvailableLoads,
+  claimShipment,
 } = require('../controllers/shipmentController');
 
 const router = express.Router();
@@ -26,13 +28,17 @@ router.post('/', authorize('shipper'), createShipment);
 router.post('/bulk', authorize('shipper'), bulkCreateShipments);
 router.get('/mine', authorize('shipper'), getMyShipments);
 router.get('/assigned-to-me', authorize('driver'), getAssignedShipments);
+// Open loads near this driver's truck; first to claim gets the load.
+router.get('/available-loads', authorize('driver'), getAvailableLoads);
 router.get('/agency-fleet', authorize('agency'), getAgencyShipments);
 router.get('/surge', getSurgeMultiplier);
 router.get('/prebooking-check', getPrebookingCheck); // Any authenticated user
 router.get('/prebooking-suggestions', authorize('admin'), getPrebookingSuggestions);
 router.get('/:id/matches', authorize('admin'), getMatchesForShipment);
 router.get('/:id/track', getShipmentTracking);
+// Optional admin override; normally drivers claim loads themselves.
 router.patch('/:id/assign', authorize('admin'), assignShipment);
+router.patch('/:id/claim', authorize('driver'), claimShipment);
 router.patch('/:id/respond', authorize('driver'), respondToAssignment);
 router.patch('/:id/status', authorize('driver'), advanceShipmentStatus);
 router.get('/:id/invoice', generateInvoice);

@@ -30,7 +30,15 @@ const vehicleSchema = new mongoose.Schema(
       enum: ['mini_truck', 'tempo', 'container', 'trailer', 'open_body', 'refrigerated'],
       required: true,
     },
-    capacityWeight: { type: Number, required: true }, // tons
+    // Payload capacity in KILOGRAMS — the same unit as Shipment.weight, so
+    // the matching engine can compare them directly. Agency forms collect
+    // tons and convert before sending. The minimum rejects ton-sized values
+    // (e.g. "10") sent by mistake.
+    capacityWeight: {
+      type: Number,
+      required: true,
+      min: [100, 'Capacity is in kilograms and must be at least 100 kg'],
+    },
     capacityVolume: { type: Number }, // cubic meters
 
     // Human-readable location label for fleets that don't have live GPS

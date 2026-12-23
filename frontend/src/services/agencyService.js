@@ -16,6 +16,9 @@ export const addAgencyTruck = (payload) => api.post('/agency/trucks', payload);
 
 export const updateAgencyTruck = (id, payload) => api.patch(`/agency/trucks/${id}`, payload);
 
+export const assignAgencyTruckDriver = (id, driverId) =>
+  api.patch(`/agency/trucks/${id}/driver`, { driverId });
+
 export const deleteAgencyTruck = (id) => api.delete(`/agency/trucks/${id}`);
 
 export const getAgencyFleetStats = () => api.get('/agency/fleet-stats');

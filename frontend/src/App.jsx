@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 
@@ -61,7 +61,6 @@ import ShipperProfile from './pages/ShipperProfile';
 // --- AGENCY IMPORTS ---
 import AgencyDashboard from './pages/AgencyDashboard';
 import AgencyOverview from './pages/AgencyOverview';
-import AgencyOrders from './pages/AgencyOrders';
 import AvailableTrucks from './pages/AvailableTrucks';
 import TruckTracking from './pages/TruckTracking';
 import Onboarding from './pages/Onboarding';
@@ -574,7 +573,7 @@ function App() {
                 <Route index element={<AgencyOverview />} />
                 <Route path="overview" element={<AgencyOverview />} />
                 <Route path="dashboard" element={<AgencyOverview />} />
-                <Route path="orders-received" element={<AgencyOrders />} />
+                <Route path="orders-received" element={<Navigate to="/agency/available-trucks" replace />} />
                 <Route path="prebooking" element={<AgencyPrebooking />} />
 
                 <Route path="available-trucks" element={<AvailableTrucks />} />

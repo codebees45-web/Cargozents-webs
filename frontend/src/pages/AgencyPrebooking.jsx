@@ -294,7 +294,7 @@ const AgencyPrebooking = () => {
                     {v.registrationNumber}
                   </p>
                   <p className="text-xs text-[#5B7A70]">
-                    {v.type?.replace(/_/g, ' ')} · {v.capacityWeight}T
+                    {v.type?.replace(/_/g, ' ')} · {Number(v.capacityWeight || 0) / 1000}T
                     {v.locationLabel ? ` · ${v.locationLabel}` : ''}
                   </p>
                 </div>

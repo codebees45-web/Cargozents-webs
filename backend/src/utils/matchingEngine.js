@@ -67,7 +67,7 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
     },
   })
     .limit(50)
-    .populate('driver', 'name phone driverProfile isSuspended isApproved');
+    .populate('driver', 'name phone driverProfile isSuspended isApproved pushTokens');
 
   // Pre-booking logic: find vehicles currently carrying a load to a destination near the new pickup.
   const activeShipments = await Shipment.find({
@@ -184,4 +184,90 @@ const findMatches = async (shipment, { limit = 10 } = {}) => {
   return scored;
 };
 
-module.exports = { findMatches, PICKUP_RADIUS_KM };
+// Shipment states that mean a truck is already committed to a load.
+const BUSY_STATUSES = ['assigned', 'accepted', 'picked_up', 'in_transit'];
+
+const hasRealLocation = (vehicle) => {
+  const c = vehicle?.currentLocation?.coordinates;
+  return Array.isArray(c) && c.length === 2 && !(c[0] === 0 && c[1] === 0);
+};
+
+/**
+ * Why (if at all) this driver + vehicle can't take this shipment.
+ * Returns null when eligible. Shared by the driver's "loads near you"
+ * list and by the first-to-accept claim, so both apply the same rules as
+ * findMatches.
+ */
+const ineligibilityReason = (driver, vehicle, shipment) => {
+  if (!driver || driver.role !== 'driver') return 'Only drivers can take loads';
+  if (driver.isSuspended) return 'Your account is suspended';
+  if (!driver.isApproved) return 'Your driver account is not approved yet';
+  if (!driver.driverProfile?.isAvailable) return 'Go available to take loads';
+  if (!vehicle || !vehicle.driver || !vehicle.driver.equals(driver._id)) return 'This truck is not assigned to you';
+  if (!vehicle.isVerified || !vehicle.isActive) return 'Your truck is not verified or is marked unavailable';
+  if (vehicle.type !== shipment.vehicleRequired) return `This load needs a ${shipment.vehicleRequired} vehicle`;
+  if (vehicle.capacityWeight < shipment.weight) return 'This load is heavier than your truck can carry';
+  if (!hasRealLocation(vehicle)) return 'Share your location so nearby loads can be offered to you';
+  const km = roadDistanceKm(vehicle.currentLocation.coordinates, shipment.pickup.location.coordinates);
+  if (km > PICKUP_RADIUS_KM) return 'This load is too far from your truck';
+  return null;
+};
+
+/**
+ * Open loads ("requested" shipments) a driver can take right now, nearest
+ * pickup first. Drivers see these automatically; the first eligible driver
+ * to accept gets the load (see shipmentController.claimShipment).
+ */
+const findLoadsForDriver = async (driver, { limit = 20 } = {}) => {
+  if (!driver || driver.isSuspended || !driver.isApproved || !driver.driverProfile?.isAvailable) return [];
+
+  const vehicles = await Vehicle.find({ driver: driver._id, isVerified: true, isActive: true });
+  const loads = new Map();
+
+  for (const vehicle of vehicles) {
+    if (!hasRealLocation(vehicle)) continue;
+    const busy = await Shipment.exists({ assignedVehicle: vehicle._id, status: { $in: BUSY_STATUSES } });
+    if (busy) continue;
+
+    const nearby = await Shipment.find({
+      status: 'requested',
+      vehicleRequired: vehicle.type,
+      weight: { $lte: vehicle.capacityWeight },
+      'pickup.location': {
+        $near: {
+          $geometry: { type: 'Point', coordinates: vehicle.currentLocation.coordinates },
+          $maxDistance: PICKUP_RADIUS_KM * 1000,
+        },
+      },
+    }).limit(limit);
+
+    for (const shipment of nearby) {
+      const distanceToPickupKm = Number(
+        roadDistanceKm(vehicle.currentLocation.coordinates, shipment.pickup.location.coordinates).toFixed(1)
+      );
+      const key = shipment._id.toString();
+      const existing = loads.get(key);
+      if (!existing || distanceToPickupKm < existing.distanceToPickupKm) {
+        loads.set(key, {
+          shipment,
+          vehicleId: vehicle._id,
+          registrationNumber: vehicle.registrationNumber,
+          distanceToPickupKm,
+          etaMinutes: Math.round((distanceToPickupKm / AVG_ROAD_SPEED_KMPH) * 60),
+          isBackhaulMatch: vehicle.isOnEmptyReturn,
+        });
+      }
+    }
+  }
+
+  return [...loads.values()].sort((a, b) => a.distanceToPickupKm - b.distanceToPickupKm).slice(0, limit);
+};
+
+module.exports = {
+  findMatches,
+  findLoadsForDriver,
+  ineligibilityReason,
+  hasRealLocation,
+  BUSY_STATUSES,
+  PICKUP_RADIUS_KM,
+};

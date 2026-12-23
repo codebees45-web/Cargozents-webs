@@ -21,6 +21,10 @@ const DriverLoads = () => {
   const [error, setError] = useState('');
   const [isAvailable, setIsAvailable] = useState(user?.driverProfile?.isAvailable ?? false);
 
+  const [nearby, setNearby] = useState(null);
+  const [nearbyError, setNearbyError] = useState('');
+  const [claimingId, setClaimingId] = useState(null);
+
   const [incomingCall, setIncomingCall] = useState(null);
   const [activeChatId, setActiveChatId] = useState(null);
 
@@ -59,6 +63,40 @@ const DriverLoads = () => {
     };
   }, []);
 
+  // Open loads near this driver's truck. Refreshed every 30s; the first
+  // driver to accept a load gets it.
+  const loadNearby = () =>
+    api
+      .get('/shipments/available-loads')
+      .then(({ data }) => {
+        setNearby(data.loads || []);
+        setNearbyError('');
+      })
+      .catch(() => setNearbyError('Could not load nearby loads.'));
+
+  useEffect(() => {
+    loadNearby();
+    const timer = setInterval(loadNearby, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const claimLoad = async (load) => {
+    setClaimingId(load.shipment._id);
+    setNearbyError('');
+    try {
+      const { data } = await api.patch(`/shipments/${load.shipment._id}/claim`, { vehicleId: load.vehicleId });
+      setLoads((prev) => [data.shipment, ...(prev || [])]);
+      setNearby((prev) => (prev || []).filter((l) => l.shipment._id !== load.shipment._id));
+    } catch (err) {
+      setNearbyError(err.response?.data?.message || 'Could not accept this load.');
+      if (err.response?.status === 409) {
+        setNearby((prev) => (prev || []).filter((l) => l.shipment._id !== load.shipment._id));
+      }
+    } finally {
+      setClaimingId(null);
+    }
+  };
+
   const updateLoadInList = (updated) => {
     setLoads((prev) => {
       const next = prev.map((s) => (s._id === updated._id ? updated : s));
@@ -72,6 +110,7 @@ const DriverLoads = () => {
     setIsAvailable(next);
     try {
       await api.patch('/drivers/availability', { isAvailable: next });
+      loadNearby();
     } catch {
       setIsAvailable(!next);
     }
@@ -101,6 +140,57 @@ const DriverLoads = () => {
 
       {error && <p className="mb-6 text-sm text-danger">{error}</p>}
 
+      <section className="mb-10">
+        <h2 className="font-display text-lg font-semibold text-primary">Loads near you</h2>
+        <p className="mt-1 text-xs text-[#5B7A70]">
+          Open loads your truck can carry, nearest pickup first. The first driver to accept gets the load.
+        </p>
+        {nearbyError && <p className="mt-3 text-sm text-danger">{nearbyError}</p>}
+        <div className="mt-4">
+          {nearby === null ? (
+            <TruckLoader fullScreen={false} />
+          ) : !isAvailable ? (
+            <EmptyState title="You're offline" body="Go available to see loads near your truck." />
+          ) : nearby.length === 0 ? (
+            <EmptyState
+              title="No open loads nearby"
+              body="Loads that match your truck and are close to your current location will appear here."
+            />
+          ) : (
+            <div className="space-y-3">
+              {nearby.map((load) => (
+                <div
+                  key={load.shipment._id}
+                  className="flex flex-col gap-3 rounded-xl border border-primary/10 bg-secondary/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono-ls text-[11px] text-[#5B7A70]">
+                      {load.shipment.pickup?.city} → {load.shipment.drop?.city}
+                    </p>
+                    <p className="mt-1 text-sm text-primary">
+                      {load.shipment.goodsType} · {load.shipment.weight} kg · {load.distanceToPickupKm} km to pickup
+                      {load.isBackhaulMatch ? ' · on your way back' : ''}
+                    </p>
+                    <p className="mt-1 text-xs text-[#5B7A70]">
+                      {load.registrationNumber}
+                      {load.shipment.estimatedPrice ? ` · ₹${Number(load.shipment.estimatedPrice).toLocaleString('en-IN')}` : ''}
+                      {load.shipment.scheduledDate ? ` · ${new Date(load.shipment.scheduledDate).toLocaleDateString()}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => claimLoad(load)}
+                    disabled={claimingId === load.shipment._id}
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-0 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-primary transition hover:shadow-glow disabled:opacity-60"
+                  >
+                    {claimingId === load.shipment._id ? 'Accepting…' : 'Accept load'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       <section>
         <h2 className="font-display text-lg font-semibold text-primary">{t('dashboard:auto.awaitingyourres', "Awaiting your response")}</h2>
         <div className="mt-4">
@@ -109,7 +199,7 @@ const DriverLoads = () => {
           ) : awaitingResponse.length === 0 ? (
             <EmptyState
               title={t('dashboard:auto.nothingwaitingo', "Nothing waiting on you")}
-              body={t('dashboard:auto.whenadminassign', "When admin assigns you a load, it'll show up here for you to accept or reject.")}
+              body="If an admin assigns you a load directly, it'll show up here for you to accept or reject."
             />
           ) : (
             <div className="space-y-4">

@@ -8,6 +8,9 @@ const MIN_SEND_INTERVAL_MS = 12000;
 // in which case send sooner so the map doesn't lag behind a fast-moving
 // truck.
 const MIN_SEND_DISTANCE_M = 80;
+// Hard floor between sends, even for a fast truck: at highway speed the
+// distance rule alone fired every ~3 seconds. The server allows 30/min.
+const HARD_MIN_INTERVAL_MS = 5000;
 
 // Haversine distance in metres between two [lng, lat] points.
 function distanceMeters([lng1, lat1], [lng2, lat2]) {
@@ -57,6 +60,7 @@ export default function useLiveLocationSharing({ vehicleId, shipmentId } = {}) {
     const elapsed = now - at;
     const moved = coords ? distanceMeters(coords, [lng, lat]) : Infinity;
 
+    if (elapsed < HARD_MIN_INTERVAL_MS) return;
     if (elapsed < MIN_SEND_INTERVAL_MS && moved < MIN_SEND_DISTANCE_M) return;
 
     lastSentRef.current = { at: now, coords: [lng, lat] };

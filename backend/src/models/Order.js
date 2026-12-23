@@ -319,7 +319,12 @@ const orderSchema = new mongoose.Schema(
 
         invoiceUrl:String,
 
-        paidAt:Date
+        paidAt:Date,
+
+        // Set to "pending" when a paid order is cancelled, or when a payment
+        // arrives for an order that was already cancelled, so the money can
+        // be refunded. Admins move it to "refunded" once done.
+        refundStatus: { type: String, enum: ["pending", "refunded"] }
 
         },
 

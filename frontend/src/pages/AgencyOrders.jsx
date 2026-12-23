@@ -410,7 +410,7 @@ const AgencyOrders = () => {
                       <div>
                         <p className="text-sm font-bold text-primary">{truck.registrationNumber}</p>
                         <p className="mt-1 text-xs text-[#5B7A70]">
-                          {truck.type} • <span className="font-semibold text-accent">{truck.capacityWeight} Tons</span>
+                          {truck.type} • <span className="font-semibold text-accent">{Number(truck.capacityWeight || 0) / 1000} Tons</span>
                         </p>
                       </div>
                       <button

@@ -128,7 +128,9 @@ const AddTruckModal = ({ onSubmit, onClose }) => {
     try {
       await onSubmit({
         ...form,
-        capacityWeight: Number(form.capacityWeight),
+        // The form asks for tons; the API stores kilograms (same unit as
+        // shipment weights, so matching compares like with like).
+        capacityWeight: Math.round(Number(form.capacityWeight) * 1000),
         photos: photo ? [photo] : [],
         documents: { rcBook, insurance, permit },
       });

@@ -44,7 +44,9 @@ const run = async () => {
 
       const user = await User.findOneAndUpdate(
         { email: email.toLowerCase().trim() },
-        { role: 'admin', isApproved: true, isSuspended: false },
+        // isVerified: login refuses unverified accounts, and an admin made
+        // from the command line never goes through e-mail/OTP verification.
+        { role: 'admin', isApproved: true, isSuspended: false, isVerified: true },
         { new: true }
       );
 
@@ -80,6 +82,9 @@ const run = async () => {
         role: 'admin',
         isApproved: true,
         isSuspended: false,
+        // Login refuses unverified accounts; this admin is verified by the
+        // operator running the script.
+        isVerified: true,
       });
 
       console.log(`Created new admin: ${user.name} <${user.email}> (id: ${user._id})`);

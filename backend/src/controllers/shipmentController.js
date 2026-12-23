@@ -4,7 +4,108 @@ const Order = require('../models/Order');
 const Review = require('../models/Review');
 const User = require('../models/User');
 const { calculatePrice } = require('../utils/pricingEngine');
-const { findMatches } = require('../utils/matchingEngine');
+const {
+  findMatches,
+  findLoadsForDriver,
+  ineligibilityReason,
+  BUSY_STATUSES,
+} = require('../utils/matchingEngine');
+
+const SURGE_RADIUS_KM = 100;
+const EARTH_RADIUS_KM = 6378.1;
+
+/**
+ * Local supply/demand surge multiplier around a pickup point.
+ *
+ * countDocuments() cannot run $near/$nearSphere (they're only valid in
+ * find()), which made every surge lookup throw. $geoWithin + $centerSphere
+ * is the count-friendly equivalent. Supply = verified, active trucks that
+ * have a driver; demand = shipments still waiting for a truck.
+ */
+const computeSurge = async ([lng, lat]) => {
+  const area = { $geoWithin: { $centerSphere: [[lng, lat], SURGE_RADIUS_KM / EARTH_RADIUS_KM] } };
+
+  const [idleTrucks, pendingShipments] = await Promise.all([
+    Vehicle.countDocuments({
+      currentLocation: area,
+      isVerified: true,
+      isActive: true,
+      driver: { $ne: null },
+    }),
+    Shipment.countDocuments({
+      'pickup.location': area,
+      status: { $in: ['requested', 'assigned'] },
+    }),
+  ]);
+
+  let multiplier = 1.0;
+  if (pendingShipments > idleTrucks && idleTrucks > 0) {
+    multiplier = Math.min(2.0, 1.0 + ((pendingShipments - idleTrucks) / idleTrucks) * 0.2);
+  } else if (idleTrucks === 0 && pendingShipments > 0) {
+    multiplier = 1.5; // High baseline surge if no trucks are near
+  }
+  return { multiplier: Number(multiplier.toFixed(2)), idleTrucks, pendingShipments };
+};
+
+/**
+ * Final price at assignment: the same inputs the quote used (stops, surge,
+ * promo) plus the backhaul discount if this truck is on an empty return.
+ * Previously stops and surge were dropped here, so the charge fell well
+ * below the quoted price.
+ */
+const computeFinalPrice = (shipment) => {
+  const inputs = {
+    pickupCoordinates: shipment.pickup.location.coordinates,
+    dropCoordinates: shipment.drop.location.coordinates,
+    pickupState: shipment.pickup.state,
+    dropState: shipment.drop.state,
+    weight: shipment.weight,
+    vehicleType: shipment.vehicleRequired,
+    insuranceOpted: shipment.insuranceOpted,
+    intermediateStops: (shipment.intermediateStops || []).map((stop) => ({
+      location: { coordinates: stop.location.coordinates },
+    })),
+  };
+
+  if (shipment.surgeMultiplier != null) {
+    return calculatePrice({
+      ...inputs,
+      surgeMultiplier: shipment.surgeMultiplier,
+      isBackhaulMatch: shipment.isBackhaulMatch,
+      promoDiscount: shipment.promoDiscount,
+    }).estimatedPrice;
+  }
+
+  // Shipments created before the surge was stored: keep the quoted price,
+  // only applying the backhaul discount when it applies.
+  const quoted = shipment.estimatedPrice;
+  if (!shipment.isBackhaulMatch || !Number.isFinite(quoted)) return quoted;
+  const withBackhaul = calculatePrice({ ...inputs, isBackhaulMatch: true }).estimatedPrice;
+  const without = calculatePrice({ ...inputs, isBackhaulMatch: false }).estimatedPrice;
+  return without > 0 ? Math.round(quoted * (withBackhaul / without)) : quoted;
+};
+
+/** Push "new load near you" to the drivers the matching engine ranks best. */
+const notifyNearbyDrivers = async (shipment) => {
+  const matches = await findMatches(shipment, { limit: 10 });
+  const tokens = [...new Set(matches.flatMap((m) => m.driver?.pushTokens || []))];
+  if (tokens.length === 0) return;
+  const { sendPushNotification } = require('../utils/push');
+  await sendPushNotification(
+    tokens,
+    'New load near you',
+    `${shipment.pickup.city} → ${shipment.drop.city}, ${shipment.weight} kg. First to accept gets it.`,
+    { shipmentId: shipment._id.toString(), action: 'load_available' }
+  );
+};
+
+const isLngLat = (c) =>
+  Array.isArray(c) &&
+  c.length === 2 &&
+  Number.isFinite(Number(c[0])) &&
+  Number.isFinite(Number(c[1])) &&
+  Math.abs(c[0]) <= 180 &&
+  Math.abs(c[1]) <= 90;
 
 const createShipment = async (req, res, next) => {
   try {
@@ -35,6 +136,15 @@ const createShipment = async (req, res, next) => {
       if (!linkedOrder) {
         return res.status(404).json({ success: false, message: 'Order not found for this shipper' });
       }
+      if (['cancelled', 'delivered', 'placed'].includes(linkedOrder.status)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            linkedOrder.status === 'placed'
+              ? 'Confirm the order before posting a shipment for it'
+              : `This order is already ${linkedOrder.status}`,
+        });
+      }
       // Allow posting multiple shipments per order or replacing the existing one
       // if (linkedOrder.shipment) {
       //   return res.status(400).json({ success: false, message: 'This order already has a shipment' });
@@ -44,34 +154,7 @@ const createShipment = async (req, res, next) => {
     // AI Surge Pricing Engine: Check local supply/demand density
     let surgeMultiplier = 1.0;
     try {
-      const [pickupLng, pickupLat] = pickup.location.coordinates;
-      const radiusKm = 100;
-
-      const idleTrucks = await Vehicle.countDocuments({
-        'currentLocation.coordinates': {
-          $nearSphere: {
-            $geometry: { type: 'Point', coordinates: [pickupLng, pickupLat] },
-            $maxDistance: radiusKm * 1000,
-          },
-        },
-      });
-
-      const pendingShipments = await Shipment.countDocuments({
-        'pickup.location': {
-          $nearSphere: {
-            $geometry: { type: 'Point', coordinates: [pickupLng, pickupLat] },
-            $maxDistance: radiusKm * 1000,
-          },
-        },
-        status: { $in: ['requested', 'assigned'] }
-      });
-
-      // Simple algorithm: If demand exceeds supply, increase price. Max 2.0x
-      if (pendingShipments > idleTrucks && idleTrucks > 0) {
-        surgeMultiplier = Math.min(2.0, 1.0 + ((pendingShipments - idleTrucks) / idleTrucks) * 0.2);
-      } else if (idleTrucks === 0 && pendingShipments > 0) {
-        surgeMultiplier = 1.5; // High baseline surge if no trucks are near
-      }
+      ({ multiplier: surgeMultiplier } = await computeSurge(pickup.location.coordinates));
     } catch (err) {
       console.error('Surge calculation failed, defaulting to 1.0', err);
     }
@@ -146,6 +229,7 @@ const createShipment = async (req, res, next) => {
       promoCode: validPromo ? validPromo.code : null,
       promoDiscount,
       estimatedPrice,
+      surgeMultiplier,
       trackingHistory: [{ status: 'requested', timestamp: new Date() }],
     });
 
@@ -162,6 +246,10 @@ const createShipment = async (req, res, next) => {
     }
 
     res.status(201).json({ success: true, shipment, priceBreakdown: breakdown, distanceKm });
+
+    // Offer the load to nearby eligible drivers. Best effort, after the
+    // response: the load is also listed on their "Loads near you" screen.
+    notifyNearbyDrivers(shipment).catch((err) => console.error('Notify nearby drivers failed:', err.message));
   } catch (err) {
     next(err);
   }
@@ -255,37 +343,119 @@ const getMyShipments = async (req, res, next) => {
 
 const getSurgeMultiplier = async (req, res, next) => {
   try {
-    const { lng, lat } = req.query;
-    if (!lng || !lat) return res.status(400).json({ success: false, message: 'Coordinates required' });
-
-    const radiusKm = 100;
-    const idleTrucks = await Vehicle.countDocuments({
-      'currentLocation.coordinates': {
-        $nearSphere: {
-          $geometry: { type: 'Point', coordinates: [Number(lng), Number(lat)] },
-          $maxDistance: radiusKm * 1000,
-        },
-      },
-    });
-
-    const pendingShipments = await Shipment.countDocuments({
-      'pickup.location': {
-        $nearSphere: {
-          $geometry: { type: 'Point', coordinates: [Number(lng), Number(lat)] },
-          $maxDistance: radiusKm * 1000,
-        },
-      },
-      status: { $in: ['requested', 'assigned'] }
-    });
-
-    let multiplier = 1.0;
-    if (pendingShipments > idleTrucks && idleTrucks > 0) {
-      multiplier = Math.min(2.0, 1.0 + ((pendingShipments - idleTrucks) / idleTrucks) * 0.2);
-    } else if (idleTrucks === 0 && pendingShipments > 0) {
-      multiplier = 1.5;
+    const lng = Number(req.query.lng);
+    const lat = Number(req.query.lat);
+    if (!isLngLat([lng, lat])) {
+      return res.status(400).json({ success: false, message: 'Valid lng and lat are required' });
     }
 
+    const { multiplier, idleTrucks, pendingShipments } = await computeSurge([lng, lat]);
     res.status(200).json({ success: true, multiplier, idleTrucks, pendingShipments });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/shipments/available-loads (driver)
+ * Open loads this driver's truck qualifies for, nearest pickup first.
+ */
+const getAvailableLoads = async (req, res, next) => {
+  try {
+    const loads = await findLoadsForDriver(req.user);
+    res.status(200).json({
+      success: true,
+      isAvailable: !!req.user.driverProfile?.isAvailable,
+      loads: loads.map((l) => ({
+        shipment: l.shipment,
+        vehicleId: l.vehicleId,
+        registrationNumber: l.registrationNumber,
+        distanceToPickupKm: l.distanceToPickupKm,
+        etaMinutes: l.etaMinutes,
+        isBackhaulMatch: l.isBackhaulMatch,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * PATCH /api/shipments/:id/claim (driver)   Body: { vehicleId? }
+ * First eligible driver to accept an open load gets it. The status change
+ * is one atomic update guarded on status 'requested', so when several
+ * drivers tap Accept at once exactly one succeeds and the rest get 409.
+ */
+const claimShipment = async (req, res, next) => {
+  try {
+    const shipment = await Shipment.findById(req.params.id);
+    if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
+    if (shipment.status !== 'requested') {
+      return res.status(409).json({ success: false, message: 'This load has already been taken' });
+    }
+
+    const { vehicleId } = req.body || {};
+    const vehicles = await Vehicle.find({
+      driver: req.user._id,
+      ...(vehicleId ? { _id: vehicleId } : {}),
+    });
+
+    let vehicle = null;
+    let reason = vehicles.length ? null : 'You have no truck assigned to you';
+    for (const v of vehicles) {
+      reason = ineligibilityReason(req.user, v, shipment);
+      if (reason) continue;
+      const busy = await Shipment.exists({ assignedVehicle: v._id, status: { $in: BUSY_STATUSES } });
+      if (busy) {
+        reason = 'Your truck is already on another load';
+        continue;
+      }
+      vehicle = v;
+      break;
+    }
+    if (!vehicle) return res.status(400).json({ success: false, message: reason });
+
+    shipment.isBackhaulMatch = vehicle.isOnEmptyReturn;
+    const finalPrice = computeFinalPrice(shipment);
+    const now = new Date();
+
+    const claimed = await Shipment.findOneAndUpdate(
+      { _id: shipment._id, status: 'requested' },
+      {
+        $set: {
+          status: 'accepted',
+          assignedDriver: req.user._id,
+          assignedVehicle: vehicle._id,
+          assignedAt: now,
+          isBackhaulMatch: vehicle.isOnEmptyReturn,
+          isPrebooking: false,
+          finalPrice,
+        },
+        $push: { trackingHistory: { status: 'accepted', timestamp: now } },
+      },
+      { new: true }
+    );
+    if (!claimed) {
+      return res.status(409).json({ success: false, message: 'Another driver accepted this load first' });
+    }
+
+    // The same truck can't win two loads at once (e.g. two taps on
+    // different loads). If it did, give this one back.
+    const active = await Shipment.countDocuments({ assignedVehicle: vehicle._id, status: { $in: BUSY_STATUSES } });
+    if (active > 1) {
+      await Shipment.updateOne(
+        { _id: claimed._id, assignedDriver: req.user._id, status: 'accepted' },
+        {
+          $set: { status: 'requested', assignedDriver: null, assignedVehicle: null, assignedAt: null, finalPrice: null },
+          $pull: { trackingHistory: { status: 'accepted', timestamp: now } },
+        }
+      );
+      return res.status(409).json({ success: false, message: 'Your truck is already on another load' });
+    }
+
+    await Vehicle.updateOne({ _id: vehicle._id }, { $set: { isOnEmptyReturn: false, emptyReturnSince: null } });
+
+    res.status(200).json({ success: true, shipment: claimed });
   } catch (err) {
     next(err);
   }
@@ -439,9 +609,11 @@ const advanceShipmentStatus = async (req, res, next) => {
     // Keep the parent Order (if this shipment came from one) in sync so
     // it can eventually reach 'delivered' and become reviewable.
     if (shipment.order && SHIPMENT_TO_ORDER_STATUS[next_]) {
-      await Order.findByIdAndUpdate(shipment.order, {
-        status: SHIPMENT_TO_ORDER_STATUS[next_],
-      });
+      // Never revive a cancelled (or re-deliver a delivered) order.
+      await Order.updateOne(
+        { _id: shipment.order, status: { $nin: ['cancelled', 'delivered'] } },
+        { $set: { status: SHIPMENT_TO_ORDER_STATUS[next_] } }
+      );
     }
 
     res.status(200).json({ success: true, shipment });
@@ -488,12 +660,26 @@ const assignShipment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: `Shipment is already '${shipment.status}'` });
     }
 
-    const vehicle = await Vehicle.findById(vehicleId);
+    const vehicle = await Vehicle.findById(vehicleId).populate('driver', 'role isApproved isSuspended');
     if (!vehicle || !vehicle.isVerified || !vehicle.isActive) {
       return res.status(400).json({ success: false, message: 'Vehicle is not available for assignment' });
     }
+    // Without a driver nobody can accept the load, and the shipment would
+    // sit in 'assigned' forever.
+    if (!vehicle.driver || vehicle.driver.role !== 'driver' || vehicle.driver.isSuspended || !vehicle.driver.isApproved) {
+      return res.status(400).json({
+        success: false,
+        message: 'This truck has no approved driver assigned. Ask its agency to assign a driver first.',
+      });
+    }
+    if (vehicle.type !== shipment.vehicleRequired) {
+      return res.status(400).json({ success: false, message: `This shipment needs a ${shipment.vehicleRequired} vehicle` });
+    }
+    if (vehicle.capacityWeight < shipment.weight) {
+      return res.status(400).json({ success: false, message: 'This truck cannot carry the shipment weight' });
+    }
 
-    shipment.assignedDriver = vehicle.driver;
+    shipment.assignedDriver = vehicle.driver._id;
     shipment.assignedVehicle = vehicle._id;
     shipment.assignedBy = req.user._id;
     shipment.assignedAt = new Date();
@@ -508,24 +694,13 @@ const assignShipment = async (req, res, next) => {
     });
     shipment.isPrebooking = !!activeShipmentForVehicle;
 
-    const { estimatedPrice } = calculatePrice({
-      pickupCoordinates: shipment.pickup.location.coordinates,
-      dropCoordinates: shipment.drop.location.coordinates,
-      pickupState: shipment.pickup.state,
-      dropState: shipment.drop.state,
-      weight: shipment.weight,
-      vehicleType: shipment.vehicleRequired,
-      insuranceOpted: shipment.insuranceOpted,
-      isBackhaulMatch: shipment.isBackhaulMatch,
-      promoDiscount: shipment.promoDiscount,
-    });
-    shipment.finalPrice = estimatedPrice;
+    shipment.finalPrice = computeFinalPrice(shipment);
 
     shipment.trackingHistory.push({ status: 'assigned', timestamp: new Date() });
     await shipment.save();
 
     // Send push notification to the assigned driver
-    const driverUser = await User.findById(vehicle.driver);
+    const driverUser = await User.findById(vehicle.driver._id);
     if (driverUser && driverUser.pushTokens && driverUser.pushTokens.length > 0) {
       const { sendPushNotification } = require('../utils/push');
       await sendPushNotification(
@@ -728,6 +903,8 @@ module.exports = {
   getPrebookingCheck,
   getSurgeMultiplier,
   bulkCreateShipments,
+  getAvailableLoads,
+  claimShipment,
 };
 
 const PDFDocument = require('pdfkit');

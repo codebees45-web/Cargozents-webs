@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Vehicle = require('../models/Vehicle');
 const Shipment = require('../models/Shipment');
@@ -110,6 +111,9 @@ const removeDriver = async (req, res, next) => {
     driver.driverProfile.agency = null;
     await driver.save();
 
+    // A driver who leaves the agency can no longer drive its trucks.
+    await Vehicle.updateMany({ agency: req.user._id, driver: driver._id }, { $set: { driver: null } });
+
     res.status(200).json({ success: true, message: 'Driver removed from your fleet' });
   } catch (err) {
     next(err);
@@ -166,7 +170,9 @@ const setVehicleLocation = async (req, res, next) => {
 /** GET /api/agency/trucks — list this agency's fleet */
 const getTrucks = async (req, res, next) => {
   try {
-    const trucks = await Vehicle.find({ agency: req.user._id }).sort({ createdAt: -1 });
+    const trucks = await Vehicle.find({ agency: req.user._id })
+      .populate('driver', 'name phone')
+      .sort({ createdAt: -1 });
     res.status(200).json({ success: true, trucks });
   } catch (err) {
     next(err);
@@ -222,6 +228,57 @@ const updateTruck = async (req, res, next) => {
     });
 
     await truck.save();
+    res.status(200).json({ success: true, truck });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * PATCH /api/agency/trucks/:id/driver — put one of this agency's drivers
+ * on a truck (or take them off it with driverId: null).
+ *
+ * Matching and assignment work through Vehicle.driver: a truck with no
+ * driver can never be matched, and a shipment assigned to it would have
+ * nobody to accept it. A driver drives one truck at a time, so assigning
+ * them here takes them off any other truck in this fleet.
+ */
+const assignTruckDriver = async (req, res, next) => {
+  try {
+    const { driverId } = req.body || {};
+    const truck = await Vehicle.findOne({ _id: req.params.id, agency: req.user._id });
+    if (!truck) return res.status(404).json({ success: false, message: 'Truck not found in your fleet' });
+
+    if (driverId === null || driverId === '' || driverId === undefined) {
+      const busy = await Shipment.exists({
+        assignedVehicle: truck._id,
+        status: { $in: ['assigned', 'accepted', 'picked_up', 'in_transit'] },
+      });
+      if (busy) {
+        return res.status(409).json({ success: false, message: 'This truck has an active shipment; its driver cannot be removed now' });
+      }
+      truck.driver = null;
+      await truck.save();
+      return res.status(200).json({ success: true, truck });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(driverId)) {
+      return res.status(400).json({ success: false, message: 'Invalid driverId' });
+    }
+
+    const driver = await User.findOne({ _id: driverId, role: 'driver', 'driverProfile.agency': req.user._id });
+    if (!driver) {
+      return res.status(404).json({ success: false, message: 'That driver is not part of your fleet' });
+    }
+
+    await Vehicle.updateMany(
+      { agency: req.user._id, driver: driver._id, _id: { $ne: truck._id } },
+      { $set: { driver: null } }
+    );
+    truck.driver = driver._id;
+    await truck.save();
+    await truck.populate('driver', 'name phone');
+
     res.status(200).json({ success: true, truck });
   } catch (err) {
     next(err);
@@ -324,5 +381,6 @@ module.exports = {
   addTruck,
   updateTruck,
   deleteTruck,
+  assignTruckDriver,
   getFleetStats,
 };

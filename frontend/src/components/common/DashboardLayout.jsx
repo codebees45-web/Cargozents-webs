@@ -65,7 +65,6 @@ const navByRole = {
   ],
   agency: [
     { labelKey: 'sidebar.overview', href: '/agency/overview' },
-    { labelKey: 'sidebar.ordersReceived', href: '/agency/orders-received' },
     { labelKey: 'sidebar.preBooking', href: '/agency/prebooking' },
     { labelKey: 'sidebar.fleet', href: '/agency/available-trucks' },
     { labelKey: 'sidebar.drivers', href: '/agency/drivers' },
@@ -114,7 +113,7 @@ const mobileTabsByRole = {
   ],
   agency: [
     { label: 'Home', href: '/agency/overview', icon: LayoutDashboard },
-    { label: 'Orders', href: '/agency/orders-received', icon: Package },
+    { label: 'Drivers', href: '/agency/drivers', icon: Users },
     { label: 'Fleet', href: '/agency/available-trucks', icon: Truck },
     { label: 'Track', href: '/agency/truck-tracking', icon: MapPin },
   ],

@@ -4,7 +4,14 @@ import { Link } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState';
 import AddTruckModal from '../components/common/AddTruckModal';
 import MapView from '../components/common/MapView';
-import { getAgencyTrucks, addAgencyTruck, updateAgencyTruck, deleteAgencyTruck } from '../services/agencyService';
+import {
+  getAgencyTrucks,
+  addAgencyTruck,
+  updateAgencyTruck,
+  deleteAgencyTruck,
+  getAgencyDrivers,
+  assignAgencyTruckDriver,
+} from '../services/agencyService';
 
 const isRealPoint = (coords) =>
   Array.isArray(coords) && coords.length === 2 && !(coords[0] === 0 && coords[1] === 0);
@@ -24,6 +31,7 @@ const AvailableTrucks = () => {
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [drivers, setDrivers] = useState([]);
 
   const load = () => {
     setError('');
@@ -41,7 +49,32 @@ const AvailableTrucks = () => {
 
   useEffect(() => {
     load();
+    getAgencyDrivers()
+      .then(({ data }) => setDrivers(data.drivers || []))
+      .catch(() => setDrivers([]));
   }, []);
+
+  // A truck can only be matched to shipments once one of the agency's
+  // drivers is assigned to it.
+  const handleAssignDriver = async (truck, driverId) => {
+    setBusyId(truck._id);
+    setError('');
+    try {
+      const { data } = await assignAgencyTruckDriver(truck._id, driverId || null);
+      setTrucks((prev) =>
+        prev.map((t) => {
+          if (t._id === truck._id) return data.truck;
+          // The server takes this driver off any other truck.
+          if (driverId && (t.driver?._id || t.driver) === driverId) return { ...t, driver: null };
+          return t;
+        })
+      );
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not change the driver for that truck.');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleAdd = async (payload) => {
     const { data } = await addAgencyTruck(payload);
@@ -167,8 +200,24 @@ const AvailableTrucks = () => {
                   <span className="font-semibold text-primary">Type:</span> {TYPE_LABELS[truck.type] || truck.type}
                 </p>
                 <p className="mt-1 text-sm text-[#5B7A70]">
-                  <span className="font-semibold text-primary">Capacity:</span> {truck.capacityWeight} Tons
+                  <span className="font-semibold text-primary">Capacity:</span> {Number(truck.capacityWeight || 0) / 1000} Tons
                 </p>
+                <label className="mt-3 block text-sm text-[#5B7A70]">
+                  <span className="font-semibold text-primary">Driver:</span>
+                  <select
+                    value={truck.driver?._id || truck.driver || ''}
+                    onChange={(e) => handleAssignDriver(truck, e.target.value)}
+                    disabled={busyId === truck._id}
+                    className="mt-1 w-full min-h-[44px] sm:min-h-0 rounded-lg border border-primary/15 bg-background px-2 py-1.5 text-sm text-primary disabled:opacity-60"
+                  >
+                    <option value="">No driver (can't be matched)</option>
+                    {drivers.map((d) => (
+                      <option key={d._id} value={d._id}>
+                        {d.name}{d.phone ? ` · ${d.phone}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <p className="mt-4 border-t border-primary/10 pt-3 text-sm text-[#5B7A70]">
                   📍 Current Location:{' '}
                   <span className="font-medium text-primary">{truck.locationLabel || 'Not set'}</span>

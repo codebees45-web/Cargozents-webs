@@ -75,7 +75,7 @@ exports.createPayment = async (req, res) => {
       key: (process.env.RAZORPAY_KEY_ID || "").trim(),
     });
   } catch (err) {
-    res.status(500).json({
+    res.status(err.statusCode || 500).json({
       success: false,
       message: err.message,
     });
@@ -98,10 +98,18 @@ exports.verifyPayment = async (req, res) => {
       });
     }
 
+    // With a blank secret anyone could compute a "valid" signature.
+    if (!razorpay.isConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message: "Online payments are not configured on this server",
+      });
+    }
+
     const body = razorpay_order_id + "|" + razorpay_payment_id;
 
     const expectedSignature = crypto
-      .createHmac("sha256", (process.env.RAZORPAY_KEY_SECRET || "").trim())
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET.trim())
       .update(body)
       .digest("hex");
 
@@ -164,6 +172,23 @@ exports.verifyPayment = async (req, res) => {
       });
     }
 
+    // The order was cancelled between starting and finishing checkout.
+    // Keep a record of the money so it can be refunded, but don't treat
+    // the order as paid or move it anywhere.
+    const isCancelled = isProduct
+      ? order.status === "cancelled"
+      : order.tracking?.currentStatus === "Cancelled";
+    if (isCancelled) {
+      order.payment.razorpayPaymentId = razorpay_payment_id;
+      order.payment.razorpaySignature = razorpay_signature;
+      order.payment.refundStatus = "pending";
+      await order.save();
+      return res.status(409).json({
+        success: false,
+        message: "This order was cancelled, so the payment will be refunded",
+      });
+    }
+
     const invoice = await generateInvoice(order);
 
     // Paying only records the payment. It must NOT move the order along its
@@ -193,7 +218,7 @@ exports.verifyPayment = async (req, res) => {
       message: "Payment Successful",
     });
   } catch (err) {
-    res.status(500).json({
+    res.status(err.statusCode || 500).json({
       success: false,
       message: err.message,
     });

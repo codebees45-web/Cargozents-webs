@@ -114,6 +114,20 @@ const orderCreateLimiter = rateLimit({
   handler: jsonHandler('Too many orders created in a short time. Please try again shortly.'),
 });
 
+/**
+ * Live GPS pings (PATCH /api/drivers/location). Keyed per driver, not per
+ * IP. The app sends at most one ping every 5 seconds (12/min), so 30/min
+ * leaves room for retries while still stopping a runaway client.
+ */
+const locationLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: byUserOrIp,
+  handler: jsonHandler('Location updates are being sent too often. Please slow down.'),
+});
+
 // Public contact form: unauthenticated, so limit per IP.
 const contactLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -133,4 +147,5 @@ module.exports = {
   complaintLimiter,
   reviewLimiter,
   orderCreateLimiter,
+  locationLimiter,
 };

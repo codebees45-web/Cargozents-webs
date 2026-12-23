@@ -1,3 +1,5 @@
+process.env.RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_key';
+process.env.RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret';
 const request = require('supertest');
 const app = require('../../src/server');
 const Order = require('../../src/models/Order');
