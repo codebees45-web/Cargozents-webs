@@ -8,7 +8,6 @@ import DashboardRedirect from './components/common/DashboardRedirect';
 import RouteFallback from './components/common/RouteFallback';
 import RouteErrorBoundary from './components/common/RouteErrorBoundary';
 import lazyPage from './utils/lazyPage';
-import 'leaflet/dist/leaflet.css';
 
 import DashboardLayout from './components/common/DashboardLayout';
 import FlashContainer from './components/common/FlashContainer';

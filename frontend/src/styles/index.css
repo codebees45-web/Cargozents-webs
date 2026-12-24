@@ -326,17 +326,6 @@ body {
   }
 }
 
-@media (max-width: 1023px) {
-  /* Large finger-friendly Leaflet zoom controls on mobile/tablet */
-  .leaflet-control-zoom a,
-  .leaflet-touch .leaflet-control-zoom a {
-    width: 44px !important;
-    height: 44px !important;
-    line-height: 44px !important;
-    font-size: 20px !important;
-  }
-}
-
 /* High-contrast MapLibre GL popup styling in both Light and Dark themes */
 .maplibregl-popup-content {
   background-color: #ffffff !important;

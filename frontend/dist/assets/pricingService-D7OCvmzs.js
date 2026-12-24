@@ -1,1 +1,0 @@
-import{H as s}from"./index-BaNIyd6p.js";const r={calculatePrice:async e=>(await s.post("/pricing/calculate",e)).data,getQuotes:async e=>(await s.post("/pricing/quotes",e)).data,getVehicleCatalog:async()=>(await s.get("/pricing/vehicles")).data};export{r as p};

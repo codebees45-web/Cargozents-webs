@@ -5,7 +5,6 @@ import { MotionConfig } from 'framer-motion';
 import App from './App.jsx';
 import RouteFallback from './components/common/RouteFallback';
 import { ThemeProvider } from './context/ThemeContext'; // Import our global theme engine
-import 'leaflet/dist/leaflet.css';
 import './styles/index.css'; // Keep your correct CSS path!
 import './i18n'; // Initialize i18next
 

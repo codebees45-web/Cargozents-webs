@@ -12,3 +12,6 @@ backend/.env
 frontend/.env
 .env.screenshots
 screenshots/
+
+# Built frontend; run `npm run build` in frontend/ to create it.
+frontend/dist/
