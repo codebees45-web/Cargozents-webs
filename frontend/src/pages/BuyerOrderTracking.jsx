@@ -16,6 +16,7 @@ import { getOrderTracking, cancelOrder } from '../services/orderService';
 import useOrderPayment from '../hooks/useOrderPayment';
 import { formatLocationFreshness } from '../utils/locationFreshness';
 import { flash } from '../utils/flash';
+import useBookingUpdates from '../hooks/useBookingUpdates';
 
 const POLL_MS = 15000;
 
@@ -61,6 +62,10 @@ export default function BuyerOrderTracking() {
       setStatus((s) => (s === 'ready' ? s : err.response?.status === 404 ? 'notfound' : 'error'));
     }
   }, [orderId]);
+
+  // The status (and the delivery code, once there is one) appear as soon as
+  // the server announces a change; polling below stays as the backup.
+  useBookingUpdates(orderId, load);
 
   // Poll while the page is visible; stop while it's hidden.
   useEffect(() => {

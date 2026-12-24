@@ -1,17 +1,54 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, LocateFixed, Loader2, MapPin, CircleDot, RotateCcw } from 'lucide-react';
+import { ArrowUpDown, LocateFixed, Loader2, MapPin, CircleDot, Pencil, RotateCcw } from 'lucide-react';
 import GoogleAddressInput from '../common/GoogleAddressInput';
 import ExactPinMapPicker from '../common/ExactPinMapPicker';
 import Skeleton from '../ui/Skeleton';
 import Field from './Field';
-import { addressParts } from '../../utils/addressParts';
+import { addressParts, isPincode } from '../../utils/addressParts';
 import { hasPoint } from './bookingDraft';
 
-// City, state and pincode for one point. Filled in from the address search
-// and editable, because OpenStreetMap doesn't always know the pincode.
-function PlaceFields({ prefix, draft, onChange, errors }) {
+// City, state and pincode for one point. When the address search fills all
+// three in, they collapse to one line with Edit; the fields show when one is
+// missing or wrong, or when the customer asks. Once the customer types in
+// them they stay open, so they never collapse mid-typing.
+function PlaceFields({ prefix, label, draft, onChange, errors, open, onOpen }) {
   const { t } = useTranslation('common');
+  const cityRef = useRef(null);
+  const [focusCity, setFocusCity] = useState(false);
+  useEffect(() => {
+    if (focusCity && cityRef.current) {
+      cityRef.current.focus();
+      setFocusCity(false);
+    }
+  }, [focusCity]);
+
+  const city = draft[`${prefix}City`]?.trim() || '';
+  const state = draft[`${prefix}State`]?.trim() || '';
+  const pincode = draft[`${prefix}Pincode`]?.trim() || '';
+  const hasError = ['City', 'State', 'Pincode'].some((k) => errors[`${prefix}${k}`]);
+  const complete = Boolean(city && state && isPincode(pincode));
+
+  if (complete && !hasError && !open) {
+    return (
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-2">
+        <p className="min-w-0 text-sm text-primary">{t('book.placeLine', { city, state, pincode })}</p>
+        <button
+          type="button"
+          onClick={() => {
+            onOpen();
+            setFocusCity(true);
+          }}
+          aria-label={t('book.editPlaceLabel', { point: label })}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-primary transition hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+          {t('book.editPlace')}
+        </button>
+      </div>
+    );
+  }
+
   const fields = [
     { key: 'City', label: t('form.city'), autoComplete: 'address-level2' },
     { key: 'State', label: t('form.state'), autoComplete: 'address-level1' },
@@ -27,8 +64,12 @@ function PlaceFields({ prefix, draft, onChange, errors }) {
             key={name}
             id={name}
             name={name}
+            ref={key === 'City' ? cityRef : undefined}
             value={draft[name] || ''}
-            onChange={(e) => onChange({ [name]: key === 'Pincode' ? e.target.value.replace(/\D/g, '') : e.target.value })}
+            onChange={(e) => {
+              onOpen();
+              onChange({ [name]: key === 'Pincode' ? e.target.value.replace(/\D/g, '') : e.target.value });
+            }}
             error={errors[name]}
             className={key === 'City' ? 'col-span-2 sm:col-span-1' : ''}
             {...f}
@@ -42,7 +83,11 @@ function PlaceFields({ prefix, draft, onChange, errors }) {
 function PointInput({ prefix, label, placeholder, icon: Icon, draft, onChange, errors, children }) {
   const { t } = useTranslation('common');
   const [showPin, setShowPin] = useState(false);
+  // Open city/state/pincode fields; a newly chosen address collapses them.
+  const [placeOpen, setPlaceOpen] = useState(false);
   const id = `${prefix}Address`;
+  const address = draft[id];
+  useEffect(() => setPlaceOpen(false), [address]);
   const err = errors[id];
 
   const select = (loc) =>
@@ -97,7 +142,17 @@ function PointInput({ prefix, label, placeholder, icon: Icon, draft, onChange, e
           onPick={select}
         />
       )}
-      {hasPoint(draft, prefix) && <PlaceFields prefix={prefix} draft={draft} onChange={onChange} errors={errors} />}
+      {hasPoint(draft, prefix) && (
+        <PlaceFields
+          prefix={prefix}
+          label={label}
+          draft={draft}
+          onChange={onChange}
+          errors={errors}
+          open={placeOpen}
+          onOpen={() => setPlaceOpen(true)}
+        />
+      )}
     </div>
   );
 }

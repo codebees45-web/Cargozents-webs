@@ -15,6 +15,7 @@ import api from '../services/api';
 import useIncomingCalls from '../hooks/useIncomingCalls';
 import useOnlineStatus from '../hooks/useOnlineStatus';
 import { ACTIVE } from '../hooks/useDriverJobs';
+import { goodsText } from '../utils/goods';
 
 // What the driver does next at each status, and the code it needs.
 const STEP = {
@@ -143,7 +144,7 @@ export default function DriverActiveTrip() {
                 {headline}
               </h1>
               <p className="mt-1 text-sm text-muted">
-                {shipment.pickup?.city} → {shipment.drop?.city} · {shipment.goodsType} · {Number(shipment.weight || 0).toLocaleString('en-IN')} kg
+                {shipment.pickup?.city} → {shipment.drop?.city} · {goodsText(t, shipment)} · {Number(shipment.weight || 0).toLocaleString('en-IN')} kg
               </p>
             </header>
 

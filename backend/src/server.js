@@ -157,6 +157,10 @@ const listenOnPort = (port) =>
         // server-side from driverController once a fix is validated and
         // persisted — nothing here trusts a client to broadcast its own
         // position directly.
+        socket.on("leave-booking", (bookingId) => {
+          if (bookingId && mongoose.isValidObjectId(bookingId)) socket.leave(String(bookingId));
+        });
+
         socket.on("join-tracking", async ({ vehicleId, fleet } = {}) => {
           try {
             // Whole-network positions are for admins only. An agency's fleet

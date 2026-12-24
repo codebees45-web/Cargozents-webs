@@ -254,7 +254,10 @@
     "bookTruck": "Book {{truck}}",
     "booking": "Booking…",
     "bookFailed": "Booking failed. Check the details and try again.",
-    "noPrice": "We could not price this trip yet. Check the weight and truck, then try again."
+    "noPrice": "We could not price this trip yet. Check the weight and truck, then try again.",
+    "placeLine": "{{city}}, {{state}} {{pincode}}",
+    "editPlace": "Edit",
+    "editPlaceLabel": "Edit city, state and pincode for {{point}}"
   },
   "trips": {
     "title": "Trips",
@@ -374,7 +377,7 @@
     "noEarnings": "No earnings yet",
     "noEarningsBody": "Complete a delivery and it will show up here.",
     "payouts": "Withdrawal requests",
-    "walletNote": "Earnings are worked out from completed delivery prices. Withdrawals can't be requested from the app yet.",
+    "walletNote": "Withdrawals can't be requested from the app yet.",
     "payoutRejectedNote": "Rejected: {{note}}. The amount is back in your balance.",
     "changesAskedTitle": "Changes needed before you can take jobs",
     "changesAskedBody": "Our team asked for this: {{note}}",
@@ -382,7 +385,11 @@
     "waitingApprovalBody": "You'll get jobs once your account is approved. Make sure all your documents are sent.",
     "fixDocuments": "Fix documents",
     "seeDocuments": "See documents",
-    "tripMapFailed": "Couldn't load the map for this trip."
+    "tripMapFailed": "Couldn't load the map for this trip.",
+    "goodsWithCategory": "{{name}} ({{category}})",
+    "waitingPayment": "Waiting for customer payment",
+    "ratesNotSet": "Your share can't be worked out yet because the platform fee hasn't been set. Your trips are listed below.",
+    "shareNote": "Your share is the trip price without GST, minus the {{percent}}% platform fee. A trip counts towards your balance once the customer has paid for it."
   },
   "shipper": {
     "hello": "Hi, {{name}}",
@@ -1095,7 +1102,14 @@
     "noPrebookTitle": "Nothing to pre-book",
     "noPrebookBody": "No truck is finishing a trip near a waiting pickup right now.",
     "prebookCapped": "Showing the {{shown}} oldest of {{total}} waiting jobs.",
-    "pickupAt": "Pickup {{time}}"
+    "pickupAt": "Pickup {{time}}",
+    "customerPayment": "Customer payment",
+    "paymentOnline": "Through the customer's online booking",
+    "paymentRecorded": "Paid, recorded {{time}}",
+    "paymentNotRecorded": "Not recorded yet",
+    "markCustomerPaid": "Mark as paid",
+    "markPaidTitle": "Record the shipper's payment?",
+    "markPaidBody": "Do this only once the shipper has paid. The driver can then withdraw their share of this trip. This can't be undone in the app."
   },
   "prebook": {
     "title": "Pre-booking",

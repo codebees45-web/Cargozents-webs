@@ -773,7 +773,41 @@ const processPayout = async (req, res, next) => {
   }
 };
 
+/**
+ * PATCH /api/admin/shipments/:id/payment
+ * Records that the shipper has paid for this trip, so its driver can
+ * withdraw their share. Freight bookings can't be marked here: they are
+ * paid online through their order. Cannot be undone from the app.
+ */
+const markShipmentPaid = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Shipment not found' });
+    }
+    const shipment = await Shipment.findById(req.params.id).select('order status deliveryPaymentStatus');
+    if (!shipment) return res.status(404).json({ success: false, message: 'Shipment not found' });
+    if (shipment.order) {
+      return res.status(400).json({ success: false, message: 'This booking is paid online through its order.' });
+    }
+    if (shipment.status === 'cancelled') {
+      return res.status(400).json({ success: false, message: 'A cancelled shipment cannot be marked paid.' });
+    }
+    if (shipment.deliveryPaymentStatus === 'paid') {
+      return res.status(200).json({ success: true, alreadyPaid: true, shipment });
+    }
+    const updated = await Shipment.findOneAndUpdate(
+      { _id: shipment._id, order: null, deliveryPaymentStatus: { $ne: 'paid' } },
+      { $set: { deliveryPaymentStatus: 'paid', deliveryPaidAt: new Date(), deliveryPaymentMarkedBy: req.user._id } },
+      { returnDocument: 'after', projection: '_id status deliveryPaymentStatus deliveryPaidAt' }
+    );
+    res.status(200).json({ success: true, shipment: updated || shipment });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
+  markShipmentPaid,
   getDrivers,
   verifyDriver,
   suspendDriver,

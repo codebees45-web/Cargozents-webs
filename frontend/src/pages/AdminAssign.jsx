@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, CircleAlert, MessageCircle, RotateCcw, Route, 
 import DashboardLayout from '../components/common/DashboardLayout';
 import CargozentsMap from '../components/common/CargozentsMap';
 import ChatPanel from '../components/chat/ChatPanel';
+import ConfirmSheet from '../components/admin/ConfirmSheet';
 import PersonCard from '../components/ui/PersonCard';
 import StatusBadge from '../components/ui/StatusBadge';
 import StickyActionBar from '../components/ui/StickyActionBar';
@@ -141,6 +142,13 @@ export default function AdminAssign() {
   const [assignError, setAssignError] = useState('');
   const [nextId, setNextId] = useState(undefined);
   const [chatOpen, setChatOpen] = useState(false);
+  const [payConfirm, setPayConfirm] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
+  const closePay = useCallback(() => {
+    setPayConfirm(false);
+    setPayError('');
+  }, []);
 
   const loadShipment = useCallback(async () => {
     try {
@@ -308,7 +316,27 @@ export default function AdminAssign() {
                   <dt className="text-muted">{t(shipment.finalPrice ? 'admin.finalPrice' : 'admin.estimate')}</dt>
                   <dd className="text-primary">{shipment.finalPrice || shipment.estimatedPrice ? rupees(shipment.finalPrice || shipment.estimatedPrice) : '—'}</dd>
                 </div>
+                <div>
+                  <dt className="text-muted">{t('admin.customerPayment')}</dt>
+                  <dd className="text-primary">
+                    {shipment.order
+                      ? t('admin.paymentOnline')
+                      : shipment.deliveryPaymentStatus === 'paid'
+                        ? t('admin.paymentRecorded', { time: dateTime(shipment.deliveryPaidAt, i18n.language) })
+                        : t('admin.paymentNotRecorded')}
+                  </dd>
+                </div>
               </dl>
+              {!shipment.order && shipment.deliveryPaymentStatus !== 'paid' && shipment.status !== 'cancelled' && (
+                <button
+                  type="button"
+                  onClick={() => setPayConfirm(true)}
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-primary/20 px-4 text-sm font-semibold text-primary transition hover:bg-secondary"
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  {t('admin.markCustomerPaid')}
+                </button>
+              )}
             </section>
 
             {assignable ? (
@@ -409,6 +437,29 @@ export default function AdminAssign() {
         <StickyActionBar primary={{ label: t('admin.nextJob'), onClick: () => navigate(`/admin/shipments/${nextId}`) }} />
       )}
 
+      <ConfirmSheet
+        open={payConfirm}
+        title={t('admin.markPaidTitle')}
+        confirmLabel={t('admin.markCustomerPaid')}
+        busy={paying}
+        error={payError}
+        onClose={closePay}
+        onConfirm={async () => {
+          setPaying(true);
+          setPayError('');
+          try {
+            await api.patch(`/admin/shipments/${id}/payment`);
+            await loadShipment();
+            closePay();
+          } catch (err) {
+            setPayError(err?.response?.data?.message || t('admin.decisionFailed'));
+          } finally {
+            setPaying(false);
+          }
+        }}
+      >
+        <p className="text-sm text-primary">{t('admin.markPaidBody')}</p>
+      </ConfirmSheet>
       {chatOpen && <ChatPanel shipmentId={id} onClose={() => setChatOpen(false)} />}
     </DashboardLayout>
   );

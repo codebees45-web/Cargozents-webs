@@ -103,7 +103,9 @@ const buildFreightShipment = (order, now = new Date()) => {
     customer: order.buyer,
     order: order._id,
     source: 'freight',
-    goodsType: order.goods?.category || order.goods?.name || 'General',
+    // What the load is, as the customer named it; the category is extra detail.
+    goodsType: order.goods?.name?.trim() || order.goods?.category || 'General',
+    goodsCategory: order.goods?.name?.trim() ? order.goods?.category || undefined : undefined,
     weight: Number(order.goods?.weight),
     vehicleRequired: vehicleClass.vehicleType,
     pickup: place(order.pickup),

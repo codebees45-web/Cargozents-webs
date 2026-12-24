@@ -12,6 +12,7 @@ import { ErrorState } from '../components/ui/ScreenStates';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import { ACTIVE, CLOSED } from '../hooks/useDriverJobs';
+import { goodsText } from '../utils/goods';
 
 const formatDate = (d, lng) =>
   new Date(d).toLocaleDateString(lng === 'en' ? 'en-IN' : lng, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -101,7 +102,7 @@ export default function DriverTrips() {
                               {s.pickup?.city} → {s.drop?.city}
                             </p>
                             <p className="mt-0.5 text-sm text-muted">
-                              {s.goodsType} · {Number(s.weight || 0).toLocaleString('en-IN')} kg · {formatDate(s.updatedAt, i18n.language)}
+                              {goodsText(t, s)} · {Number(s.weight || 0).toLocaleString('en-IN')} kg · {formatDate(s.updatedAt, i18n.language)}
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <StatusBadge status={s.status} />

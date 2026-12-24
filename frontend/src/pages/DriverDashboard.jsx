@@ -14,6 +14,7 @@ import useIncomingCalls from '../hooks/useIncomingCalls';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import { flash } from '../utils/flash';
+import { goodsText } from '../utils/goods';
 
 /** Driver home: go online, see the current trip, answer trip requests. */
 export default function DriverDashboard() {
@@ -191,7 +192,7 @@ export default function DriverDashboard() {
                         </span>
                         <span className="mt-0.5 block truncate text-sm text-muted">
                           {[
-                            `${r.shipment.goodsType} · ${Number(r.shipment.weight || 0).toLocaleString('en-IN')} kg`,
+                            `${goodsText(t, r.shipment)} · ${Number(r.shipment.weight || 0).toLocaleString('en-IN')} kg`,
                             typeof r.distanceToPickupKm === 'number' ? t('driver.toPickup', { km: r.distanceToPickupKm }) : null,
                           ]
                             .filter(Boolean)

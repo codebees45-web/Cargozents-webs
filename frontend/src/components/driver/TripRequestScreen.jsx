@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X, CircleDot, MapPin, Package, CalendarClock, Truck, Navigation, Loader2 } from 'lucide-react';
+import { goodsText } from '../../utils/goods';
 
 const Row = ({ icon: Icon, label, value }) => (
   <div className="flex items-start gap-3 py-3">
@@ -118,7 +119,7 @@ export default function TripRequestScreen({ request, onAccept, onReject, onClose
           <div className="mt-2 divide-y divide-primary/10">
             <Row icon={CircleDot} label={t('driver.pickupStop')} value={[s.pickup?.city, s.pickup?.address].filter(Boolean).join(' · ')} />
             <Row icon={MapPin} label={t('driver.dropStop')} value={[s.drop?.city, s.drop?.address].filter(Boolean).join(' · ')} />
-            <Row icon={Package} label={t('driver.load')} value={`${s.goodsType} · ${Number(s.weight || 0).toLocaleString('en-IN')} kg`} />
+            <Row icon={Package} label={t('driver.load')} value={`${goodsText(t, s)} · ${Number(s.weight || 0).toLocaleString('en-IN')} kg`} />
             {s.scheduledDate && <Row icon={CalendarClock} label={t('driver.pickupTime')} value={formatWhen(s.scheduledDate, i18n.language)} />}
             {request.registrationNumber && <Row icon={Truck} label={t('driver.truck')} value={request.registrationNumber} />}
           </div>

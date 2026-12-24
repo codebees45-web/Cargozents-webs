@@ -21,6 +21,7 @@ const {
   getFleetDensity,
   getPayouts,
   processPayout,
+  markShipmentPaid,
 } = require('../controllers/adminController');
 
 const { getSettings, updateSettings } = require('../controllers/settingsController');
@@ -59,6 +60,7 @@ router.patch('/documents/:id/review', reviewDocument);
 router.patch('/documents/bulk-review', bulkReviewDocuments);
 
 router.get('/shipments', getShipments);
+router.patch('/shipments/:id/payment', markShipmentPaid);
 router.get('/fleet-density', getFleetDensity);
 
 router.get('/analytics/overview', getAnalyticsOverview);

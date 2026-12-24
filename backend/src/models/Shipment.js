@@ -64,6 +64,8 @@ const shipmentSchema = new mongoose.Schema(
     },
 
     goodsType: { type: String, required: true },
+    // Optional extra detail, e.g. 'Food Grains' for 'Rice bags'.
+    goodsCategory: { type: String },
     weight: { type: Number, required: true }, // kg
     volume: { type: Number }, // cubic meters, optional
 
@@ -100,6 +102,10 @@ const shipmentSchema = new mongoose.Schema(
       enum: ['buyer', 'shipper'],
       default: 'shipper',
     },
+    // A shipper's payment is recorded by an admin (freight bookings are paid
+    // online through their order instead).
+    deliveryPaidAt: { type: Date, default: null },
+    deliveryPaymentMarkedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 
     // Lifecycle: request -> admin assigns driver -> driver accepts ->
     // pickup -> delivery

@@ -369,6 +369,15 @@ describe('Verification documents are private', () => {
 });
 
 describe('Driver withdrawals', () => {
+  const savedRate = process.env.PLATFORM_COMMISSION_PERCENT;
+  beforeEach(() => {
+    process.env.PLATFORM_COMMISSION_PERCENT = '0';
+  });
+  afterEach(() => {
+    if (savedRate === undefined) delete process.env.PLATFORM_COMMISSION_PERCENT;
+    else process.env.PLATFORM_COMMISSION_PERCENT = savedRate;
+  });
+
   it('creates only one payout from simultaneous requests on a ₹1,000 balance', async () => {
     const shipper = await makeUser('shipper');
     const driver = await makeUser('driver');
@@ -384,6 +393,7 @@ describe('Driver withdrawals', () => {
       scheduledDate: new Date(),
       finalPrice: 1000,
       status: 'delivered',
+      deliveryPaymentStatus: 'paid',
     });
 
     const results = await Promise.all(

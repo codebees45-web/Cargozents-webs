@@ -3,6 +3,7 @@ const Vehicle = require('../models/Vehicle');
 const Document = require('../models/Document');
 const Shipment = require('../models/Shipment');
 const Payout = require('../models/Payout');
+const { commissionPercent, deliveredTrips, withdrawnSoFar, summarize } = require('../utils/driverEarnings');
 
 /**
  * POST /api/drivers/vehicles
@@ -245,61 +246,56 @@ const stopSharingLocation = async (req, res, next) => {
 
 /**
  * GET /api/drivers/wallet
- * Computes the driver's earnings from delivered shipments. There's no
- * separate ledger/payout model yet, so this is derived directly from
- * Shipment.finalPrice on delivered loads — the full amount is treated as
- * the driver's credited earning for that trip. Swap this out for a real
- * ledger (with commission splits, payouts, etc.) if that's ever added.
+ * The driver's share of each delivered trip (price minus GST, minus the
+ * platform commission), split into what the customer has paid for, which
+ * can be withdrawn, and what is waiting for customer payment. See
+ * utils/driverEarnings.js. While PLATFORM_COMMISSION_PERCENT isn't set the
+ * amounts are null and `ratesSet` is false.
  */
 const getWallet = async (req, res, next) => {
   try {
-    const deliveredShipments = await Shipment.find({
-      assignedDriver: req.user._id,
-      status: 'delivered',
-    }).sort({ updatedAt: -1 });
+    const percent = commissionPercent();
+    const trips = await deliveredTrips(req.user._id);
+    const withdrawn = await withdrawnSoFar(req.user._id);
+    const sum = summarize(trips, percent, withdrawn);
 
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
+    let thisMonth = 0;
 
-    let totalEarnings = 0;
-    let thisMonthEarnings = 0;
-
-    const transactions = deliveredShipments.map((s) => {
-      const amount = s.finalPrice ?? s.estimatedPrice ?? 0;
-      const deliveredEntry = [...s.trackingHistory].reverse().find((t) => t.status === 'delivered');
+    const transactions = sum.rows.map(({ s, e }) => {
+      const deliveredEntry = [...s.trackingHistory].reverse().find((h) => h.status === 'delivered');
       const deliveredAt = deliveredEntry?.timestamp || s.updatedAt;
-
-      totalEarnings += amount;
-      if (deliveredAt >= startOfMonth) thisMonthEarnings += amount;
-
+      if (e.paid && e.share != null && deliveredAt >= startOfMonth) thisMonth += e.share;
       return {
         shipmentId: s._id,
-        amount,
+        amount: e.share,
+        price: e.price,
+        gst: e.gst,
+        commission: e.commission,
+        paid: e.paid,
         route: `${s.pickup?.city} → ${s.drop?.city}`,
         goodsType: s.goodsType,
+        goodsCategory: s.goodsCategory,
         isBackhaulMatch: s.isBackhaulMatch,
         deliveredAt,
       };
     });
 
-    const pastPayouts = await Payout.find({
-      driver: req.user._id,
-      status: { $ne: 'rejected' }
-    });
-
-    const totalWithdrawn = pastPayouts.reduce((sum, p) => sum + p.amount, 0);
-    const availableBalance = totalEarnings - totalWithdrawn;
-
     res.status(200).json({
       success: true,
       wallet: {
-        totalEarnings,
-        thisMonthEarnings,
-        availableBalance,
-        completedTrips: deliveredShipments.length,
+        ratesSet: percent != null,
+        commissionPercent: percent,
+        totalEarnings: sum.paidTotal,
+        thisMonthEarnings: percent == null ? null : Math.round(thisMonth * 100) / 100,
+        waitingForPayment: sum.waitingTotal,
+        waitingTrips: sum.waitingTrips,
+        availableBalance: sum.available,
+        completedTrips: trips.length,
         transactions,
-        payouts: await Payout.find({ driver: req.user._id }).sort({ createdAt: -1 })
+        payouts: await Payout.find({ driver: req.user._id }).sort({ createdAt: -1 }),
       },
     });
   } catch (err) {
@@ -340,20 +336,16 @@ const requestPayout = async (req, res, next) => {
   }
 
   try {
-    // Recalculate available balance to prevent over-withdrawal
-    const deliveredShipments = await Shipment.find({
-      assignedDriver: req.user._id,
-      status: 'delivered',
-    });
-
-    const totalEarnings = deliveredShipments.reduce((sum, s) => sum + (s.finalPrice ?? s.estimatedPrice ?? 0), 0);
-
-    const pastPayouts = await Payout.find({
-      driver: req.user._id,
-      status: { $ne: 'rejected' }
-    });
-    const totalWithdrawn = pastPayouts.reduce((sum, p) => sum + p.amount, 0);
-    const availableBalance = totalEarnings - totalWithdrawn;
+    // Only trips the customer has paid for count, at the driver's share.
+    const percent = commissionPercent();
+    if (percent == null) {
+      return res.status(503).json({
+        success: false,
+        message: 'Withdrawals are paused until the platform commission is set.',
+      });
+    }
+    const trips = await deliveredTrips(req.user._id);
+    const availableBalance = summarize(trips, percent, await withdrawnSoFar(req.user._id)).available;
 
     if (amount > availableBalance) {
       return res.status(400).json({ success: false, message: 'Insufficient available balance' });
