@@ -56,7 +56,7 @@ const run = async () => {
       const user = await User.findOneAndUpdate(
         { email: email.toLowerCase().trim() },
         { role, isApproved: true, isSuspended: false },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!user) {

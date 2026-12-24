@@ -1,7 +1,7 @@
 const FormSelect = ({ label, value, onChange, name, options, required = true, placeholder = 'Select…' }) => {
   return (
     <label className="block">
-      <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</span>
+      <span className="font-mono-ls text-xs tracking-wide text-muted">{label}</span>
       <select
         name={name}
         value={value}

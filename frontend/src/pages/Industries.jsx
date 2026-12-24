@@ -21,7 +21,7 @@ const Industries = () => {
         {industries.map((item) => (
           <div key={item.nameKey} className="rounded-2xl border border-primary/10 bg-secondary/40 p-6">
             <h2 className="font-display text-lg font-semibold text-primary">{t(item.nameKey)}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#5B7A70]">{t(item.bodyKey)}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{t(item.bodyKey)}</p>
           </div>
         ))}
       </div>

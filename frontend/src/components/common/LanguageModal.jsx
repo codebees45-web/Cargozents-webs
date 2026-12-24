@@ -74,7 +74,7 @@ const LanguageModal = ({ isOpen, onClose }) => {
                     {lang.label}
                   </span>
                   <span
-                    className={`text-[11px] ${
+                    className={`text-xs ${
                       isActive ? 'text-accent font-semibold' : 'text-muted'
                     }`}
                   >

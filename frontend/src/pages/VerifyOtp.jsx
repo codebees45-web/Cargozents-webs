@@ -47,7 +47,7 @@ const VerifyOtp = () => {
   if (!userId) {
     return (
       <AuthLayout eyebrow="VERIFY" title={t('dashboard:auto.nothingtoverify', "Nothing to verify")}>
-        <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.startby', "Start by")}<Link to="/signup" className="text-primary hover:underline">creating an account</Link>.
+        <p className="text-sm text-muted">{t('dashboard:auto.startby', "Start by")}<Link to="/signup" className="text-primary hover:underline">creating an account</Link>.
         </p>
       </AuthLayout>
     );

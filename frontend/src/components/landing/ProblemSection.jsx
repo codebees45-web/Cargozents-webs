@@ -33,7 +33,7 @@ const ProblemSection = () => {
             <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#FF6B6B]/10 text-[#FF6B6B]">
               <Truck className="h-6 w-6" />
             </div>
-            <span className="block font-mono-ls text-[11px] tracking-[0.15em] text-[#FF6B6B]">
+            <span className="block font-mono-ls text-xs tracking-[0.15em] text-[#FF6B6B]">
               {t('problem.without.label')}
             </span>
             <h3 className="mt-3 font-display text-xl font-semibold text-primary">
@@ -51,7 +51,7 @@ const ProblemSection = () => {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3 + (i * 0.15), type: 'spring', stiffness: 100 }}
-                  className="flex gap-3 text-sm leading-relaxed text-[#5B7A70] dark:text-muted"
+                  className="flex gap-3 text-sm leading-relaxed text-muted dark:text-muted"
                 >
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF6B6B]" />
                   {line}
@@ -80,7 +80,7 @@ const ProblemSection = () => {
             <div className="relative z-10 mb-6 inline-flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
               <PackageSearch className="h-6 w-6" />
             </div>
-            <span className="relative z-10 block font-mono-ls text-[11px] tracking-[0.15em] text-success">
+            <span className="relative z-10 block font-mono-ls text-xs tracking-[0.15em] text-success">
               {t('problem.with.label')}
             </span>
             <h3 className="relative z-10 mt-3 font-display text-xl font-semibold text-primary">
@@ -98,7 +98,7 @@ const ProblemSection = () => {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.4 + (i * 0.15), type: 'spring', stiffness: 100 }}
-                  className="flex gap-3 text-sm leading-relaxed text-[#5B7A70] dark:text-muted"
+                  className="flex gap-3 text-sm leading-relaxed text-muted dark:text-muted"
                 >
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
                   {line}

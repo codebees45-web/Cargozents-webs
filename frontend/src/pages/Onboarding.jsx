@@ -64,14 +64,14 @@ const PhotoUpload = ({ label, value, onChange, round = true }) => {
 
   return (
     <div>
-      <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</span>
+      <span className="font-mono-ls text-xs tracking-wide text-muted">{label}</span>
       <input ref={inputRef} type="file" accept="image/*" onChange={handlePick} className="hidden" />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handlePick} className="hidden" />
       <div className="mt-1.5 flex flex-wrap items-center gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className={`flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-dashed border-primary/25 bg-secondary/40 text-[10px] text-[#5B7A70] transition hover:border-primary/50 ${
+          className={`flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-dashed border-primary/25 bg-secondary/40 text-xs text-muted transition hover:border-primary/50 ${
             round ? 'rounded-full' : 'rounded-lg'
           }`}
         >
@@ -100,13 +100,13 @@ const PhotoUpload = ({ label, value, onChange, round = true }) => {
           )}
         </div>
       </div>
-      {error && <p className="mt-1 text-[11px] text-danger">{error}</p>}
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 };
 
 const SectionLabel = ({ children }) => (
-  <p className="font-mono-ls text-[11px] tracking-wide text-primary">{children}</p>
+  <p className="font-mono-ls text-xs tracking-wide text-primary">{children}</p>
 );
 
 const BuyerForm = ({ photo, setPhoto, data, setData, t }) => (
@@ -148,7 +148,7 @@ const ShipperForm = ({ photo, setPhoto, data, setData, t }) => {
     <>
       <PhotoUpload label={t('onboarding:shipper.logo', 'BUSINESS LOGO / PHOTO')} value={photo} onChange={setPhoto} round={false} />
       <div>
-        <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('onboarding:shipper.whatYouDo', "WHAT YOU'LL DO")}</span>
+        <span className="font-mono-ls text-xs tracking-wide text-muted">{t('onboarding:shipper.whatYouDo', "WHAT YOU'LL DO")}</span>
         <select
           value={data.shipperMode}
           onChange={(e) => setData({ ...data, shipperMode: e.target.value })}
@@ -190,7 +190,7 @@ const DriverForm = ({ photo, setPhoto, license, setLicense, idProof, setIdProof,
       <PhotoUpload label={t('onboarding:driver.licensePhoto', 'LICENSE PHOTO')} value={license} onChange={setLicense} round={false} />
       <PhotoUpload label={t('onboarding:driver.idProof', 'ID PROOF (AADHAAR/VOTER ID)')} value={idProof} onChange={setIdProof} round={false} />
     </div>
-    <p className="text-[11px] text-[#5B7A70]">
+    <p className="text-xs text-muted">
       {t('onboarding:driver.vehicleNote', "You can register your vehicle separately from Documents once you're on your dashboard.")}
     </p>
   </>

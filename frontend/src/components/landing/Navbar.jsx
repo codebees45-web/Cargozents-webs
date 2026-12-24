@@ -16,7 +16,7 @@ const ThemeToggle = () => {
       className="relative flex h-8 w-14 items-center rounded-full border border-primary/20 bg-secondary/60 px-1 transition"
     >
       <span
-        className={`flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] transition-transform ${
+        className={`flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs transition-transform ${
           isDark ? 'translate-x-6' : 'translate-x-0'
         }`}
       >

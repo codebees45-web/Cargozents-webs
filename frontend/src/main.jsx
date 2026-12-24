@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { MotionConfig } from 'framer-motion';
 import App from './App.jsx';
+import RouteFallback from './components/common/RouteFallback';
 import { ThemeProvider } from './context/ThemeContext'; // Import our global theme engine
 import 'leaflet/dist/leaflet.css';
 import './styles/index.css'; // Keep your correct CSS path!
@@ -19,7 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
-      <React.Suspense fallback={<div className="flex min-h-[100dvh] items-center justify-center bg-background text-primary">Loading...</div>}>
+      <React.Suspense fallback={<RouteFallback />}>
         <App />
       </React.Suspense>
       </MotionConfig>

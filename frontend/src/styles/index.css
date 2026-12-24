@@ -9,6 +9,7 @@
   --color-background: 255 255 255; /* #FFFFFF */
   --color-muted: 79 107 98;        /* #4F6B62 — 5.2:1 on #EEF4F1, 5.8:1 on white */
   --color-danger: 185 28 28;       /* #B91C1C — 6.5:1 on white */
+  --color-navy: 15 47 40;          /* #0F2F28 — text on accent, both modes */
   --color-warning: 245 158 11;     /* #F59E0B — fills and borders, not text */
   --color-border: 218 226 222;     
   --color-input: 244 247 245;      

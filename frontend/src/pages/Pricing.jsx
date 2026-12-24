@@ -34,14 +34,14 @@ const Pricing = () => {
               plan.highlight ? 'border-primary bg-secondary' : 'border-primary/10'
             }`}
           >
-            <p className="font-mono-ls text-[11px] tracking-wide text-primary">
+            <p className="font-mono-ls text-xs tracking-wide text-primary">
               {t(plan.nameKey).toUpperCase()}
             </p>
             <p className="mt-3 font-display text-3xl font-bold text-primary">{t(plan.priceKey)}</p>
-            <p className="text-xs text-[#5B7A70]">{t(plan.detailKey)}</p>
+            <p className="text-xs text-muted">{t(plan.detailKey)}</p>
             <ul className="mt-6 space-y-3">
               {plan.features.map((fKey) => (
-                <li key={fKey} className="flex gap-2 text-sm text-[#5B7A70]">
+                <li key={fKey} className="flex gap-2 text-sm text-muted">
                   <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
                   {t(fKey)}
                 </li>
@@ -51,7 +51,7 @@ const Pricing = () => {
         ))}
       </div>
 
-      <p className="mt-10 text-xs text-[#5B7A70]">
+      <p className="mt-10 text-xs text-muted">
         {t('note')}
       </p>
     </MarketingLayout>

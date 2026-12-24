@@ -103,11 +103,11 @@ export default function Notifications() {
                     {notification.title}
                   </h3>
 
-                  <p className="mt-2 text-[#5B7A70]">
+                  <p className="mt-2 text-muted">
                     {notification.message}
                   </p>
 
-                  <p className="mt-3 text-xs text-[#5B7A70]">
+                  <p className="mt-3 text-xs text-muted">
                     {notification.time}
                   </p>
 
@@ -130,7 +130,7 @@ export default function Notifications() {
                 No Notifications Found
               </h3>
 
-              <p className="mt-2 text-[#5B7A70]">
+              <p className="mt-2 text-muted">
                 There are no notifications matching your search.
               </p>
 

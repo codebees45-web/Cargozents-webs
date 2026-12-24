@@ -68,7 +68,6 @@ const TrackingMap = ({ tracking, className = '', emptyMessage }) => {
       markers={markers}
       route={route}
       routeDashed
-      routeColor="#00C864"
       height="400px"
       className={className}
       zoom={12}

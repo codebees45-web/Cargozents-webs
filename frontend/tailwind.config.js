@@ -17,7 +17,7 @@ export default {
         background: 'rgb(var(--color-background) / <alpha-value>)',
         muted: 'rgb(var(--color-muted) / <alpha-value>)',
         
-        navy: '#0F2F28',
+        navy: 'rgb(var(--color-navy) / <alpha-value>)',
         coral: '#FF6B6B',
         mint: '#E6F9F0',
 

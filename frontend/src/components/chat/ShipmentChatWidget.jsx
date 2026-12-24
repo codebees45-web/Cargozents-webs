@@ -119,7 +119,7 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false, open, onOpenChang
               </div>
               <div>
                 <h3 className="text-sm font-bold text-primary">Shipment Chat</h3>
-                <p className="text-[10px] text-primary/60">Real-time messaging</p>
+                <p className="text-xs text-primary/60">Real-time messaging</p>
               </div>
             </div>
             <button 
@@ -148,7 +148,7 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false, open, onOpenChang
                   const isMine = msg.sender?._id === user?._id || msg.sender === user?._id;
                   return (
                     <div key={msg._id || idx} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                      <span className="mb-1 text-[10px] text-primary/50">
+                      <span className="mb-1 text-xs text-primary/50">
                         {isMine ? 'You' : msg.sender?.name || 'User'} • {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                       <div className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm shadow-sm ${
@@ -201,7 +201,7 @@ const ShipmentChatWidget = ({ shipmentId, defaultOpen = false, open, onOpenChang
         )}
         
         {!isOpen && unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 w-5 animate-bounce items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#0A110E]">
+          <span className="absolute -right-1 -top-1 flex h-5 w-5 animate-bounce items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#0A110E]">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}

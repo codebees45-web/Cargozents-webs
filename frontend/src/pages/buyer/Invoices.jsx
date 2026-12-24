@@ -60,7 +60,7 @@ export default function Invoices() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold text-primary truncate">{invoice.invoiceNo}</p>
-                  <p className="text-xs text-[#5B7A70] truncate">Order: {invoice.orderId} · {invoice.date}</p>
+                  <p className="text-xs text-muted truncate">Order: {invoice.orderId} · {invoice.date}</p>
                 </div>
                 <span className="shrink-0 bg-success/10 text-success rounded-md px-2.5 py-1 text-xs font-medium">
                   {invoice.status}

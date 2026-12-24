@@ -58,7 +58,7 @@ const startOffer = async (shipmentId, now = new Date()) => {
   const started = await Shipment.findOneAndUpdate(
     { _id: shipmentId, status: 'requested', 'offer.startedAt': null, 'offer.releaseAt': { $lte: now } },
     { $set: { 'offer.startedAt': now, 'offer.radiusKm': FIRST_RADIUS_KM } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (started) await notifyDrivers(started, FIRST_RADIUS_KM);
   return started;
@@ -93,7 +93,7 @@ const runOfferTick = async (now = new Date()) => {
       const widened = await Shipment.findOneAndUpdate(
         { _id, status: 'requested', 'offer.radiusKm': { $lt: step.km } },
         { $set: { 'offer.radiusKm': step.km } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (widened) {
         result.widened += 1;
@@ -111,7 +111,7 @@ const runOfferTick = async (now = new Date()) => {
     const escalated = await Shipment.findOneAndUpdate(
       { _id, status: 'requested', needsAdmin: false },
       { $set: { needsAdmin: true, escalatedAt: now } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (escalated) {
       result.escalated += 1;

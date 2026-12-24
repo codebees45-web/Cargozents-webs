@@ -318,18 +318,18 @@ const BuyerCheckout = () => {
             ₹{placedOrder.productTotal} · Paying via {placedOrder.productPaymentMethod?.toUpperCase()}
           </p>
           {placedOrder.couponCode && (
-            <p className="mt-1 font-mono-ls text-[10px] text-success">
+            <p className="mt-1 font-mono-ls text-xs text-success">
               {placedOrder.couponCode} APPLIED · SAVED ₹{placedOrder.discountAmount}
             </p>
           )}
           <div className="mt-6 flex justify-center gap-3">
             <button
               onClick={() => navigate('/buyer/orders')}
-              className="rounded-full bg-primary px-5 py-2 font-mono-ls text-[11px] text-white transition hover:bg-primary/90"
+              className="rounded-full bg-primary px-5 py-2 font-mono-ls text-xs text-white transition hover:bg-primary/90"
             >{t('dashboard:auto.viewmyorders', "VIEW MY ORDERS")}</button>
             <button
               onClick={() => navigate('/buyer/dashboard')}
-              className="rounded-full border border-primary/15 px-5 py-2 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
+              className="rounded-full border border-primary/15 px-5 py-2 font-mono-ls text-xs text-primary/70 transition hover:border-primary/40"
             >{t('dashboard:auto.continuebrowsin', "CONTINUE BROWSING")}</button>
           </div>
         </div>
@@ -352,7 +352,7 @@ const BuyerCheckout = () => {
                 disabled={!canJump}
                 onClick={() => canJump && setStep(i)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`flex h-8 w-8 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full font-mono-ls text-[11px] font-bold transition ${
+                className={`flex h-8 w-8 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full font-mono-ls text-xs font-bold transition ${
                   i <= step ? 'bg-primary text-white' : 'border border-primary/20 text-muted/60'
                 } ${canJump ? 'cursor-pointer hover:ring-2 hover:ring-primary/30' : 'cursor-default'}`}
               >
@@ -362,7 +362,7 @@ const BuyerCheckout = () => {
                 type="button"
                 disabled={!canJump}
                 onClick={() => canJump && setStep(i)}
-                className={`${isCurrent ? 'inline' : 'hidden sm:inline'} truncate font-mono-ls text-[10px] tracking-wide ${i <= step ? 'text-primary' : 'text-muted/50'} ${
+                className={`${isCurrent ? 'inline' : 'hidden sm:inline'} truncate font-mono-ls text-xs tracking-wide ${i <= step ? 'text-primary' : 'text-muted/50'} ${
                   canJump ? 'cursor-pointer hover:underline' : 'cursor-default'
                 }`}
               >
@@ -387,7 +387,7 @@ const BuyerCheckout = () => {
                 <li key={item.product} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-sm font-semibold text-primary">{item.name}</p>
-                    <p className="font-mono-ls text-[11px] text-muted">₹{item.price} / {item.unit}</p>
+                    <p className="font-mono-ls text-xs text-muted">₹{item.price} / {item.unit}</p>
                   </div>
                   <QuantityStepper
                     quantity={item.quantity}
@@ -413,11 +413,11 @@ const BuyerCheckout = () => {
           <div className="space-y-4">
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
               <div className="flex items-center justify-between">
-                <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('dashboard:auto.deliveryaddress', "DELIVERY ADDRESS")}</h3>
+                <h3 className="font-mono-ls text-xs tracking-wide text-primary">{t('dashboard:auto.deliveryaddress', "DELIVERY ADDRESS")}</h3>
                 <button
                   type="button"
                   onClick={useMyLocation}
-                  className="font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
+                  className="font-mono-ls text-xs text-primary/70 hover:text-primary hover:underline"
                 >
                   {locating ? 'LOCATING…' : 'USE MY LOCATION'}
                 </button>
@@ -432,7 +432,7 @@ const BuyerCheckout = () => {
                     placeholder={t('dashboard:auto.starttypingyour', "Start typing your flat / street / area…")}
                   />
                   {address.lat !== '' && address.lng !== '' && (
-                    <p className="mt-1 font-mono-ls text-[10px] text-success">LOCATION PINPOINTED ✓</p>
+                    <p className="mt-1 font-mono-ls text-xs text-success">LOCATION PINPOINTED ✓</p>
                   )}
                 </div>
                 <FormInput
@@ -517,7 +517,7 @@ const BuyerCheckout = () => {
             </div>
 
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{t('dashboard:auto.promocode', "PROMO CODE")}</h3>
+              <h3 className="font-mono-ls text-xs tracking-wide text-primary">{t('dashboard:auto.promocode', "PROMO CODE")}</h3>
               {appliedCoupon ? (
                 <div className="mt-3 flex items-center justify-between rounded-lg border border-success/30 bg-success/5 px-4 py-2.5">
                   <p className="text-sm text-primary/90">
@@ -526,7 +526,7 @@ const BuyerCheckout = () => {
                   <button
                     type="button"
                     onClick={removeCoupon}
-                    className="font-mono-ls text-[10px] text-primary/60 hover:text-danger hover:underline"
+                    className="font-mono-ls text-xs text-primary/60 hover:text-danger hover:underline"
                   >{t('dashboard:auto.remove', "REMOVE")}</button>
                 </div>
               ) : (
@@ -541,7 +541,7 @@ const BuyerCheckout = () => {
                   <button
                     type="button"
                     onClick={applyCoupon}
-                    className="shrink-0 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/20 px-5 py-2.5 font-mono-ls text-[11px] text-primary transition hover:border-primary hover:bg-primary/5"
+                    className="shrink-0 min-h-[44px] sm:min-h-0 rounded-lg border border-primary/20 px-5 py-2.5 font-mono-ls text-xs text-primary transition hover:border-primary hover:bg-primary/5"
                   >{t('dashboard:auto.apply', "APPLY")}</button>
                 </div>
               )}
@@ -571,7 +571,7 @@ const BuyerCheckout = () => {
         {step === 3 && (
           <div className="space-y-4">
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <p className="font-mono-ls text-[11px] text-primary">ITEMS ({totalItems})</p>
+              <p className="font-mono-ls text-xs text-primary">ITEMS ({totalItems})</p>
               <ul className="mt-2 space-y-1">
                 {cart.items.map((item) => (
                   <li key={item.product} className="flex justify-between text-sm text-primary/90">
@@ -598,7 +598,7 @@ const BuyerCheckout = () => {
               </div>
             </div>
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <p className="font-mono-ls text-[11px] text-primary">{t('dashboard:auto.deliverto', "DELIVER TO")}</p>
+              <p className="font-mono-ls text-xs text-primary">{t('dashboard:auto.deliverto', "DELIVER TO")}</p>
               <p className="mt-1 text-sm text-primary/90">
                 {address.line1}, {address.city}, {address.state} — {address.pincode}
               </p>
@@ -607,7 +607,7 @@ const BuyerCheckout = () => {
               </p>
             </div>
             <div className="rounded-xl border border-primary/10 bg-secondary/10 p-5">
-              <p className="font-mono-ls text-[11px] text-primary">{t('dashboard:auto.payment', "PAYMENT")}</p>
+              <p className="font-mono-ls text-xs text-primary">{t('dashboard:auto.payment', "PAYMENT")}</p>
               <p className="mt-1 text-sm text-primary/90">
                 {PAYMENT_METHODS.find((m) => m.value === paymentMethod)?.label}
               </p>
@@ -619,7 +619,7 @@ const BuyerCheckout = () => {
         <div className="sticky bottom-16 sm:static z-20 mt-6 flex flex-wrap justify-between gap-3 bg-background/95 backdrop-blur-sm py-3 sm:py-0 sm:bg-transparent">
           <button
             onClick={() => (step === 0 ? navigate('/buyer/dashboard') : goBack())}
-            className="min-h-[44px] rounded-full border border-primary/15 px-5 py-2.5 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
+            className="min-h-[44px] rounded-full border border-primary/15 px-5 py-2.5 font-mono-ls text-xs text-primary/70 transition hover:border-primary/40"
           >
             {step === 0 ? 'BACK TO SHOP' : 'BACK'}
           </button>
@@ -627,7 +627,7 @@ const BuyerCheckout = () => {
             <button
               onClick={goNext}
               disabled={geocoding}
-              className="min-h-[44px] flex-1 sm:flex-initial rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className="min-h-[44px] flex-1 sm:flex-initial rounded-full bg-primary px-6 py-2.5 font-mono-ls text-xs text-white transition hover:bg-primary/90 disabled:opacity-50"
             >
               {geocoding ? 'RESOLVING ADDRESS…' : 'CONTINUE'}
             </button>
@@ -635,7 +635,7 @@ const BuyerCheckout = () => {
             <button
               onClick={placeOrder}
               disabled={placing}
-              className="min-h-[44px] flex-1 sm:flex-initial rounded-full bg-primary px-6 py-2.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90 disabled:opacity-50"
+              className="min-h-[44px] flex-1 sm:flex-initial rounded-full bg-primary px-6 py-2.5 font-mono-ls text-xs text-white transition hover:bg-primary/90 disabled:opacity-50"
             >
               {placing ? 'PLACING ORDER…' : `PLACE ORDER · ₹${payableTotal}`}
             </button>

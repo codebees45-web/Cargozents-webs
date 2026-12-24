@@ -68,7 +68,7 @@ const retrain = async (trainedBy = null) => {
         trainedAt: model.trainedAt,
         trainedBy,
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   }
 

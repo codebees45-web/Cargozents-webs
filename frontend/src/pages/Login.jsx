@@ -97,7 +97,7 @@ const Login = () => {
           )}
 
           <div className="flex items-center justify-between text-xs">
-            <Link to="/forgot-password" className="text-[#5B7A70] hover:text-primary">
+            <Link to="/forgot-password" className="text-muted hover:text-primary">
               {t('login.forgotPassword')}
             </Link>
           </div>
@@ -110,7 +110,7 @@ const Login = () => {
             {loading ? t('login.loggingIn') : t('login.loginButton')}
           </button>
 
-          <p className="text-center text-xs text-[#5B7A70]">
+          <p className="text-center text-xs text-muted">
             {t('login.noAccount')}{' '}
             <Link to="/signup" className="text-primary hover:underline">
               {t('login.signUpLink')}

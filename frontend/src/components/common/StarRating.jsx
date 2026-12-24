@@ -29,7 +29,7 @@ const StarRating = ({ value = 0, onChange, size = 'text-lg', showValue = false }
         </button>
       ))}
       {showValue && (
-        <span className="ml-1 font-mono-ls text-[11px] text-[#5B7A70]">{value ? value.toFixed(1) : 'No ratings yet'}</span>
+        <span className="ml-1 font-mono-ls text-xs text-muted">{value ? value.toFixed(1) : 'No ratings yet'}</span>
       )}
     </div>
   );

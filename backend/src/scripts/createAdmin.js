@@ -47,7 +47,7 @@ const run = async () => {
         // isVerified: login refuses unverified accounts, and an admin made
         // from the command line never goes through e-mail/OTP verification.
         { role: 'admin', isApproved: true, isSuspended: false, isVerified: true },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!user) {

@@ -33,7 +33,7 @@ export default function AgencySupport() {
       {/* 🟢 CLEAN INTERIOR VIEW HEADING BLOCK */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-primary">{t('dashboard:auto.supporthelpdesk', "Support Help Desk")}</h1>
-        <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.getassistancewi', "Get assistance with your fleet loads, tracking updates, or account issues.")}</p>
+        <p className="text-sm text-muted">{t('dashboard:auto.getassistancewi', "Get assistance with your fleet loads, tracking updates, or account issues.")}</p>
       </div>
 
       {showSuccess && (
@@ -50,7 +50,7 @@ export default function AgencySupport() {
           
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">{t('dashboard:auto.subject', "Subject")}</label>
+              <label className="block text-[13px] font-semibold text-muted mb-2">{t('dashboard:auto.subject', "Subject")}</label>
               <input
                 type="text"
                 name="subject"
@@ -63,7 +63,7 @@ export default function AgencySupport() {
             </div>
 
             <div>
-              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">{t('dashboard:auto.category', "Category")}</label>
+              <label className="block text-[13px] font-semibold text-muted mb-2">{t('dashboard:auto.category', "Category")}</label>
               <div className="relative">
                 <select
                   name="category"
@@ -76,7 +76,7 @@ export default function AgencySupport() {
                   <option value="Payments">Payments & Billing</option>
                   <option value="App Bug">{t('dashboard:auto.reportabug', "Report a Bug")}</option>
                 </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#5B7A70]">
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-muted">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                   </svg>
@@ -85,7 +85,7 @@ export default function AgencySupport() {
             </div>
 
             <div>
-              <label className="block text-[13px] font-semibold text-[#5B7A70] mb-2">Message / Details</label>
+              <label className="block text-[13px] font-semibold text-muted mb-2">Message / Details</label>
               <textarea
                 name="message"
                 rows="5"
@@ -115,7 +115,7 @@ export default function AgencySupport() {
         <div className="space-y-6">
           <div className="bg-secondary/10 rounded-xl border border-primary/10 p-6 shadow-sm">
             <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-3">{t('dashboard:auto.directcontact', "Direct Contact")}</h3>
-            <p className="text-xs text-[#5B7A70] mb-4">{t('dashboard:auto.needurgentopera', "Need urgent operational tracking support regarding an active vehicle dispatch?")}</p>
+            <p className="text-xs text-muted mb-4">{t('dashboard:auto.needurgentopera', "Need urgent operational tracking support regarding an active vehicle dispatch?")}</p>
             <div className="text-sm font-semibold text-accent space-y-1">
               <div>📞 +91 99401 79070</div>
               <div>✉️ support@cargozents.com</div>
@@ -124,7 +124,7 @@ export default function AgencySupport() {
 
           <div className="bg-secondary/10 rounded-xl border border-primary/10 p-6 shadow-sm">
             <h3 className="text-sm font-bold text-primary uppercase tracking-wider mb-3">{t('dashboard:auto.responsetime', "Response Time")}</h3>
-            <p className="text-xs text-[#5B7A70] leading-relaxed">{t('dashboard:auto.standardoperati', "Standard operational tickets are assigned within")}<span className="font-semibold text-primary">15-30 minutes</span>. Urgent backhaul assignment updates are handled live via line dispatch.
+            <p className="text-xs text-muted leading-relaxed">{t('dashboard:auto.standardoperati', "Standard operational tickets are assigned within")}<span className="font-semibold text-primary">15-30 minutes</span>. Urgent backhaul assignment updates are handled live via line dispatch.
             </p>
           </div>
         </div>

@@ -111,7 +111,7 @@ export default function PaymentHistory() {
                       <p className="text-xs text-[#8AA399] truncate">Order {payment.orderId} · {payment.date}</p>
                     </div>
                     <span
-                      className="inline-flex shrink-0 items-center justify-center rounded-md px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider select-none"
+                      className="inline-flex shrink-0 items-center justify-center rounded-md px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider select-none"
                       style={{
                         backgroundColor: styleConfig.bg,
                         color: styleConfig.text,

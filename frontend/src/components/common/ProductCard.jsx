@@ -61,12 +61,12 @@ const ProductCard = ({ product }) => {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-display text-sm font-semibold text-primary">{product.name}</p>
-          <p className="mt-0.5 truncate font-mono-ls text-[10px] tracking-wide text-muted/80">
+          <p className="mt-0.5 truncate font-mono-ls text-xs tracking-wide text-muted/80">
             {product.shipper?.name?.toUpperCase()}
           </p>
         </div>
         {outOfStock && (
-          <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 font-mono-ls text-[9px] text-danger">
+          <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 font-mono-ls text-xs text-danger">
             {t('dashboard:auto.outofstock', "OUT OF STOCK")}
           </span>
         )}
@@ -77,17 +77,17 @@ const ProductCard = ({ product }) => {
       <div className="mt-4 flex items-center justify-between">
         <p className="font-display text-lg font-bold text-primary">
           ₹{product.price}
-          <span className="ml-1 font-mono-ls text-[10px] font-normal text-muted/70">/ {t(`dashboard:auto.${product.unit?.toLowerCase()}`, product.unit)}</span>
+          <span className="ml-1 font-mono-ls text-xs font-normal text-muted/70">/ {t(`dashboard:auto.${product.unit?.toLowerCase()}`, product.unit)}</span>
         </p>
 
         {outOfStock ? (
-          <span className="rounded-full border border-primary/10 px-4 py-1.5 font-mono-ls text-[11px] text-muted/50">
+          <span className="rounded-full border border-primary/10 px-4 py-1.5 font-mono-ls text-xs text-muted/50">
             {t('dashboard:auto.unavailable', "UNAVAILABLE")}
           </span>
         ) : quantity === 0 ? (
           <button
             onClick={handleAdd}
-            className="min-h-[40px] sm:min-h-0 rounded-full border border-primary bg-white px-5 py-1.5 font-mono-ls text-[11px] font-bold text-primary shadow-sm transition hover:bg-primary hover:text-white"
+            className="min-h-[40px] sm:min-h-0 rounded-full border border-primary bg-white px-5 py-1.5 font-mono-ls text-xs font-bold text-primary shadow-sm transition hover:bg-primary hover:text-white"
           >
             {t('dashboard:auto.add', "ADD")}
           </button>
@@ -111,13 +111,13 @@ const ProductCard = ({ product }) => {
           <div className="flex gap-2">
             <button
               onClick={() => setConflictOpen(false)}
-              className="rounded-full border border-primary/15 px-4 py-1.5 font-mono-ls text-[11px] text-primary/70 transition hover:border-primary/40"
+              className="rounded-full border border-primary/15 px-4 py-1.5 font-mono-ls text-xs text-primary/70 transition hover:border-primary/40"
             >
               {t('common:buttons.cancel', "CANCEL").toUpperCase()}
             </button>
             <button
               onClick={handleReplace}
-              className="rounded-full bg-primary px-4 py-1.5 font-mono-ls text-[11px] text-white transition hover:bg-primary/90"
+              className="rounded-full bg-primary px-4 py-1.5 font-mono-ls text-xs text-white transition hover:bg-primary/90"
             >
               {t('dashboard:auto.clearadd', "CLEAR & ADD")}
             </button>

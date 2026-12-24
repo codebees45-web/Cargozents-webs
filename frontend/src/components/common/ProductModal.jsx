@@ -121,14 +121,14 @@ const ProductModal = ({ product, onSubmit, onClose }) => {
         <h3 className="font-display text-base font-semibold text-primary">
           {isEdit ? 'Edit product' : 'Add a product'}
         </h3>
-        <p className="mt-1 text-sm text-[#5B7A70]">
+        <p className="mt-1 text-sm text-muted">
           {isEdit ? 'Update your catalog listing.' : 'List an item buyers can order from your catalog.'}
         </p>
 
         <div className="mt-5 grid gap-4">
           {/* Product photo */}
           <label className="block">
-            <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">Product photo</span>
+            <span className="font-mono-ls text-xs tracking-wide text-muted">Product photo</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -148,14 +148,14 @@ const ProductModal = ({ product, onSubmit, onClose }) => {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                      className="rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition hover:bg-white/20"
                     >
                       Replace
                     </button>
                     <button
                       type="button"
                       onClick={removeImage}
-                      className="rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-danger/60"
+                      className="rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition hover:bg-danger/60"
                     >
                       Remove
                     </button>
@@ -168,7 +168,7 @@ const ProductModal = ({ product, onSubmit, onClose }) => {
                   className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-primary/25 bg-secondary/40 px-4 py-8 text-center transition hover:border-primary/50"
                 >
                   <span className="text-sm font-semibold text-primary">Click to upload a photo</span>
-                  <span className="text-[11px] text-[#5B7A70]">JPG, PNG or WEBP — up to {MAX_FILE_MB}MB</span>
+                  <span className="text-xs text-muted">JPG, PNG or WEBP — up to {MAX_FILE_MB}MB</span>
                 </button>
               )}
             </div>

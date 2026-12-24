@@ -55,7 +55,11 @@ api.interceptors.response.use(
       if (currentToken && sentToken && sentToken === currentToken) {
         localStorage.removeItem('loadshare_token');
         localStorage.removeItem('loadshare_user');
-        window.location.href = '/login';
+        // Loaded on demand: session.js imports the socket, which imports this file.
+        import('../utils/session')
+          .then(({ clearSessionData }) => clearSessionData())
+          .catch(() => {})
+          .finally(() => window.location.replace('/login'));
       }
     }
     return Promise.reject(error);

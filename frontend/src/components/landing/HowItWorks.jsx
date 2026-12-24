@@ -84,7 +84,7 @@ const HowItWorks = () => {
               <h3 className="mt-2 font-display text-xl font-semibold text-primary">
                 {t(step.titleKey)}
               </h3>
-              <p className="mt-4 text-sm leading-relaxed text-[#5B7A70] max-w-xs">{t(step.bodyKey)}</p>
+              <p className="mt-4 text-sm leading-relaxed text-muted max-w-xs">{t(step.bodyKey)}</p>
             </motion.div>
           ))}
         </div>

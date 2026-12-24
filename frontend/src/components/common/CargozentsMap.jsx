@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useTheme } from '../../context/ThemeContext';
 import { getMapStyle } from '../../utils/mapTiles';
 import MapStyleToggle from './MapStyleToggle';
+import { themeColor } from '../../utils/themeColor';
 
 // Vite bundles/pre-bundles maplibre-gl away from its sibling worker file,
 // so explicitly register the bundled worker URL for both dev and prod.
@@ -30,13 +31,14 @@ const createMarkerEl = (marker) => {
     return el;
   }
 
+  // Theme colours, read now so markers follow light and dark mode.
   const colorMap = {
-    pickup: '#22c55e',
-    drop: '#ef4444',
-    delivery: '#ef4444',
-    vehicle: '#00E676',
-    driver: '#00E676',
-    default: '#1B4D3E',
+    pickup: themeColor('primary'),
+    drop: themeColor('danger'),
+    delivery: themeColor('danger'),
+    vehicle: themeColor('accent'),
+    driver: themeColor('accent'),
+    default: themeColor('primary'),
   };
   const kind = (marker.type || '').toLowerCase();
   const isTruck = marker.isVehicle || kind === 'vehicle' || kind === 'driver';
@@ -48,8 +50,8 @@ const createMarkerEl = (marker) => {
     el.style.height = size;
     el.style.borderRadius = '9999px';
     el.style.background = bg;
-    el.style.color = '#0F2F28';
-    el.style.border = marker.selected ? '4px solid #0F2F28' : '3px solid #1B4D3E';
+    el.style.color = themeColor('navy');
+    el.style.border = marker.selected ? `4px solid ${themeColor('navy')}` : `3px solid ${themeColor('primary')}`;
     el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.45)';
     el.style.display = 'flex';
     el.style.alignItems = 'center';
@@ -66,7 +68,7 @@ const createMarkerEl = (marker) => {
   el.style.height = '20px';
   el.style.borderRadius = '9999px';
   el.style.background = bg;
-  el.style.border = '3px solid #ffffff';
+  el.style.border = `3px solid ${themeColor('background')}`;
   el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.4)';
   el.style.cursor = 'pointer';
   return el;
@@ -83,7 +85,7 @@ const CargozentsMap = ({
   markers = [],
   route = null,
   routeDashed = false,
-  routeColor = '#1B4D3E',
+  routeColor,
   heatCircles = [],
   center = null,
   zoom = 12,
@@ -215,7 +217,7 @@ const CargozentsMap = ({
           source: 'cz-route',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': routeColor,
+            'line-color': routeColor || themeColor('primary'),
             'line-width': 4,
             ...(routeDashed ? { 'line-dasharray': [2, 2] } : {}),
           },
@@ -232,7 +234,7 @@ const CargozentsMap = ({
             return {
               type: 'Feature',
               properties: {
-                color: c.color || '#00E676',
+                color: c.color || themeColor('accent'),
                 radius: c.radius || 18,
                 opacity: c.opacity ?? 0.25,
               },

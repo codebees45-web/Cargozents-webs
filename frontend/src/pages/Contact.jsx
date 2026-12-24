@@ -36,7 +36,7 @@ const Contact = () => {
       {sent ? (
         <div className="rounded-2xl border border-primary/10 bg-secondary p-8">
           <p className="font-display text-lg font-semibold text-primary">{t('messageSent')}</p>
-          <p className="mt-2 text-sm text-[#5B7A70]">
+          <p className="mt-2 text-sm text-muted">
             {t('weWillReply', { email: form.email })}
           </p>
         </div>
@@ -52,7 +52,7 @@ const Contact = () => {
             placeholder={t('emailPlaceholder')}
           />
           <label className="block">
-            <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('common:form.message')}</span>
+            <span className="font-mono-ls text-xs tracking-wide text-muted">{t('common:form.message')}</span>
             <textarea
               name="message"
               value={form.message}
@@ -60,7 +60,7 @@ const Contact = () => {
               required
               rows={5}
               placeholder={t('messagePlaceholder')}
-              className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary placeholder:text-[#5B7A70]/50 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40"
+              className="mt-1.5 w-full rounded-lg border border-primary/15 bg-secondary/40 px-4 py-2.5 text-base sm:text-sm text-primary placeholder:text-muted/50 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/40"
             />
           </label>
           {error && <p className="text-sm text-danger">{error}</p>}

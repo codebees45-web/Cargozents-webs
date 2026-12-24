@@ -14,7 +14,7 @@ export default function ComplaintsPage() {
           <button
             onClick={() => setTab('submit')}
             className={`min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-semibold transition ${
-              tab === 'submit' ? 'border-b-2 border-[#00E676] text-primary' : 'text-[#5B7A70] hover:text-primary'
+              tab === 'submit' ? 'border-b-2 border-[#00E676] text-primary' : 'text-muted hover:text-primary'
             }`}
           >
             File a complaint
@@ -22,7 +22,7 @@ export default function ComplaintsPage() {
           <button
             onClick={() => setTab('mine')}
             className={`min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-semibold transition ${
-              tab === 'mine' ? 'border-b-2 border-[#00E676] text-primary' : 'text-[#5B7A70] hover:text-primary'
+              tab === 'mine' ? 'border-b-2 border-[#00E676] text-primary' : 'text-muted hover:text-primary'
             }`}
           >
             My complaints

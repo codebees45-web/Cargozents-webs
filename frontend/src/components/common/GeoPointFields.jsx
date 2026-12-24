@@ -66,14 +66,14 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
   return (
     <div className="rounded-xl border border-primary/10 bg-secondary/10 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-mono-ls text-[11px] tracking-wide text-primary">{label}</h3>
+        <h3 className="font-mono-ls text-xs tracking-wide text-primary">{label}</h3>
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           {onUseMyLocation && (
             <button
               type="button"
               onClick={onUseMyLocation}
               disabled={locating}
-              className="min-h-[36px] font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline disabled:opacity-60"
+              className="min-h-[36px] font-mono-ls text-xs text-primary/70 hover:text-primary hover:underline disabled:opacity-60"
             >
               {locating ? 'LOCATING…' : 'USE MY LOCATION'}
             </button>
@@ -81,7 +81,7 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
           <button
             type="button"
             onClick={() => setShowPicker((v) => !v)}
-            className="min-h-[36px] font-mono-ls text-[10px] text-primary/70 hover:text-primary hover:underline"
+            className="min-h-[36px] font-mono-ls text-xs text-primary/70 hover:text-primary hover:underline"
           >
             {showPicker ? 'HIDE MAP' : 'PICK ON MAP'}
           </button>
@@ -102,12 +102,12 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
       </div>
 
       {resolving && (
-        <p className="mt-2 text-[11px] text-[#5B7A70]">Fetching street address from map pin…</p>
+        <p className="mt-2 text-xs text-muted">Fetching street address from map pin…</p>
       )}
 
       {showPicker && (
         <div className="mt-4">
-          <p className="mb-2 text-[11px] text-[#5B7A70]">Click anywhere on the map to set this point's address and coordinates.</p>
+          <p className="mb-2 text-xs text-muted">Click anywhere on the map to set this point's address and coordinates.</p>
           <MapView
             markers={markerCenter ? [{ id: 'picked', lat: markerCenter[0], lng: markerCenter[1], label: value.address || label }] : []}
             center={markerCenter}
@@ -119,7 +119,7 @@ const GeoPointFields = ({ label, value, onChange, onUseMyLocation, locating }) =
       )}
 
       {!hasCoords && (
-        <p className="mt-3 text-[11px] text-warning">
+        <p className="mt-3 text-xs text-warning">
           Coordinates are needed for pricing and driver matching — use "Use my location", click "Pick on map" above, or
           paste them from Google Maps (right-click a point → copy coordinates).
         </p>

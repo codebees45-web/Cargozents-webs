@@ -93,7 +93,7 @@ export default function UploadDocuments({
         Upload Documents
       </h2>
 
-      <p className="text-sm text-[#5B7A70] mt-2">
+      <p className="text-sm text-muted mt-2">
         Upload shipment related documents.
       </p>
 
@@ -115,7 +115,7 @@ export default function UploadDocuments({
           {uploading ? "Reading files..." : "Drag & Drop files here"}
         </h3>
 
-        <p className="mt-2 text-sm text-[#5B7A70]">
+        <p className="mt-2 text-sm text-muted">
           or tap to browse files
         </p>
 
@@ -144,7 +144,7 @@ export default function UploadDocuments({
           </button>
         </div>
 
-        <p className="mt-4 text-xs text-[#5B7A70]">
+        <p className="mt-4 text-xs text-muted">
           PDF, JPG, PNG
           <br />
           Maximum file size: 10 MB
@@ -198,7 +198,7 @@ export default function UploadDocuments({
                     {file.name}
                   </h4>
 
-                  <p className="text-xs text-[#5B7A70]">
+                  <p className="text-xs text-muted">
                     {(file.size / 1024 / 1024).toFixed(2)} MB
                   </p>
 

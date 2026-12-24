@@ -72,7 +72,7 @@ const BuyerShop = () => {
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveCategory('all')}
-            className={`shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
+            className={`shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 font-mono-ls text-xs tracking-wide transition ${
               activeCategory === 'all'
                 ? 'bg-primary text-white'
                 : 'border border-primary/15 text-primary/70 hover:border-primary/40'
@@ -84,7 +84,7 @@ const BuyerShop = () => {
             <button
               key={c}
               onClick={() => setActiveCategory(c)}
-              className={`shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 font-mono-ls text-[11px] tracking-wide transition ${
+              className={`shrink-0 min-h-[40px] sm:min-h-0 rounded-full px-4 py-1.5 font-mono-ls text-xs tracking-wide transition ${
                 activeCategory === c
                   ? 'bg-primary text-white'
                   : 'border border-primary/15 text-primary/70 hover:border-primary/40'

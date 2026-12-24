@@ -1,71 +1,65 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MapPin, MapPinOff } from 'lucide-react';
 import useLiveLocationSharing from '../../hooks/useLiveLocationSharing';
-
-const timeAgo = (date) => {
-  if (!date) return null;
-  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
-  if (seconds < 5) return 'just now';
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.round(seconds / 60);
-  return `${minutes}m ago`;
-};
+import { timeSince } from '../../utils/adminFormat';
 
 /**
- * Drop this into a driver's view of a single active shipment (accepted /
- * picked_up / in_transit). Turns their own device into the live GPS
- * source for that trip's tracking map — see useLiveLocationSharing for
- * how the coordinates are captured and sent.
+ * Lets a driver share their own phone's position for one active trip.
+ * See useLiveLocationSharing for how fixes are captured, sent and paused.
  */
 const LiveLocationToggle = ({ vehicleId, shipmentId }) => {
+  const { t, i18n } = useTranslation('common');
   const { isSharing, status, error, lastSentAt, accuracy, toggle } = useLiveLocationSharing({
     vehicleId,
     shipmentId,
   });
 
-  // Re-render every few seconds while active so "12s ago" stays honest
-  // without a full data refetch.
+  // Re-render now and then while sharing so "updated … ago" stays true.
   const [, forceTick] = useState(0);
   useEffect(() => {
-    if (!isSharing) return undefined;
-    const id = setInterval(() => forceTick((n) => n + 1), 5000);
+    if (status !== 'active') return undefined;
+    const id = setInterval(() => forceTick((n) => n + 1), 15000);
     return () => clearInterval(id);
-  }, [isSharing]);
+  }, [status]);
 
-  const ago = timeAgo(lastSentAt);
-  const stale = isSharing && lastSentAt && Date.now() - lastSentAt.getTime() > 60000;
+  const ago = lastSentAt ? timeSince(lastSentAt, i18n.language) : '';
+  const stale = status === 'active' && lastSentAt && Date.now() - lastSentAt.getTime() > 60000;
+
+  let text;
+  if (status === 'requesting') text = t('location.asking');
+  else if (status === 'paused') text = t('location.paused');
+  else if (status === 'active' && stale) text = t('location.weak', { time: ago });
+  else if (status === 'active') text = ago ? t('location.sharingUpdated', { time: ago }) : t('location.sharing');
+  else if (status === 'error') text = t(`location.error_${error || 'unavailable'}`);
+  else text = t('location.offNote');
+
+  const on = isSharing || status === 'paused' || status === 'requesting';
 
   return (
-    <div className="rounded-lg border border-primary/10 bg-secondary/10 px-4 py-3">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="rounded-2xl border border-primary/10 bg-background px-4 py-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono-ls text-[11px] text-[#5B7A70]">LIVE LOCATION</p>
-          <p className="mt-1 text-sm text-primary">
-            {status === 'requesting' && 'Requesting location permission…'}
-            {status === 'active' && !stale && `Sharing${ago ? ` · updated ${ago}` : ''}`}
-            {status === 'active' && stale && `Signal weak · last update ${ago}`}
-            {status === 'idle' && "Off — the shipper can't see this vehicle move"}
-            {status === 'error' && (error || 'Could not access location')}
+          <p className="text-sm font-semibold text-primary">{t('location.title')}</p>
+          <p className="mt-1 text-sm text-primary" role="status" aria-live="polite">
+            {text}
           </p>
-          {isSharing && accuracy != null && (
-            <p className="mt-0.5 text-[11px] text-[#5B7A70]">±{Math.round(accuracy)}m accuracy</p>
+          {status === 'active' && accuracy != null && (
+            <p className="mt-0.5 text-xs text-muted">{t('location.accuracy', { m: Math.round(accuracy) })}</p>
           )}
         </div>
         <button
           type="button"
           onClick={toggle}
-          className={`min-h-[44px] sm:min-h-0 w-full sm:w-auto shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition ${
-            isSharing ? 'bg-success text-dark' : 'border border-primary/20 text-primary'
+          aria-pressed={on}
+          className={`inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            on ? 'border border-primary/20 bg-secondary text-primary' : 'border border-primary/30 text-primary hover:bg-secondary'
           }`}
         >
-          {isSharing ? 'Sharing' : 'Share location'}
+          {on ? <MapPinOff className="h-4 w-4" aria-hidden="true" /> : <MapPin className="h-4 w-4" aria-hidden="true" />}
+          {on ? t('location.stop') : t('location.share')}
         </button>
       </div>
-
-      {status === 'error' && error?.includes('denied') && (
-        <p className="mt-2 text-[11px] text-danger">
-          You'll need to allow location access for this site in your browser settings, then try again.
-        </p>
-      )}
     </div>
   );
 };

@@ -159,7 +159,7 @@ export default function SavedAddresses() {
                       {address.label}
                     </h2>
                     {address.default && (
-                      <span className="rounded bg-[#00E676]/10 border border-[#00E676]/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#00E676]">
+                      <span className="rounded bg-[#00E676]/10 border border-[#00E676]/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#00E676]">
                         Default
                       </span>
                     )}

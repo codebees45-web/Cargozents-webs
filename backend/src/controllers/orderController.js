@@ -22,7 +22,7 @@ const reserveStock = async (lines) => {
     const updated = await Product.findOneAndUpdate(
       { _id: line.product, isActive: true, stock: { $gte: line.quantity } },
       { $inc: { stock: -line.quantity } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       await Promise.all(
@@ -74,7 +74,7 @@ const cancelProductOrder = async (orderId, { message, updatedBy, allowedFrom = P
         },
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!order) return null;
 
@@ -827,7 +827,7 @@ exports.cancelOrder = async (req, res) => {
           },
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!cancelledFreight) {
       return res.status(400).json({

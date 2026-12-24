@@ -32,7 +32,7 @@ const Terms = () => {
         {sections.map((s) => (
           <div key={s.title}>
             <h2 className="font-display text-lg font-semibold text-primary">{s.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#5B7A70]">{s.body}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
           </div>
         ))}
       </div>

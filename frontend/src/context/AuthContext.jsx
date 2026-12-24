@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
 import { loginUser as loginRequest } from '../services/authService';
+import { clearSessionData } from '../utils/session';
 
 export const AuthContext = createContext(null);
 
@@ -53,11 +54,18 @@ export const AuthProvider = ({ children }) => {
     return loggedIn;
   };
 
-  const logout = () => {
-    api.post('/auth/logout').catch(() => {});
-    localStorage.removeItem('loadshare_token');
-    localStorage.removeItem('loadshare_user');
+  // Tell the server first (the request still needs the token), then clear
+  // everything kept for this account and reload, so nothing from this
+  // session stays in memory either.
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout', null, { timeout: 4000 });
+    } catch {
+      /* offline: still sign out on this device */
+    }
+    await clearSessionData();
     setUser(null);
+    window.location.replace('/login');
   };
 
   // Used after editing the profile (PATCH /auth/me) to sync the fresh

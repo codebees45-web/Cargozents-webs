@@ -64,7 +64,7 @@ const syncOrderFromShipment = async (shipment, { io, actor } = {}) => {
           },
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (updated && io) io.to(String(orderId)).emit('status-update', { bookingId: orderId, status });
     return updated;
@@ -75,7 +75,7 @@ const syncOrderFromShipment = async (shipment, { io, actor } = {}) => {
   return Order.findOneAndUpdate(
     { _id: orderId, status: { $nin: ['cancelled', 'delivered'] } },
     { $set: { status } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 };
 
@@ -144,7 +144,7 @@ const cancelOrderShipment = async (orderId) => {
       $set: { status: 'cancelled', codes: null, needsAdmin: false },
       $push: { trackingHistory: { status: 'cancelled', timestamp: new Date() } },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   return cancelled ? { ok: true, shipment: cancelled } : { ok: false, shipment: live };
 };

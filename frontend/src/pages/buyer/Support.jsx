@@ -97,7 +97,7 @@ export default function Support() {
                 </svg>
               </div>
               <h3 className="text-xl font-extrabold text-primary mb-2">{t('dashboard:auto.ticketbooked', "Ticket Booked!")}</h3>
-              <p className="text-sm text-[#5B7A70] mb-8 leading-relaxed">{t('dashboard:auto.yourticketisboo', "Your ticket is booked. We will take action soon.")}</p>
+              <p className="text-sm text-muted mb-8 leading-relaxed">{t('dashboard:auto.yourticketisboo', "Your ticket is booked. We will take action soon.")}</p>
               <button
                 onClick={() => setShowModal(false)}
                 className="w-full rounded-lg bg-primary py-3.5 text-sm font-bold text-secondary transition-all hover:bg-primary/90 shadow-md"
@@ -190,7 +190,7 @@ export default function Support() {
                   <div className="flex justify-between items-center">
                     <strong className="text-sm">{item.id}</strong>
                     <span
-                      className={`rounded-md px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${statusClass(
+                      className={`rounded-md px-3 py-1 text-xs font-bold uppercase tracking-wider ${statusClass(
                         item.status
                       )}`}
                     >
@@ -200,7 +200,7 @@ export default function Support() {
                   <p className="mt-2 text-sm font-medium text-primary">
                     {item.subject}
                   </p>
-                  <p className="mt-1 text-xs text-[#5B7A70]">
+                  <p className="mt-1 text-xs text-muted">
                     {item.createdAt}
                   </p>
                 </div>

@@ -116,17 +116,17 @@ const Signup = () => {
       >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.roleLabel')}</span>
+          <span className="font-mono-ls text-xs tracking-wide text-muted">{t('signup.roleLabel')}</span>
           <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
             {roles.map((r) => (
               <button
                 key={r.value}
                 type="button"
                 onClick={() => setForm({ ...form, role: r.value })}
-                className={`min-h-[44px] sm:min-h-0 rounded-lg border px-3 py-2 font-mono-ls text-xs sm:text-[11px] transition ${
+                className={`min-h-[44px] sm:min-h-0 rounded-lg border px-3 py-2 font-mono-ls text-xs sm:text-xs transition ${
                   form.role === r.value
                     ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-primary/15 text-[#5B7A70] hover:border-primary/30'
+                    : 'border-primary/15 text-muted hover:border-primary/30'
                 }`}
               >
                 {r.label}
@@ -137,7 +137,7 @@ const Signup = () => {
 
         {form.role === 'shipper' && (
           <div>
-            <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">
+            <span className="font-mono-ls text-xs tracking-wide text-muted">
               {t('signup.whatYoullDo')}
             </span>
             <select
@@ -157,7 +157,7 @@ const Signup = () => {
 
         {isAgency && (
           <div className="space-y-4 rounded-xl border border-primary/10 bg-secondary/20 p-4">
-            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('signup.agencyDetails')}</p>
+            <p className="font-mono-ls text-xs tracking-wide text-muted">{t('signup.agencyDetails')}</p>
             <FormInput
               label={t('signup.companyName')}
               name="companyName"
@@ -252,7 +252,7 @@ const Signup = () => {
           {loading ? t('signup.creating') : t('signup.createButton')}
         </button>
 
-        <p className="text-center text-xs text-[#5B7A70]">
+        <p className="text-center text-xs text-muted">
           {t('signup.hasAccount')}{' '}
           <Link to="/login" className="text-primary hover:underline">
             {t('signup.logInLink')}

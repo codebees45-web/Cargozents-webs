@@ -27,15 +27,15 @@ const PlanCard = ({ plan, isCurrent, isProcessing, onSubscribe }) => (
       plan.key === 'basic' ? 'border-primary bg-secondary' : 'border-primary/10'
     }`}
   >
-    <p className="font-mono-ls text-[11px] tracking-wide text-primary">{plan.name.toUpperCase()}</p>
+    <p className="font-mono-ls text-xs tracking-wide text-primary">{plan.name.toUpperCase()}</p>
     <p className="mt-3 font-display text-3xl font-bold text-primary">
       {plan.price === 0 ? 'Free' : `₹${plan.price}`}
     </p>
-    <p className="text-xs text-[#5B7A70]">{plan.durationDays ? `per ${plan.durationDays} days` : 'forever'}</p>
+    <p className="text-xs text-muted">{plan.durationDays ? `per ${plan.durationDays} days` : 'forever'}</p>
 
     <ul className="mt-6 space-y-3">
       {plan.features.map((f) => (
-        <li key={f} className="flex gap-2 text-sm text-[#5B7A70]">
+        <li key={f} className="flex gap-2 text-sm text-muted">
           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
           {f}
         </li>
@@ -177,11 +177,11 @@ const ShipperSubscription = () => {
       {subscription?.status === 'active' && subscription.plan !== 'free' && (
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-primary/10 bg-secondary/20 px-5 py-4">
           <div>
-            <p className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{t('dashboard:auto.currentplan', "CURRENT PLAN")}</p>
+            <p className="font-mono-ls text-xs tracking-wide text-muted">{t('dashboard:auto.currentplan', "CURRENT PLAN")}</p>
             <p className="mt-1 font-display text-lg font-bold text-primary">
               {subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)}
               {subscription.expiresAt && (
-                <span className="ml-2 text-xs font-normal text-[#5B7A70]">
+                <span className="ml-2 text-xs font-normal text-muted">
                   renews / expires {new Date(subscription.expiresAt).toLocaleDateString()}
                 </span>
               )}
@@ -195,7 +195,7 @@ const ShipperSubscription = () => {
       )}
 
       {loading ? (
-        <p className="text-sm text-[#5B7A70]">Loading plans…</p>
+        <p className="text-sm text-muted">Loading plans…</p>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
           {plans.map((plan) => (
@@ -210,7 +210,7 @@ const ShipperSubscription = () => {
         </div>
       )}
 
-      <p className="mt-10 text-xs text-[#5B7A70]">
+      <p className="mt-10 text-xs text-muted">
         Payments are processed via Razorpay in test mode during development — use Razorpay's test card
         4111 1111 1111 1111, any future expiry date, and any CVV to simulate a successful payment.
       </p>

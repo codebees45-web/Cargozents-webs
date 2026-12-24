@@ -50,7 +50,7 @@ const RolesSection = () => {
               <span className="font-mono-ls text-sm tracking-[0.1em] text-primary font-bold">
                 {role.code}
               </span>
-              <p className="mt-4 text-sm leading-relaxed text-[#5B7A70] dark:text-muted">
+              <p className="mt-4 text-sm leading-relaxed text-muted dark:text-muted">
                 {t(role.descKey)}
               </p>
             </motion.div>

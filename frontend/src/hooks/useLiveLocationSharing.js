@@ -23,33 +23,31 @@ function distanceMeters([lng1, lat1], [lng2, lat2]) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+const ERROR_CODES = { 1: 'denied', 2: 'unavailable', 3: 'timeout' };
+
 /**
- * Turns the driver's own phone/laptop into the GPS source for a trip,
- * using the browser's standard Geolocation API (navigator.geolocation).
+ * Turns the driver's own phone or laptop into the GPS source for a trip,
+ * using the browser's Geolocation API. Nothing is sent until the driver
+ * grants permission and switches sharing on.
  *
- * This is the same mechanism ride-hailing/delivery apps use for a
- * driver-owned device: nothing works until the driver explicitly grants
- * location permission and switches sharing on, and it stops the moment
- * they switch it off, close the tab, or the component unmounts. There's
- * no IMEI/telecom-based positioning here — accessing a phone's location
- * via the mobile network requires the carrier's cooperation (or a legal
- * order) and isn't something a web app can or should reach for.
+ * While the tab or app is hidden the GPS watch is paused (status 'paused')
+ * and nothing is sent, so the map shows the position getting older rather
+ * than a made-up live one. Coming back restarts the watch and sends the
+ * first fix straight away.
  *
- * If Cargozents later moves to a dedicated driver mobile app or an
- * agency wires up hardware GPS trackers on their fleet, both can report
- * into the exact same `shareLiveLocation` call — this hook only owns
- * *where the coordinates come from*, not how they're stored.
+ * `error` is a code: 'unsupported' | 'denied' | 'unavailable' | 'timeout'.
  *
  * @param {{ vehicleId?: string, shipmentId?: string }} target
  */
 export default function useLiveLocationSharing({ vehicleId, shipmentId } = {}) {
   const [isSharing, setIsSharing] = useState(false);
-  const [status, setStatus] = useState('idle'); // idle | requesting | active | error
+  const [status, setStatus] = useState('idle'); // idle | requesting | active | paused | error
   const [error, setError] = useState('');
   const [lastSentAt, setLastSentAt] = useState(null);
   const [accuracy, setAccuracy] = useState(null);
 
   const watchIdRef = useRef(null);
+  const wantRef = useRef(false); // the driver switched sharing on
   const lastSentRef = useRef({ at: 0, coords: null });
   const targetRef = useRef({ vehicleId, shipmentId });
   targetRef.current = { vehicleId, shipmentId };
@@ -69,66 +67,86 @@ export default function useLiveLocationSharing({ vehicleId, shipmentId } = {}) {
     shareLiveLocation({ coordinates: [lng, lat], vehicleId: vId, shipmentId: sId, accuracy: acc })
       .then(() => setLastSentAt(new Date()))
       .catch(() => {
-        // A single dropped ping isn't fatal — the next watchPosition
-        // callback will just try again. Don't flip to an error state
-        // for a transient network blip.
+        // A single dropped ping isn't fatal: the next fix tries again.
       });
   }, []);
 
-  const stop = useCallback(() => {
+  const clearWatch = useCallback(() => {
     if (watchIdRef.current !== null && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
     }
-    setIsSharing(false);
-    setStatus('idle');
-    if (targetRef.current.vehicleId) {
-      stopLiveLocation(targetRef.current.vehicleId).catch(() => {});
-    }
+    watchIdRef.current = null;
   }, []);
 
-  const start = useCallback(() => {
-    if (!navigator.geolocation) {
-      setError('This device/browser does not support location access.');
-      setStatus('error');
-      return;
-    }
-
-    setStatus('requesting');
-    setError('');
-
+  const watch = useCallback(() => {
+    clearWatch();
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
         const { longitude, latitude, accuracy: acc } = pos.coords;
         setAccuracy(acc);
         setStatus('active');
         setIsSharing(true);
+        setError('');
         sendFix(longitude, latitude, acc);
       },
       (err) => {
-        // PERMISSION_DENIED = 1, POSITION_UNAVAILABLE = 2, TIMEOUT = 3
-        const messages = {
-          1: 'Location permission was denied. Enable it in your browser/phone settings to share your trip location.',
-          2: 'Could not determine your location right now (weak GPS/network signal).',
-          3: 'Location request timed out. Retrying…',
-        };
-        setError(messages[err.code] || 'Could not access your location.');
+        setError(ERROR_CODES[err.code] || 'unavailable');
+        // A timeout keeps the watch going; the browser retries.
         if (err.code !== 3) {
+          wantRef.current = false;
+          clearWatch();
           setStatus('error');
           setIsSharing(false);
         }
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
     );
-  }, [sendFix]);
+  }, [clearWatch, sendFix]);
+
+  const stop = useCallback(() => {
+    wantRef.current = false;
+    clearWatch();
+    setIsSharing(false);
+    setStatus('idle');
+    if (targetRef.current.vehicleId) {
+      stopLiveLocation(targetRef.current.vehicleId).catch(() => {});
+    }
+  }, [clearWatch]);
+
+  const start = useCallback(() => {
+    if (!navigator.geolocation) {
+      setError('unsupported');
+      setStatus('error');
+      return;
+    }
+    wantRef.current = true;
+    setStatus('requesting');
+    setError('');
+    if (document.hidden) setStatus('paused');
+    else watch();
+  }, [watch]);
 
   const toggle = useCallback(() => {
-    if (isSharing || status === 'requesting') {
-      stop();
-    } else {
-      start();
-    }
+    if (isSharing || status === 'requesting' || status === 'paused') stop();
+    else start();
   }, [isSharing, status, start, stop]);
+
+  // Pause the GPS while the page is hidden; resume and send at once on return.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (!wantRef.current) return;
+      if (document.hidden) {
+        clearWatch();
+        setStatus('paused');
+      } else {
+        lastSentRef.current = { ...lastSentRef.current, at: 0 };
+        setStatus('requesting');
+        watch();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [clearWatch, watch]);
 
   // Always clean up the watch (and tell the backend sharing stopped) if
   // the component unmounts mid-trip — e.g. driver navigates away.

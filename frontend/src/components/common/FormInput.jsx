@@ -7,7 +7,7 @@ const FormInput = ({ label, type = 'text', value, onChange, name, placeholder, r
 
   return (
     <label className="block">
-      <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</span>
+      <span className="font-mono-ls text-xs tracking-wide text-muted">{label}</span>
       <div className="relative mt-1.5">
         <input
           type={inputType}
@@ -25,7 +25,7 @@ const FormInput = ({ label, type = 'text', value, onChange, name, placeholder, r
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-1.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-auto sm:w-auto items-center justify-center text-[#5B7A70] hover:text-primary transition-colors focus:outline-none"
+            className="absolute right-1.5 sm:right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-auto sm:w-auto items-center justify-center text-muted hover:text-primary transition-colors focus:outline-none"
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
             {showPassword ? (

@@ -55,7 +55,7 @@ export default function AgencySettings() {
     <>
       <div className="mb-8">
         <h1 className="font-display text-xl font-bold text-primary">Agency Settings</h1>
-        <p className="mt-1 text-sm text-[#5B7A70]">
+        <p className="mt-1 text-sm text-muted">
           Manage configurations, automatic assignments, dispatch rules, and preferences.
         </p>
       </div>
@@ -71,7 +71,7 @@ export default function AgencySettings() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-bold text-primary">Auto-Assign Drivers</p>
-                <p className="text-xs text-[#5B7A70]">Automatically match orders to the nearest free fleet vehicle.</p>
+                <p className="text-xs text-muted">Automatically match orders to the nearest free fleet vehicle.</p>
               </div>
               <ToggleSwitch
                 checked={operations.autoAssign}
@@ -133,7 +133,7 @@ export default function AgencySettings() {
         <div className="space-y-6">
           <div className="bg-secondary/20 rounded-xl border border-primary/10 p-6 shadow-sm">
             <h3 className="text-xs font-bold text-accent uppercase tracking-wider mb-3">Direct Contact</h3>
-            <p className="text-xs text-[#5B7A70] leading-relaxed mb-4">Need urgent operational tracking support regarding an active vehicle dispatch?</p>
+            <p className="text-xs text-muted leading-relaxed mb-4">Need urgent operational tracking support regarding an active vehicle dispatch?</p>
             <div className="text-xs font-medium text-primary space-y-2 font-mono">
               <div className="flex items-center gap-2"><span>📞</span> +91 99401 79070</div>
               <div className="flex items-center gap-2"><span>✉️</span> support@cargozents.com</div>
@@ -142,7 +142,7 @@ export default function AgencySettings() {
 
           <div className="bg-secondary/10 rounded-xl border border-primary/5 p-6 shadow-sm">
             <h3 className="text-xs font-bold text-primary/80 uppercase tracking-wider mb-3">Response Time</h3>
-            <p className="text-xs text-[#5B7A70] leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               Standard operational tickets are assigned within <span className="font-semibold text-primary">15-30 minutes</span>. Urgent backhaul assignment updates are handled live via line dispatch.
             </p>
           </div>

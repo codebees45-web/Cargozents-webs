@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import TrackingMap from './TrackingMap';
 import LiveLocationToggle from './LiveLocationToggle';
 import { getShipmentTracking } from '../../services/shipmentService';
 import useLiveTracking from '../../hooks/useLiveTracking';
+import useVisiblePolling from '../../hooks/useVisiblePolling';
 
 const POLL_INTERVAL_MS = 45000;
 
@@ -15,7 +17,7 @@ const POLL_INTERVAL_MS = 45000;
 const DriverTripMap = ({ shipmentId }) => {
   const [tracking, setTracking] = useState(null);
   const [error, setError] = useState('');
-  const pollRef = useRef(null);
+  const { t } = useTranslation('common');
 
   const load = useCallback(async () => {
     try {
@@ -23,16 +25,12 @@ const DriverTripMap = ({ shipmentId }) => {
       setTracking(data.tracking);
       setError('');
     } catch {
-      setError('Could not load the live map for this load.');
+      setError(t('driver.tripMapFailed'));
     }
-  }, [shipmentId]);
+  }, [shipmentId, t]);
 
-  useEffect(() => {
-    load();
-    clearInterval(pollRef.current);
-    pollRef.current = setInterval(load, POLL_INTERVAL_MS);
-    return () => clearInterval(pollRef.current);
-  }, [load]);
+  // Paused while the tab or app is hidden; refreshes on return.
+  useVisiblePolling(load, POLL_INTERVAL_MS);
 
   useLiveTracking(tracking?.vehicle?.id, (payload) => {
     setTracking((prev) => {

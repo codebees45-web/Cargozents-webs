@@ -86,7 +86,7 @@ export default function ExactPinMapPicker({
           Tap the map to pin the exact {label.toLowerCase()} gate / house
         </span>
         {resolving && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-[#5B7A70]">
+          <span className="inline-flex items-center gap-1 text-xs text-muted">
             <Loader2 size={12} className="animate-spin" /> Finding address…
           </span>
         )}
@@ -101,7 +101,7 @@ export default function ExactPinMapPicker({
         onMapClick={handleMapClick}
       />
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5B7A70]">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         {hasCoords ? (
           <>
             <span className="inline-flex items-center gap-1 font-mono text-emerald-700 dark:text-emerald-400">

@@ -20,14 +20,14 @@ const HowItWorksPage = () => {
         {steps.map((step) => (
           <div key={step.titleKey} className="rounded-2xl border border-primary/10 bg-secondary/40 p-6">
             <h2 className="font-display text-xl font-semibold text-primary">{t(step.titleKey)}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#5B7A70]">{t(step.bodyKey)}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{t(step.bodyKey)}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-10 rounded-2xl border border-accent/30 bg-accent/10 p-6">
-        <p className="font-mono-ls text-[11px] tracking-[0.2em] text-primary">{t('whyItMatters')}</p>
-        <p className="mt-2 text-sm leading-relaxed text-[#5B7A70]">
+        <p className="font-mono-ls text-xs tracking-[0.2em] text-primary">{t('whyItMatters')}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           {t('whyItMattersBody')}
         </p>
       </div>

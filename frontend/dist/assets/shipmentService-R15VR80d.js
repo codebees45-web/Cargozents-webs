@@ -1,0 +1,1 @@
+import{H as t}from"./index-BaNIyd6p.js";const a=()=>t.get("/shipments/agency-fleet"),g=e=>t.get(`/shipments/${e}/track`),o=e=>t.get(`/shipments/${e}/codes`),p=(e,s)=>t.post(`/shipments/${e}/codes/${s}/regenerate`);export{g as a,o as b,a as g,p as r};

@@ -1,99 +1,103 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
 import DashboardRedirect from './components/common/DashboardRedirect';
+import RouteFallback from './components/common/RouteFallback';
+import RouteErrorBoundary from './components/common/RouteErrorBoundary';
+import lazyPage from './utils/lazyPage';
 import 'leaflet/dist/leaflet.css';
 
-import Landing from './pages/Landing';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import VerifyOtp from './pages/VerifyOtp';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import BuyerDashboard from './pages/BuyerDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import PostShipment from './pages/PostShipment';
-import AdminShipments from './pages/AdminShipments';
-import AdminAssign from './pages/AdminAssign';
-import AdminDrivers from './pages/AdminDrivers';
-import About from './pages/About';
-import Pricing from './pages/Pricing';
-import Contact from './pages/Contact';
-import Faqs from './pages/Faqs';
-import Terms from './pages/Terms';       
-import Privacy from './pages/Privacy';   
-import HowItWorksPage from './pages/HowItWorksPage';
-import Industries from './pages/Industries';
-import AdminComplaints from './pages/AdminComplaints';
-import AdminReports from './pages/AdminReports';
-import AdminLiveMap from './pages/AdminLiveMap';
-import AdminPayouts from './pages/AdminPayouts';
-import AdminSettings from './pages/AdminSettings';
-import AdminUsers from './pages/AdminUsers';
-import AdminNotifications from './pages/AdminNotifications';
-import ComplaintsPage from './pages/ComplaintsPage';
-import Profile from './pages/Profile'; 
 import DashboardLayout from './components/common/DashboardLayout';
-
-// --- DRIVER IMPORTS ---
-import DriverDashboard from './pages/DriverDashboard';
-import DriverActiveTrip from './pages/DriverActiveTrip';
-import DriverTrips from './pages/DriverTrips';
-import DriverWallet from './pages/DriverWallet';
-import DocumentCenter from './pages/DocumentCenter';
-import DriverSupport from './pages/DriverSupport';
-import DriverSettings from './pages/DriverSettings';
-import DriverNotifications from './pages/DriverNotifications';
-
-// --- SHIPPER IMPORTS ---
-import ShipperDashboard from './pages/ShipperDashboard';
-import ShipperShipments from './pages/ShipperShipments';
-import ShipperShipmentTracking from './pages/ShipperShipmentTracking';
-import ShipperProducts from './pages/ShipperProducts';
-import ShipperOrders from './pages/ShipperOrders';
-import ShipperBulkUpload from './pages/ShipperBulkUpload';
-import ShipperSubscription from './pages/ShipperSubscription';
-import ShipperSupport from './pages/ShipperSupport';       
-import ShipperSettings from './pages/ShipperSettings'; 
-import ShipperNotifications from './pages/ShipperNotifications';
-import ShipperProfile from './pages/ShipperProfile';
-// --- AGENCY IMPORTS ---
-import AgencyDashboard from './pages/AgencyDashboard';
-import AgencyOverview from './pages/AgencyOverview';
-import AvailableTrucks from './pages/AvailableTrucks';
-import AgencyTrips from './pages/AgencyTrips';
-import Onboarding from './pages/Onboarding';
-import AgencySupport from './pages/Agency/Support';
-import AgencyDrivers from './pages/Agency/Drivers'; 
-// 🟢 FIXED: Changed variable name here to match element usage below
-import AgencySettings from "./pages/Agency/Settings";
-
-// --- BUYER IMPORTS ---
-import BuyerOrderTracking from './pages/BuyerOrderTracking';
-import BuyerShop from './pages/BuyerShop';
-import BuyerCheckout from './pages/BuyerCheckout';
-import BookShipment from "./pages/buyer/BookShipment";
-import OrderDetails from "./pages/buyer/OrderDetails";
-import PaymentHistory from "./pages/buyer/PaymentHistory";
-import Notifications from "./pages/buyer/Notifications";
-import SavedAddresses from "./pages/buyer/SavedAddresses";
-import Support from "./pages/buyer/Support";
-import Settings from "./pages/buyer/Settings";
-import Invoices from "./pages/buyer/Invoices";
-
-import AdminAIPricing from './pages/AdminAIPricing';
-import AdminPrebookings from './pages/AdminPrebookings';
-
-import AgencyFleetTracking from './pages/AgencyFleetTracking';
-
-// Pre-booking pages — one per role
-import BuyerPrebooking from './pages/BuyerPrebooking';
-import ShipperPrebooking from './pages/ShipperPrebooking';
-import DriverPrebooking from './pages/DriverPrebooking';
-import AgencyPrebooking from './pages/AgencyPrebooking';
 import FlashContainer from './components/common/FlashContainer';
+
+// Each page loads only when it is opened.
+const Landing = lazyPage(() => import('./pages/Landing'));
+const Login = lazyPage(() => import('./pages/Login'));
+const Signup = lazyPage(() => import('./pages/Signup'));
+const VerifyOtp = lazyPage(() => import('./pages/VerifyOtp'));
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
+const BuyerDashboard = lazyPage(() => import('./pages/BuyerDashboard'));
+const AdminDashboard = lazyPage(() => import('./pages/AdminDashboard'));
+const PostShipment = lazyPage(() => import('./pages/PostShipment'));
+const AdminShipments = lazyPage(() => import('./pages/AdminShipments'));
+const AdminAssign = lazyPage(() => import('./pages/AdminAssign'));
+const AdminDrivers = lazyPage(() => import('./pages/AdminDrivers'));
+const About = lazyPage(() => import('./pages/About'));
+const Pricing = lazyPage(() => import('./pages/Pricing'));
+const Contact = lazyPage(() => import('./pages/Contact'));
+const Faqs = lazyPage(() => import('./pages/Faqs'));
+const Terms = lazyPage(() => import('./pages/Terms'));
+const Privacy = lazyPage(() => import('./pages/Privacy'));
+const HowItWorksPage = lazyPage(() => import('./pages/HowItWorksPage'));
+const Industries = lazyPage(() => import('./pages/Industries'));
+const AdminComplaints = lazyPage(() => import('./pages/AdminComplaints'));
+const AdminReports = lazyPage(() => import('./pages/AdminReports'));
+const AdminLiveMap = lazyPage(() => import('./pages/AdminLiveMap'));
+const AdminPayouts = lazyPage(() => import('./pages/AdminPayouts'));
+const AdminSettings = lazyPage(() => import('./pages/AdminSettings'));
+const AdminUsers = lazyPage(() => import('./pages/AdminUsers'));
+const AdminNotifications = lazyPage(() => import('./pages/AdminNotifications'));
+const ComplaintsPage = lazyPage(() => import('./pages/ComplaintsPage'));
+const Profile = lazyPage(() => import('./pages/Profile'));
+const DriverDashboard = lazyPage(() => import('./pages/DriverDashboard'));
+const DriverActiveTrip = lazyPage(() => import('./pages/DriverActiveTrip'));
+const DriverTrips = lazyPage(() => import('./pages/DriverTrips'));
+const DriverWallet = lazyPage(() => import('./pages/DriverWallet'));
+const DocumentCenter = lazyPage(() => import('./pages/DocumentCenter'));
+const DriverSupport = lazyPage(() => import('./pages/DriverSupport'));
+const DriverSettings = lazyPage(() => import('./pages/DriverSettings'));
+const DriverNotifications = lazyPage(() => import('./pages/DriverNotifications'));
+const ShipperDashboard = lazyPage(() => import('./pages/ShipperDashboard'));
+const ShipperShipments = lazyPage(() => import('./pages/ShipperShipments'));
+const ShipperShipmentTracking = lazyPage(() => import('./pages/ShipperShipmentTracking'));
+const ShipperProducts = lazyPage(() => import('./pages/ShipperProducts'));
+const ShipperOrders = lazyPage(() => import('./pages/ShipperOrders'));
+const ShipperBulkUpload = lazyPage(() => import('./pages/ShipperBulkUpload'));
+const ShipperSubscription = lazyPage(() => import('./pages/ShipperSubscription'));
+const ShipperSupport = lazyPage(() => import('./pages/ShipperSupport'));
+const ShipperSettings = lazyPage(() => import('./pages/ShipperSettings'));
+const ShipperNotifications = lazyPage(() => import('./pages/ShipperNotifications'));
+const ShipperProfile = lazyPage(() => import('./pages/ShipperProfile'));
+const AgencyDashboard = lazyPage(() => import('./pages/AgencyDashboard'));
+const AgencyOverview = lazyPage(() => import('./pages/AgencyOverview'));
+const AvailableTrucks = lazyPage(() => import('./pages/AvailableTrucks'));
+const AgencyTrips = lazyPage(() => import('./pages/AgencyTrips'));
+const Onboarding = lazyPage(() => import('./pages/Onboarding'));
+const AgencySupport = lazyPage(() => import('./pages/Agency/Support'));
+const AgencyDrivers = lazyPage(() => import('./pages/Agency/Drivers'));
+const AgencySettings = lazyPage(() => import('./pages/Agency/Settings'));
+const BuyerOrderTracking = lazyPage(() => import('./pages/BuyerOrderTracking'));
+const BuyerShop = lazyPage(() => import('./pages/BuyerShop'));
+const BuyerCheckout = lazyPage(() => import('./pages/BuyerCheckout'));
+const BookShipment = lazyPage(() => import('./pages/buyer/BookShipment'));
+const OrderDetails = lazyPage(() => import('./pages/buyer/OrderDetails'));
+const PaymentHistory = lazyPage(() => import('./pages/buyer/PaymentHistory'));
+const Notifications = lazyPage(() => import('./pages/buyer/Notifications'));
+const SavedAddresses = lazyPage(() => import('./pages/buyer/SavedAddresses'));
+const Support = lazyPage(() => import('./pages/buyer/Support'));
+const Settings = lazyPage(() => import('./pages/buyer/Settings'));
+const Invoices = lazyPage(() => import('./pages/buyer/Invoices'));
+const AdminAIPricing = lazyPage(() => import('./pages/AdminAIPricing'));
+const AdminPrebookings = lazyPage(() => import('./pages/AdminPrebookings'));
+const AgencyFleetTracking = lazyPage(() => import('./pages/AgencyFleetTracking'));
+const BuyerPrebooking = lazyPage(() => import('./pages/BuyerPrebooking'));
+const ShipperPrebooking = lazyPage(() => import('./pages/ShipperPrebooking'));
+const DriverPrebooking = lazyPage(() => import('./pages/DriverPrebooking'));
+const AgencyPrebooking = lazyPage(() => import('./pages/AgencyPrebooking'));
+
+/** A page that fails to load shows a retry instead of a blank screen. */
+function PageBoundary({ children }) {
+  const { pathname } = useLocation();
+  return (
+    <RouteErrorBoundary path={pathname}>
+      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+    </RouteErrorBoundary>
+  );
+}
 
 function App() {
   return (
@@ -101,6 +105,7 @@ function App() {
       <CartProvider>
         <FlashContainer />
         <BrowserRouter>
+          <PageBoundary>
           <Routes>
             {/* Public Routes */}
               <Route path="/" element={<Landing />} />
@@ -612,6 +617,7 @@ function App() {
                 }
               />
             </Routes>
+          </PageBoundary>
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>

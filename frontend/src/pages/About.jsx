@@ -10,7 +10,7 @@ const About = () => {
       title={t('title')}
       subtitle={t('subtitle')}
     >
-      <div className="space-y-6 text-sm leading-relaxed text-[#5B7A70] md:text-base">
+      <div className="space-y-6 text-sm leading-relaxed text-muted md:text-base">
         <p>{t('p1')}</p>
         <p>{t('p2')}</p>
         <p>{t('p3')}</p>
@@ -23,8 +23,8 @@ const About = () => {
           { label: t('how'), body: t('howBody') },
         ].map((item) => (
           <div key={item.label}>
-            <p className="font-mono-ls text-[11px] tracking-wide text-primary">{item.label}</p>
-            <p className="mt-2 text-sm text-[#5B7A70]">{item.body}</p>
+            <p className="font-mono-ls text-xs tracking-wide text-primary">{item.label}</p>
+            <p className="mt-2 text-sm text-muted">{item.body}</p>
           </div>
         ))}
       </div>

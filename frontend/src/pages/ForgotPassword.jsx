@@ -26,7 +26,7 @@ const ForgotPassword = () => {
   if (sent) {
     return (
       <AuthLayout eyebrow="CHECK YOUR EMAIL" title={t('dashboard:auto.codesent', "Code sent")}>
-        <p className="text-sm text-[#5B7A70]">{t('dashboard:auto.ifanaccountexis', "If an account exists for")}<span className="text-primary">{email}</span>, a reset code is on its way.
+        <p className="text-sm text-muted">{t('dashboard:auto.ifanaccountexis', "If an account exists for")}<span className="text-primary">{email}</span>, a reset code is on its way.
         </p>
         <button
           onClick={() => navigate('/reset-password', { state: { email } })}
@@ -58,7 +58,7 @@ const ForgotPassword = () => {
         >
           {loading ? 'Sending…' : 'Send reset code'}
         </button>
-        <p className="text-center text-xs text-[#5B7A70]">
+        <p className="text-center text-xs text-muted">
           <Link to="/login" className="text-primary hover:underline">{t('dashboard:auto.backtologin', "Back to login")}</Link>
         </p>
       </form>

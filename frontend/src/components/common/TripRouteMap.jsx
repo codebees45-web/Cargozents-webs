@@ -35,7 +35,7 @@ const TripRouteMap = ({ shipmentId }) => {
     <div className="mt-4 space-y-2">
       {error && <p className="text-xs text-danger">{error}</p>}
       {loading ? (
-        <p className="text-xs text-[#5B7A70]">Loading route…</p>
+        <p className="text-xs text-muted">Loading route…</p>
       ) : (
         <TrackingMap
           tracking={tracking}

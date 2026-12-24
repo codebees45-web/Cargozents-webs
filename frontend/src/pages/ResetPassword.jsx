@@ -73,7 +73,7 @@ const ResetPassword = () => {
         >
           {loading ? 'Resetting…' : 'Reset password'}
         </button>
-        <p className="text-center text-xs text-[#5B7A70]">
+        <p className="text-center text-xs text-muted">
           <Link to="/login" className="text-primary hover:underline">{t('dashboard:auto.backtologin', "Back to login")}</Link>
         </p>
       </form>

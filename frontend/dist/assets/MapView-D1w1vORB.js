@@ -1,0 +1,1 @@
+import{l as u}from"./index-BaNIyd6p.js";import{C as i}from"./CargozentsMap-6JnCNI6i.js";const e=({markers:l=[],route:s=null,center:r=null,zoom:o=12,height:t="400px",onMapClick:a=null,onMarkerClick:n=null,fitMarkers:p})=>u.jsx(i,{markers:l,route:s,center:r,zoom:o,height:t,onMapClick:a,onMarkerClick:n,fitMarkers:p??!r});export{e as M};

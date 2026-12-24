@@ -1,7 +1,7 @@
 const FormTextarea = ({ label, value, onChange, name, placeholder, required = false, rows = 3 }) => {
   return (
     <label className="block">
-      <span className="font-mono-ls text-[11px] tracking-wide text-[#5B7A70]">{label}</span>
+      <span className="font-mono-ls text-xs tracking-wide text-muted">{label}</span>
       <textarea
         name={name}
         value={value}

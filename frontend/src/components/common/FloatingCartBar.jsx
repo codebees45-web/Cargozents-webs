@@ -23,7 +23,7 @@ const FloatingCartBar = () => {
             <p className="font-display text-sm font-semibold">
               {cart.shipperName ? `From ${cart.shipperName}` : 'Your cart'}
             </p>
-            <p className="font-mono-ls text-[11px] text-white/70">₹{totalPrice} · {totalItems} item{totalItems > 1 ? 's' : ''}</p>
+            <p className="font-mono-ls text-xs text-white/70">₹{totalPrice} · {totalItems} item{totalItems > 1 ? 's' : ''}</p>
           </div>
         </div>
         <span className="flex items-center gap-1 font-mono-ls text-[12px] tracking-wide">

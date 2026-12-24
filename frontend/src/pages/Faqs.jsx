@@ -36,7 +36,7 @@ const FaqItem = ({ faq, isOpen, onToggle }) => (
         {isOpen ? '\u2212' : '+'}
       </span>
     </button>
-    {isOpen && <p className="mt-3 text-sm leading-relaxed text-[#5B7A70]">{faq.a}</p>}
+    {isOpen && <p className="mt-3 text-sm leading-relaxed text-muted">{faq.a}</p>}
   </div>
 );
 

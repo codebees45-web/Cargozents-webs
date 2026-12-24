@@ -7,7 +7,6 @@ import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import AIDocumentScanner from '../components/common/AIDocumentScanner';
 
 const VEHICLE_OPTIONS = [
   { value: 'mini_truck', label: 'Mini Truck' },
@@ -40,7 +39,6 @@ const DocumentCenter = () => {
 
   const [docForm, setDocForm] = useState({ type: '', file: null, vehicleId: '', expiryDate: '' });
   const [docSubmitting, setDocSubmitting] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
 
   const loadAll = async () => {
     try {
@@ -187,7 +185,7 @@ const DocumentCenter = () => {
                     <span className="font-mono-ls text-xs text-primary">
                       {v.registrationNumber} · {v.type.replace('_', ' ')}
                     </span>
-                    <span className={`font-mono-ls text-[11px] ${v.isVerified ? 'text-success' : 'text-warning'}`}>
+                    <span className={`font-mono-ls text-xs ${v.isVerified ? 'text-success' : 'text-warning'}`}>
                       {v.isVerified ? 'VERIFIED' : 'PENDING VERIFICATION'}
                     </span>
                   </li>
@@ -222,7 +220,7 @@ const DocumentCenter = () => {
               />
             )}
             <div className="flex flex-col gap-2">
-              <label className="font-mono-ls text-[10px] font-bold tracking-wider text-muted">DOCUMENT FILE (IMAGE/PDF)</label>
+              <label className="font-mono-ls text-xs font-bold tracking-wider text-muted">DOCUMENT FILE (IMAGE/PDF)</label>
               <input
                 id="document-upload-input"
                 type="file"
@@ -230,7 +228,6 @@ const DocumentCenter = () => {
                 onChange={(e) => {
                   const file = e.target.files[0];
                   setDocForm({ ...docForm, file });
-                  if (file) setIsScanning(true);
                 }}
                 className="w-full min-h-[44px] rounded-lg border border-primary/20 bg-secondary/30 px-4 py-2.5 text-base sm:text-sm text-primary transition focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 required
@@ -245,23 +242,10 @@ const DocumentCenter = () => {
                     const file = e.target.files[0];
                     if (!file) return;
                     setDocForm({ ...docForm, file });
-                    setIsScanning(true);
                   }}
                   className="hidden"
                 />
               </label>
-              {isScanning && (
-                <AIDocumentScanner 
-                  file={docForm.file} 
-                  onScanComplete={() => {
-                    setIsScanning(false);
-                    const futureDate = new Date();
-                    futureDate.setFullYear(futureDate.getFullYear() + 5);
-                    const formattedDate = futureDate.toISOString().split('T')[0];
-                    setDocForm(prev => ({ ...prev, expiryDate: formattedDate }));
-                  }} 
-                />
-              )}
             </div>
             <div className="relative">
               <FormInput
@@ -272,11 +256,6 @@ const DocumentCenter = () => {
                 onChange={(e) => setDocForm({ ...docForm, expiryDate: e.target.value })}
                 required={false}
               />
-              {docForm.expiryDate && !isScanning && docForm.file && (
-                <span className="absolute right-3 top-9 rounded bg-accent/20 px-2 py-0.5 font-mono-ls text-[9px] text-accent">
-                  ✨ AI EXTRACTED
-                </span>
-              )}
             </div>
             <button
               type="submit"
@@ -303,7 +282,7 @@ const DocumentCenter = () => {
                           {d.vehicle?.registrationNumber && ` · ${d.vehicle.registrationNumber}`}
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className={`font-mono-ls text-[11px] ${STATUS_STYLES[d.status]}`}>
+                          <span className={`font-mono-ls text-xs ${STATUS_STYLES[d.status]}`}>
                             {d.status.toUpperCase()}
                             {d.status === 'rejected' && d.rejectionReason ? ` — ${d.rejectionReason}` : ''}
                           </span>

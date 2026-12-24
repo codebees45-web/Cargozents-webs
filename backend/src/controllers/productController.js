@@ -97,7 +97,7 @@ exports.updateProduct = async (req, res, next) => {
       },
       req.body,
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       }
     ).populate("shipper", "name phone");
@@ -130,7 +130,7 @@ exports.deleteProduct = async (req, res, next) => {
         isActive: false,
       },
       {
-        new: true,
+        returnDocument: 'after',
       }
     );
 

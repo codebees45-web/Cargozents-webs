@@ -493,7 +493,7 @@ const claimShipment = async (req, res, next) => {
         },
         $push: { trackingHistory: { status: 'accepted', timestamp: now } },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!claimed) {
       return res.status(409).json({ success: false, message: 'Another driver accepted this load first' });
@@ -534,7 +534,7 @@ const declineShipment = async (req, res, next) => {
     const updated = await Shipment.findOneAndUpdate(
       { _id: req.params.id, status: 'requested' },
       { $addToSet: { declinedBy: req.user._id } },
-      { new: true, projection: '_id status' }
+      { returnDocument: 'after', projection: '_id status' }
     );
     if (!updated) {
       const exists = await Shipment.exists({ _id: req.params.id });
@@ -631,7 +631,7 @@ const respondToAssignment = async (req, res, next) => {
     const updated = await Shipment.findOneAndUpdate(
       { _id: shipment._id, status: 'assigned', assignedDriver: req.user._id },
       update,
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) return res.status(409).json({ success: false, message: 'This assignment has changed' });
 
@@ -680,7 +680,7 @@ const checkTripCode = async (shipment, kind, submitted) => {
       [`codes.${kind}.attempts`]: { $lt: MAX_ATTEMPTS },
     },
     { $inc: { [`codes.${kind}.attempts`]: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('+codes');
   if (!counted) {
     return { status: 423, body: { message: 'This code is locked or has changed. Ask the customer for the current code.', locked: true } };
@@ -741,7 +741,7 @@ const advanceShipmentStatus = async (req, res, next) => {
           },
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!advanced) return res.status(409).json({ success: false, message: 'This trip was updated elsewhere. Refresh and try again.' });
 
@@ -840,7 +840,7 @@ const regenerateTripCode = async (req, res, next) => {
     const updated = await Shipment.findOneAndUpdate(
       { _id: shipment._id, status: { $in: allowed }, [`codes.${kind}.usedAt`]: null },
       { $set: { [`codes.${kind}`]: fresh } },
-      { new: true }
+      { returnDocument: 'after' }
     ).select('+codes');
     if (!updated) return res.status(409).json({ success: false, message: 'This code was already used' });
 
@@ -1207,28 +1207,22 @@ const getPrebookingCheck = async (req, res, next) => {
     };
 
     const activeShipments = await Shipment.find(query)
-      .limit(10)
-      .populate('assignedVehicle', 'type capacityWeight currentLocation');
+      .limit(30)
+      .populate('assignedVehicle', 'type capacityWeight');
 
-    let trips = activeShipments.map((s) => ({
-      dropCity: s.drop.city,
-      vehicleType: s.assignedVehicle?.type,
-      distanceFromDropToPickupKm: Number(
-        require('../utils/geo').roadDistanceKm(s.drop.location.coordinates, pickupCoords).toFixed(1)
-      ),
-      etaMinutes: Math.round(
-        require('../utils/geo').roadDistanceKm(
-          s.assignedVehicle?.currentLocation?.coordinates || s.drop.location.coordinates,
-          s.drop.location.coordinates
-        ) / 38 * 60 +
-        require('../utils/geo').roadDistanceKm(s.drop.location.coordinates, pickupCoords) / 38 * 60
-      ),
-    }));
-
-    // Filter by vehicle type if provided
-    if (vehicleType) {
-      trips = trips.filter((t) => t.vehicleType === vehicleType);
-    }
+    const { roadDistanceKm } = require('../utils/geo');
+    const minKg = Number(weight) > 0 ? Number(weight) : 0;
+    // Only trucks that could carry this load. No arrival time is sent: when
+    // the current trip will finish is not known.
+    const trips = activeShipments
+      .filter((s) => s.assignedVehicle && (!vehicleType || s.assignedVehicle.type === vehicleType))
+      .filter((s) => !minKg || s.assignedVehicle.capacityWeight >= minKg)
+      .slice(0, 10)
+      .map((s) => ({
+        dropCity: s.drop.city,
+        vehicleType: s.assignedVehicle.type,
+        distanceFromDropToPickupKm: Number(roadDistanceKm(s.drop.location.coordinates, pickupCoords).toFixed(1)),
+      }));
 
     res.status(200).json({ success: true, nearbyActiveTrips: trips });
   } catch (err) {

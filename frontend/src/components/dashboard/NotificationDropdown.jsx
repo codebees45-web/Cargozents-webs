@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bell } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SkeletonText } from '../ui/Skeleton';
 import api from '../../services/api';
+import useVisiblePolling from '../../hooks/useVisiblePolling';
 
 const NotificationDropdown = ({ className = '' }) => {
   const { t, i18n } = useTranslation('common');
@@ -13,7 +14,7 @@ const NotificationDropdown = ({ className = '' }) => {
   const dropdownRef = useRef(null);
   const buttonRef = useRef(null);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       const response = await api.get('/notifications/my');
       setNotifications(response.data.notifications || []);
@@ -22,14 +23,11 @@ const NotificationDropdown = ({ className = '' }) => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchNotifications();
-    // Checked every 3 minutes, so the list can be up to 3 minutes old.
-    const interval = setInterval(fetchNotifications, 3 * 60 * 1000);
-    return () => clearInterval(interval);
   }, []);
+
+  // Checked every 3 minutes while the page is visible, so the list can be
+  // up to 3 minutes old. Paused while the tab or app is hidden.
+  useVisiblePolling(fetchNotifications, 3 * 60 * 1000);
 
   // Close on a click outside, or on Escape (focus goes back to the bell).
   useEffect(() => {

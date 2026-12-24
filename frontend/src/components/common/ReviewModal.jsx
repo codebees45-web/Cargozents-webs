@@ -37,7 +37,7 @@ const ReviewModal = ({ title, subtitle, onSubmit, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="font-display text-base font-semibold text-primary">{title}</h3>
-        {subtitle && <p className="mt-1 text-sm text-[#5B7A70]">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
 
         <div className="mt-5">
           <StarRating value={rating} onChange={setRating} size="text-2xl" />
@@ -49,7 +49,7 @@ const ReviewModal = ({ title, subtitle, onSubmit, onClose }) => {
           placeholder="Add a comment (optional)"
           maxLength={500}
           rows={3}
-          className="mt-4 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-base sm:text-sm text-primary placeholder:text-[#5B7A70]/60 focus:border-primary/40 focus:outline-none"
+          className="mt-4 w-full rounded-lg border border-primary/15 bg-transparent px-3 py-2 text-base sm:text-sm text-primary placeholder:text-muted/60 focus:border-primary/40 focus:outline-none"
         />
 
         {error && <p className="mt-2 text-xs text-danger">{error}</p>}

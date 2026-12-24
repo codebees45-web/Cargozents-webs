@@ -5,7 +5,7 @@ import TruckLoader from '../common/TruckLoader';
 import EmptyState from '../common/EmptyState';
 
 const STATUS_STYLES = {
-  open: 'bg-primary/10 text-[#5B7A70]',
+  open: 'bg-primary/10 text-muted',
   in_progress: 'bg-warning/10 text-warning',
   resolved: 'bg-success/10 text-success',
   rejected: 'bg-danger/10 text-danger',
@@ -34,15 +34,15 @@ export default function MyComplaints() {
       {complaints.map((c) => (
         <div key={c._id} className="rounded-xl border border-primary/10 bg-secondary/10 p-4">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono-ls text-[11px] text-[#5B7A70]">{c._id}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLES[c.status] || 'bg-primary/10 text-[#5B7A70]'}`}>
+            <span className="font-mono-ls text-xs text-muted">{c._id}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[c.status] || 'bg-primary/10 text-muted'}`}>
               {c.status.replace('_', ' ')}
             </span>
           </div>
           <h3 className="text-sm font-semibold text-primary">{c.subject}</h3>
           <p className="mt-1 text-sm text-[#8AA399]">{c.description}</p>
           {c.adminResponse && (
-            <p className="mt-2 rounded-lg bg-primary/5 p-2 text-xs text-[#5B7A70]">
+            <p className="mt-2 rounded-lg bg-primary/5 p-2 text-xs text-muted">
               <span className="font-semibold text-primary">Team response: </span>
               {c.adminResponse}
             </p>
