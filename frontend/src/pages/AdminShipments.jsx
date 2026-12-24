@@ -44,11 +44,14 @@ const AdminShipments = () => {
       .then(({ data }) => setShipments(data.shipments || []))
       .catch((err) => {
         setShipments([]);
-        setError(
-          err?.response?.status === 403
-            ? 'Your current session is not authorized as an admin. Log in with an admin account (or use separate browser profiles for multiple roles).'
-            : 'Could not load shipments right now.'
-        );
+        const status = err?.response?.status;
+        if (status === 403) {
+          setError('Your current session is not authorized as an admin. Log in with an admin account (or use separate browser profiles for multiple roles).');
+        } else if (status === 429) {
+          setError('Too many requests right now. Please wait a moment and click Retry.');
+        } else {
+          setError(err?.response?.data?.message || 'Could not load shipments right now.');
+        }
       });
   };
 
@@ -198,7 +201,16 @@ const AdminShipments = () => {
         {shipments === null ? (
           <TruckLoader fullScreen={false} />
         ) : error ? (
-          <p className="text-sm text-danger">{error}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-danger">{error}</p>
+            <button
+              type="button"
+              onClick={loadShipments}
+              className="rounded-lg border border-primary/20 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/5 transition"
+            >
+              Retry
+            </button>
+          </div>
         ) : filtered.length === 0 ? (
           <EmptyState
             title={t('dashboard:auto.nothinghere', "Nothing here")}

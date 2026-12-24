@@ -309,14 +309,17 @@ app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 
 const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  limit: process.env.NODE_ENV === "production" ? 1000 : 5000,
   standardHeaders: true,
   legacyHeaders: false,
   // Live GPS pings have their own per-driver limiter (locationLimiter in
   // middleware/rateLimit.js). A truck at highway speed sends a few hundred
   // of these in 15 minutes, which would exhaust this shared per-IP budget
   // on its own, and drivers on mobile networks often share an IP.
-  skip: (req) => req.path === "/health" || (req.method === "PATCH" && req.path === "/drivers/location"),
+  skip: (req) =>
+    req.method === "OPTIONS" ||
+    req.path === "/health" ||
+    (req.method === "PATCH" && req.path === "/drivers/location"),
   message: { success: false, message: "Too many requests, please try again later." },
 });
 app.use("/api", globalApiLimiter);
